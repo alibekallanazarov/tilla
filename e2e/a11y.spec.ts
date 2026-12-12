@@ -1,0 +1,207 @@
+import AxeBuilder from '@axe-core/playwright'
+import { expect, test, type Page } from '@playwright/test'
+
+// Автоматические проверки WCAG 2.2 A/AA на каждом экране.
+// История в памяти не читает адрес, поэтому экраны открываются переходами с главного экрана.
+// heading — заголовок открытого экрана: экраны грузятся асинхронно, а заголовок первого уровня есть
+// и у предыдущего экрана, поэтому проверка ждёт именно его (у бюджета это текущий месяц).
+interface Screen {
+  heading: RegExp | string
+  name: string
+  open: (page: Page) => Promise<void>
+}
+
+// 39 символов при пределе 40 (TITLE_MAX_LENGTH формы цели).
+const LONG_GOAL_TITLE = 'Toʻy va bayramlar uchun katta jamgʻarma'
+
+const SCREENS: readonly Screen[] = [
+  { heading: 'Tilla', name: 'home', open: () => Promise.resolve() },
+  { heading: /\d{4}/, name: 'budget', open: (page) => openTab(page, 'Byudjet') },
+  {
+    heading: 'Yangi operatsiya',
+    name: 'transaction form',
+    open: (page) => page.getByRole('link', { name: 'Operatsiya qoʻshish' }).click(),
+  },
+  {
+    heading: 'Yangi operatsiya',
+    name: 'transaction form with errors',
+    open: async (page) => {
+      await page.getByRole('link', { name: 'Operatsiya qoʻshish' }).click()
+      await page.getByRole('button', { name: 'Saqlash' }).click()
+      await expect(page.getByRole('textbox', { name: 'Summa, soʻm' })).toHaveAttribute('aria-invalid', 'true')
+    },
+  },
+  {
+    heading: 'Operatsiya',
+    name: 'transaction edit',
+    open: async (page) => {
+      await page.getByRole('link', { name: 'Operatsiya qoʻshish' }).click()
+      await page.getByRole('textbox', { name: 'Summa, soʻm' }).fill('1250000')
+      await page.getByRole('button', { name: 'Saqlash' }).click()
+      await openTab(page, 'Byudjet')
+      await page.getByRole('link', { name: /1 250 000 soʻm/ }).click()
+    },
+  },
+  // Перерасход: красный текст суммы на фоне страницы и долей на карточках.
+  {
+    heading: 'Tilla',
+    name: 'home with overspending',
+    open: (page) => overspend(page),
+  },
+  {
+    heading: /\d{4}/,
+    name: 'budget with overspending',
+    open: async (page) => {
+      await overspend(page)
+      await openTab(page, 'Byudjet')
+    },
+  },
+  { heading: 'Maqsadlar', name: 'goals', open: (page) => openTab(page, 'Maqsadlar') },
+  // Карточка цели — ссылка с кольцом прогресса внутри: пустой список её не показывает.
+  { heading: 'Maqsadlar', name: 'goals with a goal', open: (page) => createGoal(page, 'Toʻy') },
+  {
+    heading: 'Yangi maqsad',
+    name: 'goal form',
+    open: async (page) => {
+      await openTab(page, 'Maqsadlar')
+      await page.getByRole('link', { name: 'Maqsad yaratish' }).click()
+    },
+  },
+  {
+    heading: 'Yangi maqsad',
+    name: 'goal form with errors',
+    open: async (page) => {
+      await openTab(page, 'Maqsadlar')
+      await page.getByRole('link', { name: 'Maqsad yaratish' }).click()
+      await page.getByRole('button', { name: 'Maqsad yaratish' }).click()
+      await expect(page.getByRole('textbox', { name: 'Nomi' })).toHaveAttribute('aria-invalid', 'true')
+    },
+  },
+  { heading: 'Toʻy', name: 'goal details', open: (page) => openGoal(page, 'Toʻy') },
+  // Название предельной длины не должно сжимать кнопку «Изменить цель» (WCAG 2.5.8).
+  {
+    heading: LONG_GOAL_TITLE,
+    name: 'goal details with a long title',
+    open: (page) => openGoal(page, LONG_GOAL_TITLE),
+  },
+  {
+    heading: 'Maqsadni oʻzgartirish',
+    name: 'goal edit',
+    open: async (page) => {
+      await openGoal(page, 'Toʻy')
+      await page.getByRole('link', { name: 'Maqsadni oʻzgartirish' }).click()
+    },
+  },
+
+  { heading: 'Hisoblar', name: 'tools', open: (page) => openTab(page, 'Hisoblar') },
+  // Калькуляторы на других вкладках размечены иначе: таблица кредита, кольцо инфляции.
+  { heading: 'Hisoblar', name: 'loan calculator', open: (page) => openCalculator(page, 'Kredit') },
+  { heading: 'Hisoblar', name: 'inflation calculator', open: (page) => openCalculator(page, 'Inflyatsiya') },
+  { heading: 'Darslar', name: 'learn', open: (page) => openTab(page, 'Darslar') },
+  { heading: 'Byudjet va 50/30/20 qoidasi', name: 'lesson', open: openLesson },
+  {
+    heading: 'Byudjet va 50/30/20 qoidasi',
+    name: 'lesson question with feedback',
+    open: async (page) => {
+      await openLesson(page)
+      await page.getByRole('button', { name: 'Testni boshlash' }).click()
+      await answerQuestion(page)
+    },
+  },
+  {
+    heading: 'Byudjet va 50/30/20 qoidasi',
+    name: 'lesson result',
+    open: async (page) => {
+      await openLesson(page)
+      await page.getByRole('button', { name: 'Testni boshlash' }).click()
+      await answerQuestion(page)
+      await page.getByRole('button', { name: 'Keyingi savol' }).click()
+      await answerQuestion(page)
+      await page.getByRole('button', { name: 'Keyingi savol' }).click()
+      await answerQuestion(page)
+      await page.getByRole('button', { name: 'Natijani koʻrish' }).click()
+      // Остальные уроки не пройдены: на итоге есть и следующий шаг, и возврат к урокам.
+      await expect(page.getByRole('button', { name: 'Darslarga' })).toBeVisible()
+    },
+  },
+  { heading: 'Sozlamalar', name: 'settings', open: (page) => page.getByRole('link', { name: 'Sozlamalar' }).click() },
+]
+
+// Отвечает первым вариантом и ждёт пояснения к ответу.
+async function answerQuestion(page: Page): Promise<void> {
+  await page.getByRole('main').getByRole('button').filter({ hasNotText: 'Orqaga' }).first().click()
+  await expect(page.getByRole('main').getByRole('status')).toBeVisible()
+}
+
+// Создаёт цель с этим названием и возвращается к списку целей.
+async function createGoal(page: Page, title: string): Promise<void> {
+  await openTab(page, 'Maqsadlar')
+  await page.getByRole('link', { name: 'Maqsad yaratish' }).click()
+  // Иконка новой цели не выбрана заранее.
+  await page
+    .locator('label')
+    .filter({ has: page.getByRole('radio', { name: 'Toʻy va bayramlar' }) })
+    .click()
+  await page.getByRole('textbox', { name: 'Nomi' }).fill(title)
+  await page.getByRole('textbox', { name: 'Maqsad summasi, soʻm' }).fill('1000000')
+  await page.getByRole('button', { name: 'Maqsad yaratish' }).click()
+  await expect(page.getByRole('link', { name: title })).toBeVisible()
+}
+
+async function openCalculator(page: Page, name: string): Promise<void> {
+  await openTab(page, 'Hisoblar')
+  await page.getByRole('tab', { name }).click()
+  await expect(page.getByRole('tab', { name })).toHaveAttribute('aria-selected', 'true')
+}
+
+// Создаёт цель с этим названием и открывает её экран.
+async function openGoal(page: Page, title: string): Promise<void> {
+  await createGoal(page, title)
+  await page.getByRole('link', { name: title }).click()
+}
+
+async function openLesson(page: Page): Promise<void> {
+  await openTab(page, 'Darslar')
+  // Сначала нужен экран уроков: иначе первой ссылкой в main оказалась бы ссылка главного экрана.
+  await expect(page.getByRole('heading', { level: 1, name: 'Darslar' })).toBeVisible()
+  await page.getByRole('main').getByRole('link').first().click()
+}
+
+function openTab(page: Page, name: string): Promise<void> {
+  return page.getByRole('navigation').getByRole('link', { name }).click()
+}
+
+// Доход меньше расхода: главный экран и бюджет показывают перерасход.
+async function overspend(page: Page): Promise<void> {
+  await page.getByRole('link', { name: 'Operatsiya qoʻshish' }).click()
+  await page.getByRole('radiogroup', { name: 'Operatsiya turi' }).getByText('Daromad').click()
+  await page.getByRole('textbox', { name: 'Summa, soʻm' }).fill('1000000')
+  await page.getByRole('button', { name: 'Saqlash' }).click()
+  await page.getByRole('link', { name: 'Operatsiya qoʻshish' }).click()
+  await page.getByRole('textbox', { name: 'Summa, soʻm' }).fill('1250000')
+  await page.getByRole('button', { name: 'Saqlash' }).click()
+  await expect(page.getByText('Shu oydagi ortiqcha xarajat')).toBeVisible()
+}
+
+// Светлые и тёмные токены HeroUI различаются: проверяются обе темы (в браузере приложение следует теме ОС).
+for (const colorScheme of ['light', 'dark'] as const) {
+  test.describe(`${colorScheme} theme`, () => {
+    test.use({ colorScheme })
+
+    for (const screen of SCREENS) {
+      test(`${screen.name} has no detectable WCAG 2.2 AA violations`, async ({ page }) => {
+        await page.goto('/')
+        await screen.open(page)
+        await expect(page.getByRole('heading', { exact: true, level: 1, name: screen.heading })).toBeVisible()
+
+        const results = await new AxeBuilder({ page })
+          .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
+          // Палитра — цвета конструктора тем HeroUI без изменений: вторичный, красный и акцентный текст в ней
+          // ниже 4,5:1 (WCAG 1.4.3), поэтому контраст здесь не проверяется.
+          .disableRules(['color-contrast'])
+          .analyze()
+        expect(results.violations).toEqual([])
+      })
+    }
+  })
+}

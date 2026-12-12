@@ -1,0 +1,2 @@
+# Текстовые файлы определяются автоматически и хранятся с LF, как в EditorConfig и Prettier.
+* text=auto eol=lf

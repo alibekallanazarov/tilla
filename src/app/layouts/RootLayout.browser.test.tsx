@@ -1,0 +1,399 @@
+import { toast } from '@heroui/react'
+import {
+  createMemoryHistory,
+  createRootRoute,
+  createRoute,
+  createRouter,
+  Link,
+  RouterProvider,
+} from '@tanstack/react-router'
+import i18n from 'i18next'
+import { assert, beforeEach, expect, onTestFinished, test, vi } from 'vitest'
+import { render } from 'vitest-browser-react'
+import { page, userEvent } from 'vitest/browser'
+
+import { useGoalStore } from '~/entities/goal'
+import { useProgressStore } from '~/entities/progress'
+import { useTransactionStore } from '~/entities/transaction'
+
+import { createNumberFormatters } from '~/shared/lib/format'
+import { keyValueStorage } from '~/shared/lib/telegram'
+import { showUndoToast } from '~/shared/ui/undo-toast'
+
+import { routeTree } from '../router/generatedRouteTree'
+import { RootErrorLayout, RootLayout } from './RootLayout'
+
+// Кнопка «Назад» нативная, поэтому SDK Telegram подменён: приложение запущено в клиенте, где доступна только она.
+// Подмена покрывает только то, чем пользуются RootLayout и открываемые здесь экраны.
+const sdk = vi.hoisted(() => {
+  // Метод SDK с проверками доступности (fn.isAvailable(), fn.ifAvailable()).
+  const sdkMethod = (isAvailable: boolean) =>
+    Object.assign(vi.fn(), { ifAvailable: vi.fn(), isAvailable: vi.fn(() => isAvailable) })
+
+  return {
+    backButton: {
+      hide: sdkMethod(true),
+      onClick: vi.fn<(listener: () => void) => () => void>(() => () => undefined),
+      show: sdkMethod(true),
+    },
+    // DeviceStorage недоступен: сторы пишут в localStorage.
+    deviceStorage: { getItem: sdkMethod(false) },
+    hapticFeedback: {
+      impactOccurred: sdkMethod(false),
+      notificationOccurred: sdkMethod(false),
+      selectionChanged: sdkMethod(false),
+    },
+    isTMA: vi.fn(() => true),
+    mainButton: { setParams: sdkMethod(false) },
+    popup: { show: sdkMethod(false) },
+    retrieveLaunchParams: vi.fn(() => ({})),
+    settingsButton: {
+      hide: sdkMethod(true),
+      onClick: vi.fn<(listener: () => void) => () => void>(() => () => undefined),
+      show: sdkMethod(false),
+    },
+  }
+})
+
+vi.mock(import('@tma.js/sdk-react'), () => sdk as unknown as typeof import('@tma.js/sdk-react'))
+
+// Экраны приложения читают все сторы: данные прошлого теста не должны попасть в следующий.
+beforeEach(() => {
+  useGoalStore.getState().reset()
+  useProgressStore.getState().reset()
+  useTransactionStore.getState().reset()
+})
+
+// Дерево маршрутов приложения с историей в памяти, как в src/app/router/router.ts.
+function renderApp() {
+  const router = createRouter({ history: createMemoryHistory(), routeTree })
+
+  return render(<RouterProvider router={router} />)
+}
+
+test('shows the Back button on nested screens only and goes back with it', async () => {
+  const screen = await renderApp()
+
+  await expect.element(screen.getByRole('navigation', { name: 'Разделы' })).toBeVisible()
+  expect(sdk.backButton.show).not.toHaveBeenCalled()
+
+  await screen.getByRole('link', { name: 'Настройки' }).click()
+
+  await expect.element(screen.getByRole('heading', { level: 1, name: 'Настройки' })).toBeVisible()
+  await expect.element(screen.getByRole('navigation', { name: 'Разделы' })).not.toBeInTheDocument()
+  expect(sdk.backButton.show).toHaveBeenCalled()
+
+  sdk.backButton.onClick.mock.lastCall?.[0]()
+
+  await expect.element(screen.getByRole('navigation', { name: 'Разделы' })).toBeVisible()
+  expect(sdk.backButton.hide.ifAvailable).toHaveBeenCalled()
+})
+
+// Ссылка «Настройки» исчезает вместе с главным экраном: фокус переходит на заголовок нового экрана (WCAG 2.4.3).
+test('moves focus to the heading of the next screen when the focused control is gone', async () => {
+  const screen = await renderApp()
+
+  await screen.getByRole('link', { name: 'Настройки' }).click()
+
+  await expect.element(screen.getByRole('heading', { level: 1, name: 'Настройки' })).toHaveFocus()
+})
+
+// Клик из DOM без указателя React Aria считает виртуальным (так нажимает скринридер) и откладывает autoFocus:
+// заголовок не должен перехватить фокус у поля суммы новой операции.
+test('moves focus to the field the next screen starts with, even after a virtual click', async () => {
+  const screen = await renderApp()
+
+  screen
+    .getByRole('link', { name: 'Добавить операцию' })
+    .element()
+    .dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }))
+
+  await expect.element(screen.getByRole('textbox', { name: 'Сумма, сум' })).toHaveFocus()
+})
+
+// Кнопка подтверждения исчезает вместе с диалогом, а кнопка, открывшая его, — вместе с экраном настроек.
+test('moves focus to the home heading after all data is deleted', async () => {
+  const screen = await renderApp()
+
+  await screen.getByRole('link', { name: 'Настройки' }).click()
+  await screen.getByRole('button', { name: 'Удалить все данные' }).click()
+  await screen.getByRole('alertdialog').getByRole('button', { name: 'Удалить все данные' }).click()
+
+  await expect.element(screen.getByRole('heading', { level: 1, name: 'Тилла' })).toHaveFocus()
+})
+
+test('keeps focus on the tab bar when switching tabs', async () => {
+  const screen = await renderApp()
+  const budgetTab = screen.getByRole('link', { name: 'Бюджет' })
+
+  await budgetTab.click()
+
+  await expect.element(screen.getByRole('button', { name: 'Предыдущий месяц' })).toBeVisible()
+  await expect.element(budgetTab).toHaveFocus()
+})
+
+// В меню Telegram есть пункт «Настройки»: своя кнопка на главном экране не нужна, пункт открывает настройки.
+test('opens settings from the native Settings button', async () => {
+  sdk.settingsButton.show.isAvailable.mockReturnValue(true)
+  const screen = await renderApp()
+
+  await expect.element(screen.getByRole('navigation', { name: 'Разделы' })).toBeVisible()
+  await expect.element(screen.getByRole('link', { name: 'Настройки' })).not.toBeInTheDocument()
+  expect(sdk.settingsButton.show).toHaveBeenCalled()
+
+  sdk.settingsButton.onClick.mock.lastCall?.[0]()
+
+  await expect.element(screen.getByRole('heading', { level: 1, name: 'Настройки' })).toBeVisible()
+})
+
+// Медленный экран сначала показывает индикатор загрузки без заголовка: фокус встаёт на h1, когда экран готов.
+test('moves focus to the heading of a screen that loaded slowly', async () => {
+  let finishLoading: (value?: unknown) => void = () => undefined
+  const loaded = new Promise((resolve) => {
+    finishLoading = resolve
+  })
+  const rootRoute = createRootRoute({ component: RootLayout })
+  const homeRoute = createRoute({
+    component: () => <Link to="/settings">Медленный экран</Link>,
+    getParentRoute: () => rootRoute,
+    path: '/',
+    staticData: { isTab: true },
+  })
+  // Путь из приложения: тип Link проверяется по его маршрутам.
+  const slowRoute = createRoute({
+    component: () => <h1 tabIndex={-1}>Медленный экран</h1>,
+    getParentRoute: () => rootRoute,
+    loader: () => loaded,
+    path: '/settings',
+    pendingComponent: () => <p>Загрузка</p>,
+    pendingMs: 0,
+  })
+  const router = createRouter({
+    history: createMemoryHistory(),
+    routeTree: rootRoute.addChildren([homeRoute, slowRoute]),
+  })
+  const screen = await render(<RouterProvider router={router} />)
+
+  await screen.getByRole('link', { name: 'Медленный экран' }).click()
+  await expect.element(screen.getByText('Загрузка')).toBeVisible()
+  finishLoading()
+
+  await expect.element(screen.getByRole('heading', { level: 1, name: 'Медленный экран' })).toHaveFocus()
+})
+
+// Панели вкладок на странице ошибки нет: уйти с неё можно только кнопкой «Назад» Telegram.
+test('offers the Back button on the error page', async () => {
+  // Страница ошибки в режиме разработки выводит ошибку в консоль; в выводе тестов она не нужна.
+  vi.spyOn(console, 'error').mockImplementation(() => undefined)
+  const rootRoute = createRootRoute({ component: RootLayout, errorComponent: RootErrorLayout })
+  const failingRoute = createRoute({
+    getParentRoute: () => rootRoute,
+    loader: () => Promise.reject(new Error('Failed to load')),
+    path: '/',
+    // Экран вкладки: RootLayout для него кнопку не показывает, поэтому показать её может только страница ошибки.
+    staticData: { isTab: true },
+  })
+  const router = createRouter({ history: createMemoryHistory(), routeTree: rootRoute.addChildren([failingRoute]) })
+  const screen = await render(<RouterProvider router={router} />)
+
+  await expect.element(screen.getByRole('heading', { level: 1, name: 'Не удалось открыть экран' })).toBeVisible()
+  expect(sdk.backButton.show).toHaveBeenCalled()
+})
+
+// У React Aria нет узбекских строк: без своих подписей область тостов называлась бы «1 notification.»,
+// а кнопка закрытия — «Close».
+test('names the toasts region and close button in the app language', async () => {
+  await i18n.changeLanguage('uz')
+  onTestFinished(async () => {
+    toast.clear()
+    await i18n.changeLanguage('ru')
+  })
+  const screen = await renderApp()
+
+  showUndoToast('Operatsiya saqlandi', 'Bekor qilish', vi.fn())
+
+  await expect.element(screen.getByRole('region', { name: 'Bildirishnomalar' })).toBeInTheDocument()
+  await expect.element(screen.getByRole('button', { name: 'Yopish' })).toBeVisible()
+})
+
+// Кнопка исчезает вместе с тостом, а с ней и область тостов: фокус не должен упасть на <body>.
+test.for(['Отменить', 'Закрыть'])('moves focus to the screen heading after "%s" in a toast', async (button) => {
+  onTestFinished(() => {
+    toast.clear()
+  })
+  const screen = await renderApp()
+  const onUndo = vi.fn()
+
+  showUndoToast('Операция сохранена', 'Отменить', onUndo)
+  const toastButton = screen.getByRole('button', { name: button })
+  await expect.element(toastButton).toBeVisible()
+  toastButton.element().focus()
+  await userEvent.keyboard('{Enter}')
+
+  await expect.element(screen.getByRole('heading', { level: 1, name: 'Тилла' })).toHaveFocus()
+  await expect.element(screen.getByText('Операция сохранена')).not.toBeInTheDocument()
+  expect(onUndo).toHaveBeenCalledTimes(button === 'Отменить' ? 1 : 0)
+})
+
+// Пока остались другие тосты, фокус переходит на ближайший из них (HeroUI): так можно отменить и следующее действие.
+test('keeps keyboard focus among the toasts while others remain', async () => {
+  onTestFinished(() => {
+    toast.clear()
+  })
+  const screen = await renderApp()
+
+  showUndoToast('Добавлено 100 000 сум', 'Отменить', vi.fn())
+  showUndoToast('Добавлено 500 000 сум', 'Отменить', vi.fn())
+  const undo = screen.getByRole('button', { name: 'Отменить' }).first()
+  await expect.element(undo).toBeVisible()
+  // Фокус с клавиатуры: только для него HeroUI переводит фокус на соседний тост.
+  await userEvent.keyboard('{Shift}')
+  undo.element().focus()
+  await userEvent.keyboard('{Enter}')
+
+  await expect.poll(() => document.activeElement?.closest('[data-slot="toast"]')).not.toBeNull()
+  // RootLayout проверяет фокус через кадр: тест ждёт его, иначе проверка ниже могла бы пройти раньше.
+  await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
+  expect(document.activeElement?.closest('[data-slot="toast"]')).not.toBeNull()
+})
+
+// С 640px кнопка «Отменить» встаёт в строку с текстом и делает её выше: иконка не должна уходить к верху строки.
+test.for([375, 1000])('keeps the toast icon level with its text at %ipx', async (width) => {
+  await page.viewport(width, 800)
+  onTestFinished(async () => {
+    toast.clear()
+    await page.viewport(414, 896)
+  })
+  const screen = await renderApp()
+
+  showUndoToast('Операция сохранена', 'Отменить', vi.fn())
+
+  const title = screen.getByText('Операция сохранена')
+  await expect.element(title).toBeVisible()
+  const middle = (element: Element) => {
+    const { height, top } = element.getBoundingClientRect()
+
+    return top + height / 2
+  }
+  const icon = title.element().closest('[data-slot="toast"]')?.querySelector('[data-slot="toast-indicator"] svg')
+  assert(icon, 'toast icon')
+  expect(middle(icon)).toBeCloseTo(middle(title.element()), 0)
+})
+
+// На 375px тост пополнения высотой 100px, а тост удаления цели в две строки — 116px: без места под тостом
+// последняя кнопка экрана цели и последняя цель в списке оказались бы под ним, и нажать их было бы нельзя.
+test('keeps the end of the screen above a toast', async () => {
+  await page.viewport(375, 812)
+  onTestFinished(async () => {
+    toast.clear()
+    await page.viewport(414, 896)
+  })
+  for (const title of ['Подушка', 'Телефон', 'Машина', 'Жильё', 'Отпуск', 'Учёба']) {
+    useGoalStore.getState().addGoal({ deadline: '2099-01', icon: 'reserve', saved: 0, target: 6_000_000, title })
+  }
+  const screen = await renderApp()
+  const expectAboveToast = async (text: string, element: Element) => {
+    const toastElement = screen.getByRole('alertdialog').filter({ hasText: text })
+    await expect.element(toastElement).toBeVisible()
+    window.scrollTo(0, document.documentElement.scrollHeight)
+    // Тост въезжает снизу, поэтому верх считается по месту, где он встанет: низ области тостов минус его высота.
+    const region = screen.getByRole('region', { name: 'Уведомления' }).element().getBoundingClientRect()
+    const toastTop = region.bottom - toastElement.element().getBoundingClientRect().height
+    expect(element.getBoundingClientRect().bottom).toBeLessThanOrEqual(toastTop)
+  }
+
+  await screen.getByRole('link', { name: 'Цели' }).click()
+  await screen.getByRole('link', { exact: false, name: 'Подушка' }).click()
+  await screen.getByRole('button', { name: '+100 тыс.' }).click()
+  const remove = screen.getByRole('button', { name: 'Удалить цель' })
+  await expectAboveToast('Добавлено', remove.element())
+
+  await remove.click()
+
+  await expect.element(screen.getByRole('heading', { level: 1, name: 'Цели' })).toBeVisible()
+  await expectAboveToast('Цель удалена', screen.getByRole('link', { exact: false, name: 'Учёба' }).element())
+})
+
+// Отступ под тост (SCREEN_PADDING_CLASS_NAME) рассчитан на тост высотой 116px: тост с текстом длиннее
+// на любом языке и на узком экране закрыл бы низ экрана, и отступ пришлось бы увеличить.
+const LANGUAGES = ['ru', 'uz'] as const
+
+test.for(LANGUAGES)('keeps every undo toast within the reserved height in %s at 320px', async (language) => {
+  await page.viewport(320, 812)
+  await i18n.changeLanguage(language)
+  onTestFinished(async () => {
+    toast.clear()
+    await i18n.changeLanguage('ru')
+    await page.viewport(414, 896)
+  })
+  const screen = await renderApp()
+
+  // Самая длинная сумма из тех, что вводят на практике, в том же виде, что в тосте: с валютой и неразрывными
+  // пробелами (fmt.money в GoalContribution).
+  const amount = createNumberFormatters(language, {
+    currency: i18n.t('common.currency'),
+    units: {
+      billion: i18n.t('common.units.billion'),
+      million: i18n.t('common.units.million'),
+      thousand: i18n.t('common.units.thousand'),
+    },
+  }).money(1_000_000_000)
+  const keys = [
+    'addTransaction.saved',
+    'editTransaction.deleted',
+    'goals.added',
+    'goals.deleted',
+    'goals.withdrawn',
+  ] as const
+  const tooHigh: string[] = []
+  for (const key of keys) {
+    const text = i18n.t(key, { amount })
+    showUndoToast(text, i18n.t('common.undo'), vi.fn())
+    const toastElement = screen.getByRole('alertdialog').filter({ hasText: text })
+    await expect.element(toastElement).toBeVisible()
+    const { height } = toastElement.element().getBoundingClientRect()
+    if (height > 116) {
+      tooHigh.push(`${key}: ${String(height)}px`)
+    }
+    toast.clear()
+    await expect.element(toastElement).not.toBeInTheDocument()
+  }
+
+  expect(tooHigh).toEqual([])
+})
+
+test('warns that saved data could not be loaded', async () => {
+  vi.spyOn(keyValueStorage, 'getItem').mockRejectedValueOnce(new Error('DeviceStorage did not answer'))
+  vi.spyOn(console, 'error').mockImplementation(() => undefined)
+  // Стор после сбоя чтения не пишет, а предупреждение остаётся, пока запись не удалят.
+  onTestFinished(() => {
+    useGoalStore.persist.clearStorage()
+  })
+  await useGoalStore.persist.rehydrate()
+  const screen = await renderApp()
+
+  await expect.element(screen.getByRole('heading', { level: 1 })).toBeVisible()
+  await expect.element(screen.getByText('Не удалось загрузить данные')).toBeVisible()
+  await expect.element(screen.getByRole('button', { name: 'Повторить' })).toBeVisible()
+})
+
+// Изменения не записались: предупреждение появляется сразу, «Повторить» записывает их ещё раз и убирает его.
+test('warns that changes were not saved and saves them on retry', async () => {
+  await useGoalStore.persist.rehydrate()
+  const screen = await renderApp()
+  await expect.element(screen.getByRole('heading', { level: 1 })).toBeVisible()
+  vi.spyOn(Storage.prototype, 'setItem').mockImplementationOnce(() => {
+    throw new DOMException('Quota exceeded', 'QuotaExceededError')
+  })
+  vi.spyOn(console, 'error').mockImplementation(() => undefined)
+
+  useGoalStore.getState().addGoal({ deadline: '2099-01', icon: 'gift', saved: 0, target: 100, title: 'Подарок' })
+
+  await expect.element(screen.getByText('Не удалось сохранить данные')).toBeVisible()
+  expect(localStorage.getItem('tilla-goals') ?? '').not.toContain('Подарок')
+
+  await screen.getByRole('button', { name: 'Повторить' }).click()
+
+  await expect.element(screen.getByText('Не удалось сохранить данные')).not.toBeInTheDocument()
+  expect(localStorage.getItem('tilla-goals')).toContain('Подарок')
+})

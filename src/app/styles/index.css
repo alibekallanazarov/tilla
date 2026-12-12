@@ -1,0 +1,302 @@
+/*
+ * HeroUI v3 на Tailwind CSS v4. Порядок импортов важен: сначала Tailwind, затем HeroUI.
+ * Выборочный импорт (node_modules/@heroui/react/docs/guides/theming.md, «Selective import»): только стили
+ * компонентов, которые рисует приложение; блокирующего отрисовку CSS вдвое меньше, чем с `@import '@heroui/styles'`.
+ * Для нового компонента HeroUI добавь его файл в список ниже, иначе он отрисуется без стилей.
+ */
+@layer theme, base, components, utilities;
+@import 'tailwindcss';
+@import '@heroui/styles/base' layer(base);
+@import '@heroui/styles/themes/default' layer(theme);
+@import '@heroui/styles/components/alert.css' layer(components);
+@import '@heroui/styles/components/alert-dialog.css' layer(components);
+@import '@heroui/styles/components/button.css' layer(components);
+@import '@heroui/styles/components/card.css' layer(components);
+@import '@heroui/styles/components/chip.css' layer(components);
+@import '@heroui/styles/components/close-button.css' layer(components);
+@import '@heroui/styles/components/description.css' layer(components);
+@import '@heroui/styles/components/empty-state.css' layer(components);
+@import '@heroui/styles/components/error-message.css' layer(components);
+@import '@heroui/styles/components/field-error.css' layer(components);
+@import '@heroui/styles/components/header.css' layer(components);
+@import '@heroui/styles/components/input.css' layer(components);
+@import '@heroui/styles/components/input-group.css' layer(components);
+@import '@heroui/styles/components/label.css' layer(components);
+@import '@heroui/styles/components/link.css' layer(components);
+@import '@heroui/styles/components/list-box.css' layer(components);
+@import '@heroui/styles/components/list-box-item.css' layer(components);
+@import '@heroui/styles/components/list-box-section.css' layer(components);
+@import '@heroui/styles/components/meter.css' layer(components);
+@import '@heroui/styles/components/progress-bar.css' layer(components);
+@import '@heroui/styles/components/progress-circle.css' layer(components);
+@import '@heroui/styles/components/scroll-shadow.css' layer(components);
+@import '@heroui/styles/components/select.css' layer(components);
+@import '@heroui/styles/components/slider.css' layer(components);
+@import '@heroui/styles/components/spinner.css' layer(components);
+@import '@heroui/styles/components/tabs.css' layer(components);
+@import '@heroui/styles/components/textfield.css' layer(components);
+@import '@heroui/styles/components/toast.css' layer(components);
+/* Варианты RadioGroup оформлены как ToggleButton (toggleButtonVariants, src/shared/ui/segmented), поэтому стилей
+   radio и radio-group нет: их кружок не нужен, а раскладка конфликтовала бы с плиткой. */
+@import '@heroui/styles/components/toggle-button.css' layer(components);
+@import '@heroui/styles/components/typography.css' layer(components);
+@import '@heroui/styles/utilities';
+@import '@heroui/styles/variants';
+/*
+ * Гарнитура только для заголовков экранов и сумм; основной текст — системный шрифт (внутри Telegram — родной).
+ * Шрифт лежит локально (CSP: default-src 'self'); браузер скачивает только нужные на экране подмножества
+ * (unicode-range).
+ */
+@import '@fontsource-variable/wix-madefor-display/wght.css';
+
+/* Скиллы агентов содержат Markdown с именами классов; в сгенерированный CSS они не попадают. */
+@source not '../../../.agents';
+@source not '../../../.claude';
+
+/*
+ * Палитра — цвета из конструктора тем HeroUI (heroui.com/en/themes, жёлтый акцент) поверх темы по умолчанию
+ * (@heroui/styles/dist/themes/default/variables.css): светлая и тёмная по `data-theme` на <html>
+ * (shared/lib/telegram/environment.ts). Радиус и шрифт конструктора не перенесены: у приложения свои.
+ * Цвета палитры не меняются: ни здесь, ни в слое `components`.
+ * Переопределения лежат в слое `theme`: HeroUI объявляет переменные во вложенном подслое, и этот слой его перекрывает.
+ */
+@layer theme {
+  /* Светлая тема и цвета, общие для обеих тем. */
+  :root {
+    --accent: oklch(88.12% 0.1462 93.65);
+    --accent-foreground: oklch(15% 0.0292 93.65);
+    --background: oklch(97.02% 0.0015 93.65);
+    --border: oklch(90% 0.0015 93.65);
+    --danger: oklch(65.32% 0.2335 6.52);
+    --default: oklch(94% 0.0015 93.65);
+    --default-foreground: oklch(21.03% 0.0059 93.65);
+    --field-background: oklch(100% 0.0008 93.65);
+    --field-foreground: oklch(21.03% 0.0015 93.65);
+    --field-placeholder: oklch(55.17% 0.003 93.65);
+    --foreground: oklch(21.03% 0.0015 93.65);
+    --muted: oklch(55.17% 0.003 93.65);
+    --overlay: oklch(100% 0.0004 93.65);
+    --overlay-foreground: oklch(21.03% 0.0015 93.65);
+    --scrollbar: oklch(87.1% 0.0015 93.65);
+    --segment: oklch(100% 0.0015 93.65);
+    --segment-foreground: oklch(21.03% 0.0015 93.65);
+    --separator: oklch(92% 0.0015 93.65);
+    --success: oklch(73.29% 0.1941 131.59);
+    --success-foreground: oklch(21.03% 0.0059 131.59);
+    --surface: oklch(100% 0.0008 93.65);
+    --surface-foreground: oklch(21.03% 0.0015 93.65);
+    --surface-secondary: oklch(95.24% 0.0012 93.65);
+    --surface-secondary-foreground: oklch(21.03% 0.0015 93.65);
+    --surface-tertiary: oklch(93.73% 0.0012 93.65);
+    --surface-tertiary-foreground: oklch(21.03% 0.0015 93.65);
+    --warning: oklch(78.19% 0.159 53.11);
+    --warning-foreground: oklch(21.03% 0.0059 53.11);
+  }
+
+  /*
+   * Тёмная тема. Повторяет каждую переменную светлой, кроме общих: блок `:root` этого слоя перекрывает тёмную
+   * тему HeroUI. Специфичность равна `:root`, поэтому блок стоит после него, и ниже, чем у `:root[data-telegram]`:
+   * цвета клиента Telegram остаются в силе.
+   */
+  [data-theme='dark'] {
+    --background: oklch(12% 0.0015 93.65);
+    --border: oklch(28% 0.0015 93.65);
+    --danger: oklch(59.4% 0.1973 5.41);
+    --default: oklch(27.4% 0.0015 93.65);
+    --default-foreground: var(--snow);
+    --field-background: oklch(21.03% 0.003 93.65);
+    --field-foreground: oklch(99.11% 0.0015 93.65);
+    --field-placeholder: oklch(70.5% 0.003 93.65);
+    --foreground: oklch(99.11% 0.0015 93.65);
+    --muted: oklch(70.5% 0.003 93.65);
+    --overlay: oklch(21.03% 0.003 93.65);
+    --overlay-foreground: oklch(99.11% 0.0015 93.65);
+    --scrollbar: oklch(70.5% 0.0015 93.65);
+    --segment: oklch(39.64% 0.0015 93.65);
+    --segment-foreground: oklch(99.11% 0.0015 93.65);
+    --separator: oklch(25% 0.0015 93.65);
+    --surface: oklch(21.03% 0.003 93.65);
+    --surface-foreground: oklch(99.11% 0.0015 93.65);
+    --surface-secondary: oklch(25.7% 0.0023 93.65);
+    --surface-secondary-foreground: oklch(99.11% 0.0015 93.65);
+    --surface-tertiary: oklch(27.21% 0.0023 93.65);
+    --surface-tertiary-foreground: oklch(99.11% 0.0015 93.65);
+    --warning: oklch(82.03% 0.1392 57.12);
+    --warning-foreground: oklch(21.03% 0.0059 57.12);
+  }
+
+  /*
+   * Внутри Telegram нейтральные цвета и акцент следуют теме клиента (--tg-theme-*, их связывает
+   * themeParams.bindCssVars() из @tma.js/sdk), как требуют рекомендации Telegram; статусные цвета остаются
+   * от палитры приложения.
+   * `data-telegram` на <html> ставит initTelegram, когда пришли цвета клиента без запасных значений здесь
+   * (syncThemeTokens): иначе остаётся палитра приложения.
+   */
+  :root[data-telegram] {
+    --background: var(--tg-theme-secondary-bg-color);
+    --foreground: var(--tg-theme-text-color);
+    --surface: var(--tg-theme-section-bg-color, var(--tg-theme-bg-color));
+    --surface-foreground: var(--foreground);
+    --surface-secondary: color-mix(in oklab, var(--surface) 94%, var(--foreground) 6%);
+    --surface-tertiary: color-mix(in oklab, var(--surface) 90%, var(--foreground) 10%);
+    --overlay: var(--tg-theme-bg-color);
+    --overlay-foreground: var(--foreground);
+    --muted: var(--tg-theme-subtitle-text-color, var(--tg-theme-hint-color));
+    --default: color-mix(in oklab, var(--surface) 90%, var(--foreground) 10%);
+    --default-foreground: var(--foreground);
+    --segment: var(--surface);
+    --segment-foreground: var(--foreground);
+    --accent: var(--tg-theme-button-color);
+    --accent-foreground: var(--tg-theme-button-text-color);
+    --link: var(--tg-theme-link-color);
+    /* Поле на фоне страницы (сумма операции) — секция клиента, как карточки. */
+    --field-background: var(--surface);
+    --field-foreground: var(--foreground);
+    --field-placeholder: var(--tg-theme-hint-color);
+    --separator: var(
+      --tg-theme-section-separator-color,
+      color-mix(in oklab, var(--surface) 88%, var(--foreground) 12%)
+    );
+    --border: var(--separator);
+  }
+
+  :root {
+    /*
+     * Секции Telegram плоские: иерархию задаёт контраст фона и поверхности, а не тени.
+     * Не `none`: он ломает составной список box-shadow Tailwind и убирает кольца фокуса (HeroUI tokens.md, Elevation).
+     */
+    --surface-shadow: 0 0 0 0 transparent;
+    --field-shadow: 0 0 0 0 transparent;
+    --radius: 0.75rem;
+
+    /* Раскладка приложения */
+    --tab-bar-height: 4rem;
+    /* Полноэкранный режим: вырез устройства и элементы управления Telegram; в обычном режиме оба равны 0. */
+    --safe-top: calc(var(--tg-viewport-safe-area-inset-top, 0px) + var(--tg-viewport-content-safe-area-inset-top, 0px));
+    --safe-bottom: max(var(--tg-viewport-safe-area-inset-bottom, 0px), env(safe-area-inset-bottom, 0px));
+  }
+
+  /* Фокус с клавиатуры прокручивает страницу с учётом панели вкладок: иначе поле у нижнего края
+     оставалось бы под ней (WCAG 2.4.11). */
+  :root:has([data-tab-bar]) {
+    scroll-padding-bottom: calc(var(--tab-bar-height) + var(--safe-bottom));
+  }
+}
+
+/*
+ * Переопределения компонентов — в слое `components` HeroUI, через собственные переменные компонента
+ * (HeroUI theming: components.md). Цвета компонентов здесь не меняются: только размеры, радиусы и шрифт.
+ */
+@layer components {
+  /* Секции: радиус полей вместо 32px HeroUI, ближе к сгруппированным секциям Telegram. */
+  .card,
+  .alert {
+    border-radius: var(--radius-xl);
+  }
+
+  /*
+   * Области нажатия 44px (WCAG 2.5.5; 2.5.8 требует 24px): у вкладок и полей HeroUI нет пропса `size`.
+   * Кнопки используют `size="lg"`, на телефонах это 44px.
+   */
+  .tabs__tab {
+    height: 2.75rem;
+    /* Три калькулятора помещаются на экране 320px без прокрутки списка. */
+    padding-inline: 0.5rem;
+  }
+
+  .input,
+  .input-group,
+  .list-box-item,
+  .select__trigger {
+    min-height: 2.75rem;
+  }
+
+  /* Дорожка слайдера сохраняет толщину; нажатие принимает прозрачная область вокруг неё. */
+  .slider__track::before {
+    position: absolute;
+    inset: -0.75rem 0;
+    content: '';
+  }
+
+  /* HeroUI ставит тосты в 1rem от края; безопасную зону учитывает отступ области (@heroui/styles, toast.css). */
+  .toast-region--bottom {
+    bottom: calc(var(--safe-bottom) + 1rem);
+  }
+
+  /* На экранах вкладок тост стоит над панелью вкладок, а не перекрывает её. */
+  :root:has([data-tab-bar]) .toast-region--bottom {
+    bottom: calc(var(--tab-bar-height) + var(--safe-bottom) + 0.5rem);
+  }
+
+  /* С sm кнопка «Отменить» стоит в одной строке с текстом, и строка высотой с кнопку (44px). HeroUI центрирует
+     в ней текст (self-center), а иконку прижимает к верху: иконка оказывалась выше текста. Ниже sm кнопка
+     во второй строке, и иконка стоит вровень с первой строкой текста, как в HeroUI. */
+  .toast__indicator {
+    @variant sm {
+      align-self: center;
+    }
+  }
+
+  /* Заголовки экранов набраны отдельной гарнитурой (суммы — утилитой `font-display`). */
+  .typography--h1 {
+    font-family: var(--font-display);
+  }
+}
+
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+    -webkit-tap-highlight-color: transparent;
+    /* Появление полосы прокрутки в браузере не сдвигает экран вбок. */
+    scrollbar-gutter: stable;
+  }
+
+  body {
+    min-height: var(--tg-viewport-stable-height, 100dvh);
+    overscroll-behavior-y: none;
+  }
+}
+
+/*
+ * Появление экрана: единственная анимация при переходе.
+ * Её отключают правила HeroUI для уменьшения анимаций на <html>.
+ * Заполнение backwards, а не both: после анимации у экрана не остаётся transform. Иначе экран стал бы
+ * контейнером для position: fixed (CSS Transforms, «containing block»), и конфетти падало бы внутри страницы.
+ */
+@keyframes screen-in {
+  from {
+    opacity: 0;
+    transform: translateY(0.5rem);
+  }
+}
+
+@keyframes confetti-fall {
+  to {
+    transform: translateY(105vh) rotate(720deg);
+    opacity: 0.8;
+  }
+}
+
+/* Крупное число приложения: остаток месяца, результаты калькуляторов, вводимая сумма. */
+@utility text-figure {
+  font-size: clamp(2.25rem, 11vw, 3rem);
+}
+
+/* Строка списка, которая является ссылкой: одинаковые наведение, нажатие и фокус во всех списках. */
+@utility row-link {
+  @apply transition-colors hover:bg-surface-secondary active:bg-surface-secondary;
+  @apply focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus;
+}
+
+@theme {
+  /* Пространства — в порядке темы Tailwind (tailwindcss/theme.css): шрифты, цвета, анимации. */
+  --font-display: 'Wix Madefor Display Variable', var(--font-sans);
+  /*
+   * Цвета логотипа (`LogoMark`): акцент палитры и цвет текста на нём. Отдельные переменные, потому что внутри
+   * Telegram `--accent` становится цветом кнопок клиента, а знак остаётся золотым.
+   */
+  --color-brand: oklch(88.12% 0.1462 93.65);
+  --color-brand-foreground: oklch(15% 0.0292 93.65);
+  --animate-screen-in: screen-in 0.3s var(--ease-out-quart) backwards;
+  --animate-confetti-fall: confetti-fall 1.8s cubic-bezier(0.2, 0.6, 0.4, 1) forwards;
+}

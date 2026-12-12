@@ -1,0 +1,46 @@
+{
+  // Основа — конфигурация Vite React + TypeScript для vite.config.ts; значения оставлены из шаблона.
+  "compilerOptions": {
+    // Дополнение: результат проверки сохраняется в tsBuildInfoFile. Без этого tsc -b при noEmit ищет
+    // несуществующие выходные файлы и каждый раз проверяет проект заново.
+    "incremental": true,
+    // Стандартные типы ES2023 для среды Node.js.
+    "lib": ["ES2023"],
+    // Декларации зависимостей не проверяются, чтобы ускорить проверку проекта.
+    "skipLibCheck": true,
+    // Код проверяется с учётом возможностей JavaScript ES2023.
+    "target": "es2023",
+    // Данные инкрементальной проверки хранятся отдельно от конфигурации приложения.
+    "tsBuildInfoFile": "./node_modules/.tmp/tsconfig.node.tsbuildinfo",
+    // Глобальные типы Node.js для конфигурации Vite.
+    "types": ["node"],
+
+    // Импорты с расширением .ts разрешены, так как TypeScript не создаёт выходные файлы.
+    "allowImportingTsExtensions": true,
+    // Правила модулей Node.js для файла конфигурации Vite.
+    "module": "nodenext",
+    // Каждый файл считается модулем, чтобы его объявления не попадали в глобальную область.
+    "moduleDetection": "force",
+    // TypeScript только проверяет типы; конфигурацию выполняет Vite.
+    "noEmit": true,
+    // Синтаксис импортов сохраняется как написан, импорты типов — только явные (import type).
+    "verbatimModuleSyntax": true,
+
+    // strict не указан: в TypeScript 6+ он включён по умолчанию.
+    // Запрещён синтаксис TypeScript, который нельзя удалить без преобразования кода.
+    "erasableSyntaxOnly": true,
+    // Запрещён случайный переход между ветками switch.
+    "noFallthroughCasesInSwitch": true,
+    // Дополнение: переопределение метода требует ключевого слова override.
+    "noImplicitOverride": true,
+    // Дополнение: индексация массива или record даёт T | undefined.
+    "noUncheckedIndexedAccess": true,
+    // Неиспользуемые локальные переменные — ошибка.
+    "noUnusedLocals": true,
+    // Неиспользуемые параметры функций — ошибка.
+    "noUnusedParameters": true
+  },
+  // Конфигурация Vite проверяется отдельно от браузерного кода.
+  // Дополнение: и e2e-тесты Playwright с их конфигурацией, они тоже выполняются в Node.js.
+  "include": ["e2e", "playwright.config.ts", "vite.config.ts"]
+}

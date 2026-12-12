@@ -1,0 +1,81 @@
+import { useState } from 'react'
+
+import i18n from 'i18next'
+import { afterEach, expect, test, vi } from 'vitest'
+import { render } from 'vitest-browser-react'
+import { userEvent } from 'vitest/browser'
+
+import { DatePickerField } from './DatePickerField'
+
+// Значение хранится снаружи, как в форме: поле получает его обратно через value.
+function DateForm({ max }: Readonly<{ max?: string }>) {
+  const [value, setValue] = useState('')
+
+  return (
+    <>
+      <DatePickerField label="Дата" max={max} onChange={setValue} value={value} />
+      <output>{value}</output>
+    </>
+  )
+}
+
+afterEach(async () => {
+  await i18n.changeLanguage('ru')
+})
+
+// Поле одинаковое на обоих языках: меняются только подписи списков и названия месяцев.
+test.for([
+  { day: 'День', december: 'Декабрь', february: 'Февраль', language: 'ru', month: 'Месяц', year: 'Год' },
+  { day: 'Kun', december: 'Dekabr', february: 'Fevral', language: 'uz', month: 'Oy', year: 'Yil' },
+])('picks a date from three lists and does not go past the latest date ($language)', async (labels) => {
+  vi.setSystemTime(new Date(2026, 11, 7))
+  await i18n.changeLanguage(labels.language)
+  const screen = await render(<DateForm max="2026-12-07" />)
+  const pick = async (list: string, option: string) => {
+    await screen.getByRole('button', { exact: false, name: list }).click()
+    await screen.getByRole('option', { name: option }).click()
+  }
+
+  // Первый выбор достраивает дату от самой поздней.
+  await pick(labels.year, '2025')
+  await expect.element(screen.getByRole('status')).toHaveTextContent('2025-12-07')
+  await pick(labels.month, labels.february)
+  await pick(labels.day, '28')
+  await expect.element(screen.getByRole('status')).toHaveTextContent('2025-02-28')
+
+  // В году самой поздней даты дата позже неё заменяется ею, а более поздних дней нет в списке.
+  await pick(labels.year, '2026')
+  await expect.element(screen.getByRole('status')).toHaveTextContent('2026-02-28')
+  await pick(labels.month, labels.december)
+  await expect.element(screen.getByRole('status')).toHaveTextContent('2026-12-07')
+  await screen.getByRole('button', { exact: false, name: labels.day }).click()
+  await expect.element(screen.getByRole('option', { name: '7' })).toBeVisible()
+  await expect.element(screen.getByRole('option', { name: '8' })).not.toBeInTheDocument()
+})
+
+test('picks a date from the keyboard', async () => {
+  vi.setSystemTime(new Date(2026, 11, 7))
+  const screen = await render(<DateForm max="2026-12-07" />)
+
+  await userEvent.tab()
+  await expect.element(screen.getByRole('button', { exact: false, name: 'День' })).toHaveFocus()
+  // Enter открывает список с фокусом на первом дне, стрелка — на втором, Enter выбирает.
+  await userEvent.keyboard('{Enter}')
+  await expect.element(screen.getByRole('option', { name: '1' })).toHaveFocus()
+  await userEvent.keyboard('{ArrowDown}{Enter}')
+
+  await expect.element(screen.getByRole('status')).toHaveTextContent('2026-12-02')
+})
+
+// Описание группы скринридеры при переходе в неё обычно не читают, поэтому ошибка — описание каждого списка.
+test('describes each list with the error', async () => {
+  const screen = await render(
+    <DatePickerField errorMessage="validation.date" isInvalid label="Дата" onChange={vi.fn()} value="" />,
+  )
+
+  for (const list of ['День', 'Месяц', 'Год']) {
+    await expect
+      .element(screen.getByRole('button', { exact: false, name: list }))
+      .toHaveAccessibleDescription('Выберите сегодняшнюю или прошедшую дату')
+  }
+})

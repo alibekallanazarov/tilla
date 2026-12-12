@@ -1,0 +1,485 @@
+import { beforeEach, describe, expect, test, vi } from 'vitest'
+import { render } from 'vitest-browser-react'
+
+import {
+  confirmAction,
+  getTelegramFirstName,
+  getTelegramLanguageCode,
+  haptic,
+  initTelegram,
+  isLowPerformanceDevice,
+  keyValueStorage,
+  markAppReady,
+  mountViewport,
+  openExternalLink,
+  StorageTimeoutError,
+  useBackButton,
+  useMainButton,
+  useSettingsButton,
+} from './index'
+
+// Подмена SDK: в браузере теста нет клиента Telegram, который отвечает на его запросы.
+const fake = vi.hoisted(() => {
+  // Метод SDK с проверками доступности (fn.isAvailable(), fn.ifAvailable()).
+  function sdkMethod<Args extends unknown[], Result>(implementation?: (...args: Args) => Result) {
+    const method = vi.fn(implementation)
+
+    return Object.assign(method, {
+      ifAvailable: vi.fn((...args: Args) => method(...args)),
+      isAvailable: vi.fn(() => true),
+    })
+  }
+
+  const clickListeners = new Map<string, () => void>()
+
+  function button(name: string) {
+    return {
+      hide: sdkMethod(),
+      mount: sdkMethod(),
+      onClick: vi.fn((listener: () => void) => {
+        clickListeners.set(name, listener)
+
+        return () => clickListeners.delete(name)
+      }),
+      setParams: sdkMethod(),
+      show: sdkMethod(),
+    }
+  }
+
+  // Цвет темы клиента: сигнал SDK с подпиской на изменения.
+  function themeColor(value: string) {
+    return Object.assign(
+      vi.fn<() => string | undefined>(() => value),
+      { sub: vi.fn<(listener: () => void) => void>() },
+    )
+  }
+
+  const storage = new Map<string, string>()
+
+  const sdk = {
+    backButton: button('back'),
+    deviceStorage: {
+      deleteItem: vi.fn((key: string) => {
+        storage.delete(key)
+
+        return Promise.resolve()
+      }),
+      getItem: sdkMethod((key: string) => Promise.resolve(storage.get(key) ?? null)),
+      setItem: vi.fn((key: string, value: string) => {
+        storage.set(key, value)
+
+        return Promise.resolve()
+      }),
+    },
+    hapticFeedback: {
+      impactOccurred: sdkMethod(),
+      notificationOccurred: sdkMethod(),
+      selectionChanged: sdkMethod(),
+    },
+    init: vi.fn(),
+    isTMA: vi.fn(() => true),
+    mainButton: button('main'),
+    miniApp: {
+      mount: sdkMethod(),
+      ready: sdkMethod(),
+      setBgColor: sdkMethod(),
+      setBottomBarColor: sdkMethod(),
+      setHeaderColor: sdkMethod(),
+    },
+    openLink: sdkMethod(),
+    popup: { isOpened: vi.fn(() => false), show: sdkMethod((): Promise<string | undefined> => Promise.resolve('ok')) },
+    retrieveAndroidDeviceData: () => ({ performanceClass: 'LOW' }),
+    retrieveLaunchParams: () => ({ tgWebAppData: { user: { first_name: 'Aziz', language_code: 'uz' } } }),
+    settingsButton: button('settings'),
+    swipeBehavior: { disableVertical: sdkMethod(), mount: sdkMethod() },
+    themeParams: {
+      bgColor: themeColor('#17212b'),
+      bindCssVars: sdkMethod(),
+      buttonColor: themeColor('#5288c1'),
+      buttonTextColor: themeColor('#ffffff'),
+      hintColor: themeColor('#708499'),
+      isCssVarsBound: vi.fn(() => true),
+      isDark: vi.fn(() => true),
+      linkColor: themeColor('#6ab3f3'),
+      mount: sdkMethod(),
+      secondaryBgColor: Object.assign(() => '#f2f2f7', { sub: vi.fn() }),
+      state: { sub: vi.fn<(listener: () => void) => void>() },
+      textColor: themeColor('#f5f5f5'),
+    },
+    viewport: { bindCssVars: vi.fn(), expand: sdkMethod(), mount: sdkMethod(() => Promise.resolve()) },
+  }
+
+  return { clickListeners, sdk }
+})
+
+// Подмена покрывает только то, чем пользуется приложение, поэтому её тип приведён к типу модуля.
+vi.mock(import('@tma.js/sdk-react'), () => fake.sdk as unknown as typeof import('@tma.js/sdk-react'))
+
+const { clickListeners, sdk } = fake
+
+function BackButtonUser({ onBack }: Readonly<{ onBack: (() => void) | null }>) {
+  useBackButton(onBack)
+
+  return null
+}
+
+function MainButtonUser({ onClick, text = 'Save' }: Readonly<{ onClick: () => void; text?: null | string }>) {
+  const isNative = useMainButton(text === null ? null : { text }, onClick)
+
+  return <p>{isNative ? 'Native button' : 'Own button'}</p>
+}
+
+function SettingsButtonUser({ onClick }: Readonly<{ onClick: () => void }>) {
+  const isAvailable = useSettingsButton(onClick)
+
+  return <p>{isAvailable ? 'Native settings' : 'Own settings'}</p>
+}
+
+describe('Telegram environment', () => {
+  test('initializes the SDK, binds theme variables and syncs colors', () => {
+    expect(initTelegram()).toBe(true)
+
+    expect(sdk.init).toHaveBeenCalledOnce()
+    expect(sdk.themeParams.bindCssVars.ifAvailable).toHaveBeenCalledOnce()
+    expect(sdk.swipeBehavior.disableVertical.ifAvailable).toHaveBeenCalledOnce()
+    expect(sdk.miniApp.setBgColor.ifAvailable).toHaveBeenCalledWith('#f2f2f7')
+    expect(document.documentElement.dataset.theme).toBe('dark')
+    expect(document.documentElement).toHaveAttribute('data-telegram')
+  })
+
+  // После перезагрузки SDK восстанавливает видимые кнопки прежнего экрана, а приложение начинает с главного.
+  test('hides the Back and Main buttons restored after a reload', () => {
+    initTelegram()
+
+    expect(sdk.backButton.hide.ifAvailable).toHaveBeenCalledOnce()
+    expect(sdk.mainButton.setParams.ifAvailable).toHaveBeenCalledWith({ isVisible: false })
+    // Скрывать имеет смысл только смонтированные кнопки: до mount SDK не знает их состояния.
+    expect(sdk.backButton.mount.ifAvailable.mock.invocationCallOrder[0]).toBeLessThan(
+      sdk.backButton.hide.ifAvailable.mock.invocationCallOrder[0] ?? 0,
+    )
+    expect(sdk.mainButton.mount.ifAvailable.mock.invocationCallOrder[0]).toBeLessThan(
+      sdk.mainButton.setParams.ifAvailable.mock.invocationCallOrder[0] ?? 0,
+    )
+  })
+
+  test('binds the viewport variables and expands the app', async () => {
+    await mountViewport()
+
+    expect(sdk.viewport.bindCssVars).toHaveBeenCalledOnce()
+    expect(sdk.viewport.expand.ifAvailable).toHaveBeenCalledOnce()
+  })
+
+  // SDK сам ответа не дожидается только с timeout: без него запуск ждал бы молчащего клиента бесконечно.
+  test('starts even when the viewport does not answer', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined)
+    sdk.viewport.mount.mockRejectedValueOnce(new Error('Timeout'))
+
+    await expect(mountViewport()).resolves.toBeUndefined()
+
+    expect(sdk.viewport.mount).toHaveBeenCalledWith({ timeout: 3000 })
+    expect(sdk.viewport.bindCssVars).not.toHaveBeenCalled()
+    expect(sdk.viewport.expand.ifAvailable).toHaveBeenCalledOnce()
+  })
+
+  test('follows the theme of the Telegram client when it changes', () => {
+    initTelegram()
+    const [[onThemeChange] = []] = sdk.themeParams.bgColor.sub.mock.calls
+
+    sdk.themeParams.bgColor.mockReturnValue('#ffffff')
+    sdk.themeParams.isDark.mockReturnValue(false)
+    onThemeChange?.()
+
+    expect(document.documentElement.dataset.theme).toBe('light')
+  })
+
+  // Без цвета фона isDark в SDK всегда true: такая тема не учитывается.
+  test('keeps the current theme when the Telegram theme has no background', () => {
+    document.documentElement.dataset.theme = 'light'
+    sdk.themeParams.bgColor.mockReturnValue(undefined)
+
+    initTelegram()
+
+    expect(document.documentElement.dataset.theme).toBe('light')
+  })
+
+  // isDark в SDK остаётся true и с пустым фоном, и с тёмным: смену видно только по фону.
+  test('applies a dark background that arrives after start', () => {
+    document.documentElement.dataset.theme = 'light'
+    sdk.themeParams.bgColor.mockReturnValue(undefined)
+    initTelegram()
+    const [[onBackgroundChange] = []] = sdk.themeParams.bgColor.sub.mock.calls
+
+    sdk.themeParams.bgColor.mockReturnValue('#17212b')
+    onBackgroundChange?.()
+
+    expect(document.documentElement.dataset.theme).toBe('dark')
+  })
+
+  // У токенов темы Telegram в CSS нет запасных значений: без цвета клиента фон и кнопки стали бы прозрачными.
+  test('keeps the app palette when the Telegram theme lacks a color', () => {
+    sdk.themeParams.buttonColor.mockReturnValue(undefined)
+
+    initTelegram()
+
+    expect(document.documentElement).not.toHaveAttribute('data-telegram')
+  })
+
+  test('keeps the app palette when theme variables are not bound', () => {
+    sdk.themeParams.isCssVarsBound.mockReturnValue(false)
+
+    initTelegram()
+
+    expect(document.documentElement).not.toHaveAttribute('data-telegram')
+  })
+
+  test('switches to the Telegram colors when the theme arrives after start', () => {
+    sdk.themeParams.textColor.mockReturnValue(undefined)
+    initTelegram()
+    expect(document.documentElement).not.toHaveAttribute('data-telegram')
+    const [[onThemeChange] = []] = sdk.themeParams.state.sub.mock.calls
+
+    sdk.themeParams.textColor.mockReturnValue('#f5f5f5')
+    onThemeChange?.()
+
+    expect(document.documentElement).toHaveAttribute('data-telegram')
+  })
+
+  test('hides the loading placeholder when the app is ready', () => {
+    markAppReady()
+
+    expect(sdk.miniApp.ready.ifAvailable).toHaveBeenCalledOnce()
+  })
+
+  test('reads display data from launch parameters', () => {
+    expect(getTelegramLanguageCode()).toBe('uz')
+    expect(getTelegramFirstName()).toBe('Aziz')
+    expect(isLowPerformanceDevice()).toBe(true)
+  })
+})
+
+describe('Telegram actions', () => {
+  // Попап возвращает id нажатой кнопки: у кнопки отмены id пустой, а при закрытии попапа id нет.
+  test.for([
+    ['ok', true],
+    ['', false],
+    [undefined, false],
+  ] as const)('confirms via the native popup when the answer is %j', async ([buttonId, isConfirmed]) => {
+    sdk.popup.show.mockResolvedValueOnce(buttonId)
+
+    await expect(
+      confirmAction({ actionText: 'Delete', cancelText: 'Cancel', message: 'It cannot be undone.', title: 'Delete?' }),
+    ).resolves.toBe(isConfirmed)
+
+    expect(sdk.popup.show).toHaveBeenCalledExactlyOnceWith({
+      buttons: [
+        { id: 'ok', text: 'Delete', type: 'destructive' },
+        { text: 'Cancel', type: 'default' },
+      ],
+      message: 'It cannot be undone.',
+      title: 'Delete?',
+    })
+  })
+
+  // Второе касание до появления попапа: SDK отклонил бы второй вызов, ответ даст уже открытый попап.
+  test('does not open a second popup while one is open', async () => {
+    sdk.popup.isOpened.mockReturnValueOnce(true)
+
+    await expect(
+      confirmAction({ actionText: 'Delete', cancelText: 'Cancel', message: 'It cannot be undone.', title: 'Delete?' }),
+    ).resolves.toBe(false)
+
+    expect(sdk.popup.show).not.toHaveBeenCalled()
+  })
+
+  test('treats a popup the client refused to show as not confirmed', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined)
+    sdk.popup.show.mockRejectedValueOnce(new Error('Invalid arguments'))
+
+    await expect(
+      confirmAction({ actionText: 'Delete', cancelText: 'Cancel', message: 'It cannot be undone.', title: 'Delete?' }),
+    ).resolves.toBe(false)
+  })
+
+  // Во внешнем браузере: мини-приложение остаётся открытым.
+  test('opens an external link through Telegram', () => {
+    const open = vi.fn()
+    vi.stubGlobal('open', open)
+
+    openExternalLink('https://cbu.uz')
+
+    expect(sdk.openLink).toHaveBeenCalledExactlyOnceWith('https://cbu.uz')
+    expect(open).not.toHaveBeenCalled()
+  })
+
+  test('sends haptic feedback', () => {
+    haptic.impact('medium')
+    haptic.notify('success')
+    haptic.selection()
+
+    expect(sdk.hapticFeedback.impactOccurred.ifAvailable).toHaveBeenCalledExactlyOnceWith('medium')
+    expect(sdk.hapticFeedback.notificationOccurred.ifAvailable).toHaveBeenCalledExactlyOnceWith('success')
+    expect(sdk.hapticFeedback.selectionChanged.ifAvailable).toHaveBeenCalledOnce()
+  })
+})
+
+describe('Telegram buttons', () => {
+  beforeEach(() => {
+    clickListeners.clear()
+  })
+
+  test('shows the Main button, forwards clicks and hides it on unmount', async () => {
+    const onClick = vi.fn()
+    const screen = await render(<MainButtonUser onClick={onClick} />)
+
+    await expect.element(screen.getByText('Native button')).toBeVisible()
+    expect(sdk.mainButton.setParams).toHaveBeenLastCalledWith({
+      hasShineEffect: false,
+      isVisible: true,
+      text: 'Save',
+    })
+    clickListeners.get('main')?.()
+    expect(onClick).toHaveBeenCalledOnce()
+
+    await screen.unmount()
+    expect(sdk.mainButton.setParams).toHaveBeenLastCalledWith({ isVisible: false })
+  })
+
+  // Так урок меняет подпись кнопки между шагами («Следующий вопрос» → «Показать результат»), не размонтируя экран.
+  test('updates the Main button text and keeps forwarding clicks', async () => {
+    const onClick = vi.fn()
+    const screen = await render(<MainButtonUser onClick={onClick} />)
+
+    await screen.rerender(<MainButtonUser onClick={onClick} text="Result" />)
+
+    expect(sdk.mainButton.setParams).toHaveBeenLastCalledWith({
+      hasShineEffect: false,
+      isVisible: true,
+      text: 'Result',
+    })
+    clickListeners.get('main')?.()
+    expect(onClick).toHaveBeenCalledOnce()
+  })
+
+  // Так фаза вопросов урока убирает кнопку, не размонтируя экран.
+  test('hides the Main button and stops forwarding clicks when the screen drops it', async () => {
+    const onClick = vi.fn()
+    const screen = await render(<MainButtonUser onClick={onClick} />)
+
+    await screen.rerender(<MainButtonUser onClick={onClick} text={null} />)
+
+    await expect.element(screen.getByText('Own button')).toBeVisible()
+    expect(sdk.mainButton.setParams).toHaveBeenLastCalledWith({ isVisible: false })
+    expect(clickListeners.has('main')).toBe(false)
+  })
+
+  test('shows the Back button while there is a handler', async () => {
+    const onBack = vi.fn()
+    const screen = await render(<BackButtonUser onBack={onBack} />)
+
+    expect(sdk.backButton.show).toHaveBeenCalled()
+    clickListeners.get('back')?.()
+    expect(onBack).toHaveBeenCalledOnce()
+
+    // В StrictMode эффект уже вызывался дважды: считается только скрытие после смены обработчика.
+    sdk.backButton.hide.ifAvailable.mockClear()
+    await screen.rerender(<BackButtonUser onBack={null} />)
+    expect(sdk.backButton.hide.ifAvailable).toHaveBeenCalledOnce()
+  })
+
+  test('wires the Settings button', async () => {
+    const onClick = vi.fn()
+    const screen = await render(<SettingsButtonUser onClick={onClick} />)
+
+    await expect.element(screen.getByText('Native settings')).toBeVisible()
+    clickListeners.get('settings')?.()
+    expect(onClick).toHaveBeenCalledOnce()
+  })
+})
+
+describe('Telegram storage', () => {
+  test('persists through DeviceStorage inside Telegram', async () => {
+    await keyValueStorage.setItem('key', 'value')
+    await expect(keyValueStorage.getItem('key')).resolves.toBe('value')
+
+    await keyValueStorage.removeItem('key')
+    await expect(keyValueStorage.getItem('key')).resolves.toBeNull()
+  })
+
+  test('reads what an older client left in localStorage', async () => {
+    localStorage.setItem('legacy', 'kept')
+
+    await expect(keyValueStorage.getItem('legacy')).resolves.toBe('kept')
+  })
+
+  // Иначе удалённое (сброс всех данных) вернулось бы из запасной копии, пока DeviceStorage пуст.
+  test('removes the older client copy together with the record', async () => {
+    localStorage.setItem('legacy', 'kept')
+
+    await keyValueStorage.removeItem('legacy')
+
+    await expect(keyValueStorage.getItem('legacy')).resolves.toBeNull()
+  })
+
+  // Клиент до Bot API 9.0: DeviceStorage нет, данные остаются в localStorage.
+  test('keeps data in localStorage when the client has no DeviceStorage', async () => {
+    sdk.deviceStorage.getItem.isAvailable.mockReturnValue(false)
+
+    await keyValueStorage.setItem('key', 'value')
+
+    expect(localStorage.getItem('key')).toBe('value')
+    expect(sdk.deviceStorage.setItem).not.toHaveBeenCalled()
+  })
+
+  // Чтение ждёт запуск, а о записи без ответа safePersist предупреждает пользователя.
+  test.for([
+    {
+      call: () => keyValueStorage.getItem('key'),
+      name: 'read',
+      silence: () => sdk.deviceStorage.getItem.mockReturnValueOnce(new Promise<null | string>(() => undefined)),
+    },
+    {
+      call: () => keyValueStorage.setItem('key', 'value'),
+      name: 'write',
+      silence: () => sdk.deviceStorage.setItem.mockReturnValueOnce(new Promise<void>(() => undefined)),
+    },
+  ])('fails the $name instead of waiting forever for a silent client', async ({ call, silence }) => {
+    vi.useFakeTimers()
+    silence()
+
+    // Обработчик отклонения подписывается до перевода таймеров, иначе оно осталось бы необработанным.
+    const failure = Promise.resolve(call()).catch((error: unknown) => error)
+    await vi.advanceTimersByTimeAsync(3000)
+
+    await expect(failure).resolves.toBeInstanceOf(StorageTimeoutError)
+  })
+
+  // Запрос после таймаута не отменён: safePersist узнаёт его исход и снимает предупреждение, если запись прошла.
+  test('passes on the late request with the timeout error', async () => {
+    vi.useFakeTimers()
+    let answer: () => void = () => undefined
+    sdk.deviceStorage.setItem.mockReturnValueOnce(
+      new Promise<void>((resolve) => {
+        answer = resolve
+      }),
+    )
+
+    const failure = Promise.resolve(keyValueStorage.setItem('key', 'value')).catch((error: unknown) => error)
+    await vi.advanceTimersByTimeAsync(3000)
+    const error = await failure
+    answer()
+
+    expect(error).toBeInstanceOf(StorageTimeoutError)
+    await expect((error as StorageTimeoutError).request).resolves.toBeUndefined()
+  })
+
+  // Удаление никто не ждёт: отказ клиента не должен стать необработанной ошибкой. Отказ записи получает
+  // safePersist и сообщает о нём пользователю.
+  test('swallows a rejected delete and passes on a rejected write', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined)
+    sdk.deviceStorage.setItem.mockRejectedValueOnce(new Error('Quota exceeded'))
+    sdk.deviceStorage.deleteItem.mockRejectedValueOnce(new Error('Client error'))
+
+    await expect(keyValueStorage.setItem('key', 'value')).rejects.toThrow('Quota exceeded')
+    await expect(keyValueStorage.removeItem('key')).resolves.toBeUndefined()
+  })
+})

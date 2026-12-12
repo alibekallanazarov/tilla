@@ -1,0 +1,19 @@
+# Установка прерывается, если текущая версия Node.js не подходит под engines.node любой из зависимостей; без этой
+# настройки pnpm только предупреждает. Версию Node.js самого проекта проверяет devEngines.runtime в package.json.
+engineStrict: true
+# Что разрешено делать отдельным зависимостям при установке (pnpm 12.11+).
+permissions:
+  # skills — какие скиллы агентов из пакета pnpm связывает с каталогами скиллов проекта (.agents/skills
+  # и .claude/skills): true — все, список — только перечисленные (pnpm 12.18+).
+  '@tanstack/react-router':
+    # migrate-from-react-router и router-query не подключаются: первый нужен только для перехода с React Router,
+    # второй — для TanStack Query, которого в проекте нет.
+    skills:
+      - react-router
+  '@tanstack/router-plugin':
+    skills: true
+# Каталоги, в которые pnpm связывает скиллы, разрешённые зависимостям.
+skills:
+  dirs:
+    - .agents/skills
+    - .claude/skills

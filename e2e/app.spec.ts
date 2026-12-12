@@ -1,0 +1,365 @@
+import { expect, test, type Page } from '@playwright/test'
+
+import { uz } from '../src/shared/config/i18n/resources/uz.ts'
+
+// Ключ i18n на экране означает отсутствующий или пустой перевод. Разделы берутся из самого словаря.
+const SECTIONS = Object.keys(uz).filter((key) => typeof uz[key as keyof typeof uz] === 'object')
+const RAW_I18N_KEY = new RegExp(`\\b(${SECTIONS.join('|')})\\.[a-z][a-zA-Z]+`)
+
+async function createGoal(page: Page, title: string, target: string, saved = '') {
+  await page.getByRole('navigation').getByRole('link', { name: 'Maqsadlar' }).click()
+  await page.getByRole('link', { name: 'Maqsad yaratish' }).click()
+  // Иконка новой цели не выбрана заранее.
+  await page
+    .locator('label')
+    .filter({ has: page.getByRole('radio', { name: 'Toʻy va bayramlar' }) })
+    .click()
+  await page.getByRole('textbox', { name: 'Nomi' }).fill(title)
+  await page.getByRole('textbox', { name: 'Maqsad summasi, soʻm' }).fill(target)
+  if (saved) {
+    await page.getByRole('textbox', { name: 'Yigʻilgan, soʻm' }).fill(saved)
+  }
+  await page.getByRole('button', { name: 'Maqsad yaratish' }).click()
+}
+
+// Строки сбережений в списке бюджета: пополнение цели записывается туда как расход на сбережения.
+async function savingsRows(page: Page) {
+  await page.getByRole('button', { name: 'Orqaga' }).click()
+  await page.getByRole('navigation').getByRole('link', { name: 'Byudjet' }).click()
+
+  return page.getByRole('link', { name: /Jamgʻarma/ })
+}
+
+// Нажимает «Отменить» в тосте с этим текстом: на экране может быть несколько тостов с отменой.
+async function undoIn(page: Page, toastText: string) {
+  await page
+    .getByRole('alertdialog')
+    .filter({ hasText: toastText })
+    .getByRole('button', { name: 'Bekor qilish' })
+    .click()
+}
+
+test.describe('core flows (browser mode, Uzbek by default)', () => {
+  test('shows no untranslated keys on any tab', async ({ page }) => {
+    await page.goto('/')
+    // Заголовок экрана вкладки: отрицательная проверка проходит сразу, поэтому сначала нужен экран этой вкладки,
+    // иначе проверился бы предыдущий. Заголовок бюджета — текущий месяц.
+    const tabs = [
+      { heading: 'Tilla', name: 'Asosiy' },
+      { heading: /\d{4}/, name: 'Byudjet' },
+      { heading: 'Maqsadlar', name: 'Maqsadlar' },
+      { heading: 'Hisoblar', name: 'Hisoblar' },
+      { heading: 'Darslar', name: 'Darslar' },
+    ]
+    for (const tab of tabs) {
+      await page.getByRole('navigation').getByRole('link', { name: tab.name }).click()
+      await expect(page.getByRole('heading', { level: 1, name: tab.heading })).toBeVisible()
+      await expect(page.locator('main')).not.toContainText(RAW_I18N_KEY)
+    }
+  })
+
+  // E2E идут на production-сборке с CSP (vite.config.ts): нарушение значит, что код делает то, что политика
+  // запрещает. Например, Zod без настройки jitless (src/app/entrypoint/zodConfig.ts) пробует new Function.
+  test('runs without Content Security Policy violations', async ({ page }) => {
+    const violations: string[] = []
+    await page.exposeFunction('reportViolation', (directive: string) => violations.push(directive))
+    // Скрипт строкой: в типах e2e нет DOM. Консоль не годится: Chromium пишет туда не каждое нарушение.
+    await page.addInitScript({
+      content: `document.addEventListener('securitypolicyviolation', (e) => reportViolation(e.violatedDirective))`,
+    })
+
+    await page.goto('/')
+    await expect(page.getByRole('heading', { level: 1, name: 'Tilla' })).toBeVisible()
+    // Форма операции проверяет поля своей схемой Zod: ошибка поля означает, что проверка прошла.
+    await page.getByRole('link', { name: 'Operatsiya qoʻshish' }).click()
+    await page.getByRole('button', { name: 'Saqlash' }).click()
+    await expect(page.getByRole('textbox', { name: 'Summa, soʻm' })).toHaveAttribute('aria-invalid', 'true')
+
+    expect(violations).toStrictEqual([])
+  })
+
+  // Чанк первого экрана грузится при запуске вместе с данными: его сбой (нет сети) показывает экран ошибки
+  // с повтором, а не текст ошибки запуска, после которого помогает только перезапуск приложения.
+  test('shows the error screen with retry when the first screen fails to load', async ({ page }) => {
+    let isOffline = true
+    await page.route(/\/assets\/routes-[\w-]+\.js$/, (route) => (isOffline ? route.abort() : route.continue()))
+
+    await page.goto('/')
+    const retry = page.getByRole('button', { name: 'Qayta urinish' })
+    await expect(retry).toBeVisible()
+
+    isOffline = false
+    await retry.click()
+    await expect(page.getByRole('heading', { level: 1, name: 'Tilla' })).toBeVisible()
+  })
+
+  // WCAG 2.4.11: элемент в фокусе не прячется под панелью вкладок, страница прокручивается с учётом её высоты.
+  test('keeps the focused field above the tab bar', async ({ page }) => {
+    await page.setViewportSize({ height: 640, width: 412 })
+    await page.goto('/')
+    await page.getByRole('navigation').getByRole('link', { name: 'Hisoblar' }).click()
+    await expect(page.getByRole('heading', { level: 1, name: 'Hisoblar' })).toBeVisible()
+
+    // Скрипт строкой: в типах e2e нет DOM. Сколько пикселей элемента в фокусе закрывает панель вкладок.
+    const hiddenUnderTabBar = `(() => {
+      const tabBarElement = document.querySelector('[data-tab-bar]')
+      if (tabBarElement.contains(document.activeElement)) return 0
+      const focused = document.activeElement.getBoundingClientRect()
+      return Math.max(0, focused.bottom - tabBarElement.getBoundingClientRect().top)
+    })()`
+    await page.getByRole('textbox').first().focus()
+    for (let step = 0; step < 6; step += 1) {
+      await page.keyboard.press('Tab')
+      // Прокрутка к элементу в фокусе может закончиться не сразу: значение проверяется с повтором.
+      await expect.poll(() => page.evaluate(hiddenUnderTabBar)).toBe(0)
+    }
+  })
+
+  test('navigates between tabs', async ({ page }) => {
+    await page.goto('/')
+    const tabs = page.getByRole('navigation', { name: 'Boʻlimlar' })
+
+    await expect(page.getByRole('heading', { level: 1, name: 'Tilla' })).toBeVisible()
+    await tabs.getByRole('link', { name: 'Byudjet' }).click()
+    await expect(tabs.getByRole('link', { name: 'Byudjet' })).toHaveAttribute('aria-current', 'page')
+    await tabs.getByRole('link', { name: 'Hisoblar' }).click()
+    await expect(page.getByRole('heading', { level: 1, name: 'Hisoblar' })).toBeVisible()
+    await page.getByRole('tab', { name: 'Kredit' }).click()
+    await expect(page.getByText('Qarz yuki')).toBeVisible()
+    // Выбор калькулятора не меняет активную вкладку.
+    await expect(tabs.getByRole('link', { name: 'Hisoblar' })).toHaveAttribute('aria-current', 'page')
+  })
+
+  test('adds an expense, shows it on the dashboard and keeps it after reload', async ({ page }) => {
+    await page.goto('/')
+    await page.getByRole('link', { name: 'Operatsiya qoʻshish' }).click()
+
+    await page.getByRole('textbox', { name: 'Summa, soʻm' }).fill('1250000')
+    await page.getByRole('radiogroup', { name: 'Toifa' }).getByText('Kafe').click()
+    await page.getByRole('button', { name: 'Saqlash' }).click()
+
+    await expect(page.getByText('1 250 000 soʻm', { exact: true })).toBeVisible()
+    await page.reload()
+    await expect(page.getByText('1 250 000 soʻm', { exact: true })).toBeVisible()
+  })
+
+  test('closes the saved toast when the next form opens', async ({ page }) => {
+    await page.goto('/')
+    await page.getByRole('link', { name: 'Operatsiya qoʻshish' }).click()
+    await page.getByRole('textbox', { name: 'Summa, soʻm' }).fill('1250000')
+    await page.getByRole('button', { name: 'Saqlash' }).click()
+    await expect(page.getByRole('alertdialog')).toBeVisible()
+
+    // На вложенном экране тост 10 секунд перекрывал бы кнопку сохранения.
+    await page.getByRole('link', { name: 'Operatsiya qoʻshish' }).click()
+    await expect(page.getByRole('heading', { level: 1, name: 'Yangi operatsiya' })).toBeVisible()
+    await expect(page.getByRole('alertdialog')).toHaveCount(0)
+  })
+
+  test('does not offer future dates for an operation', async ({ page }) => {
+    await page.goto('/')
+    await page.getByRole('link', { name: 'Operatsiya qoʻshish' }).click()
+    // Дата — три списка (день, месяц, год); открывается список годов.
+    await page.getByRole('button', { name: /Yil/ }).click()
+    const year = new Date().getFullYear()
+    // Самая поздняя дата — сегодня, поэтому список годов заканчивается текущим.
+    await expect(page.getByRole('option', { name: String(year) })).toBeVisible()
+    await expect(page.getByRole('option', { name: String(year + 1) })).toHaveCount(0)
+  })
+
+  test('edits an operation from the budget list, deletes it and undoes the deletion', async ({ page }) => {
+    await page.goto('/')
+    await page.getByRole('link', { name: 'Operatsiya qoʻshish' }).click()
+    await page.getByRole('textbox', { name: 'Summa, soʻm' }).fill('1250000')
+    await page.getByRole('button', { name: 'Saqlash' }).click()
+    await page.getByRole('navigation').getByRole('link', { name: 'Byudjet' }).click()
+
+    await page.getByRole('link', { name: /1 250 000 soʻm/ }).click()
+    await expect(page.getByRole('heading', { level: 1, name: 'Operatsiya' })).toBeVisible()
+    await page.getByRole('textbox', { name: 'Summa, soʻm' }).fill('900000')
+    await page.getByRole('button', { name: 'Saqlash' }).click()
+    await expect(page.getByRole('link', { name: /900 000 soʻm/ })).toBeVisible()
+
+    await page.getByRole('link', { name: /900 000 soʻm/ }).click()
+    await page.getByRole('button', { name: 'Operatsiyani oʻchirish' }).click()
+    await expect(page.getByText('Hozircha operatsiyalar yoʻq')).toBeVisible()
+
+    // Тост о сохранении операции тоже предлагает отмену, поэтому нужна кнопка из тоста об удалении.
+    await undoIn(page, 'Operatsiya oʻchirildi')
+    await expect(page.getByRole('link', { name: /900 000 soʻm/ })).toBeVisible()
+  })
+
+  test('creates a goal and tops it up', async ({ page }) => {
+    await page.goto('/')
+    await createGoal(page, 'Toʻy', '1000000')
+    await page.getByRole('link', { name: /Toʻy/ }).click()
+
+    await page.getByRole('button', { name: '+1 mln' }).click()
+    await expect(page.getByText('Maqsadga erishildi. Keyingisini qoʻysangiz boʻladi.')).toBeVisible()
+
+    // Пополнение — расход на сбережения этого месяца в бюджете.
+    await page.getByRole('button', { name: 'Orqaga' }).click()
+    await page.getByRole('navigation').getByRole('link', { name: 'Byudjet' }).click()
+    await expect(page.getByRole('link', { name: /Toʻy.*Jamgʻarma.*1 000 000 soʻm/ })).toBeVisible()
+  })
+
+  test('changes the target of a goal', async ({ page }) => {
+    await page.goto('/')
+    await createGoal(page, 'Toʻy', '1000000')
+    await page.getByRole('link', { name: /Toʻy/ }).click()
+
+    await page.getByRole('link', { name: 'Maqsadni oʻzgartirish' }).click()
+    await page.getByRole('textbox', { name: 'Maqsad summasi, soʻm' }).fill('2000000')
+    await page.getByRole('button', { name: 'Saqlash' }).click()
+
+    await expect(page.getByText('/ 2 000 000 soʻm')).toBeVisible()
+  })
+
+  // Вне Telegram язык не берётся из браузера: без выбора пользователя приложение открывается на узбекском.
+  test.describe('with a Russian browser', () => {
+    test.use({ locale: 'ru-RU' })
+
+    test('opens in Uzbek', async ({ page }) => {
+      await page.goto('/')
+
+      await expect(page.getByRole('heading', { level: 1, name: 'Tilla' })).toBeVisible()
+      await expect(page.getByRole('navigation', { name: 'Boʻlimlar' })).toBeVisible()
+      await expect(page.locator('html')).toHaveAttribute('lang', 'uz-Latn')
+    })
+  })
+
+  test('switches the language to Russian', async ({ page }) => {
+    await page.goto('/')
+    await page.getByRole('link', { name: 'Sozlamalar' }).click()
+    await page.getByRole('radiogroup', { name: 'Til' }).getByText('Русский').click()
+
+    await expect(page.getByRole('heading', { name: 'Настройки' })).toBeVisible()
+    await expect(page.locator('html')).toHaveAttribute('lang', 'ru')
+  })
+
+  test('records goal money in the budget by the rule: only top-ups, and undo removes them', async ({ page }) => {
+    await page.goto('/')
+    // Начальная сумма новой цели операцию не добавляет.
+    await createGoal(page, 'Mashina', '5000000', '500000')
+    await page.getByRole('link', { name: /Mashina/ }).click()
+
+    await page.getByRole('button', { name: '+100 ming' }).click()
+    await page.getByRole('button', { name: 'Bekor qilish' }).click()
+    await expect(page.getByText('500 000', { exact: true })).toBeVisible()
+
+    await page.getByRole('button', { name: '+1 mln' }).click()
+    await expect(page.getByText('1 500 000', { exact: true })).toBeVisible()
+
+    // Снятие тоже не добавляет операцию.
+    await page.getByRole('textbox', { name: 'Boshqa summa' }).fill('200000')
+    await page.getByRole('button', { name: 'Summani yechish' }).click()
+    await expect(page.getByText('1 300 000', { exact: true })).toBeVisible()
+
+    const rows = await savingsRows(page)
+    await expect(rows).toHaveCount(1)
+    await expect(rows).toContainText('1 000 000 soʻm')
+  })
+
+  test('deletes a goal and keeps its top-ups in the budget', async ({ page }) => {
+    await page.goto('/')
+    await createGoal(page, 'Toʻy', '1000000')
+    await page.getByRole('link', { name: /Toʻy/ }).click()
+    await page.getByRole('button', { name: '+100 ming' }).click()
+    await expect(page.getByText('100 000', { exact: true })).toBeVisible()
+
+    await page.getByRole('button', { name: 'Maqsadni oʻchirish' }).click()
+    await expect(page.getByRole('heading', { level: 1, name: 'Maqsadlar' })).toBeVisible()
+    await expect(page.getByText('Hozircha maqsadlar yoʻq')).toBeVisible()
+
+    // Пополнения — уже учтённые расходы месяца, поэтому остаются в бюджете.
+    await page.getByRole('navigation').getByRole('link', { name: 'Byudjet' }).click()
+    await expect(page.getByRole('link', { name: /Toʻy.*Jamgʻarma.*100 000 soʻm/ })).toBeVisible()
+  })
+
+  test('returns a deleted goal when deletion is undone', async ({ page }) => {
+    await page.goto('/')
+    await createGoal(page, 'Toʻy', '1000000')
+    await page.getByRole('link', { name: /Toʻy/ }).click()
+
+    await page.getByRole('button', { name: 'Maqsadni oʻchirish' }).click()
+    await expect(page.getByText('Hozircha maqsadlar yoʻq')).toBeVisible()
+    await undoIn(page, 'Maqsad oʻchirildi')
+
+    await expect(page.getByRole('link', { name: /Toʻy/ })).toBeVisible()
+  })
+
+  test('switches budget months but never into the future', async ({ page }) => {
+    await page.goto('/')
+    await page.getByRole('navigation').getByRole('link', { name: 'Byudjet' }).click()
+    const title = page.getByRole('heading', { level: 1 })
+    const next = page.getByRole('button', { name: 'Keyingi oy' })
+    // textContent() не ждёт: сначала нужен экран бюджета, иначе прочитается заголовок главного экрана.
+    await expect(next).toBeDisabled()
+    const currentMonth = await title.textContent()
+
+    await page.getByRole('button', { name: 'Oldingi oy' }).click()
+    await expect(title).not.toHaveText(currentMonth ?? '')
+    await next.click()
+    await expect(title).toHaveText(currentMonth ?? '')
+    await expect(next).toBeDisabled()
+  })
+
+  test('adds an operation to a past month and returns to that month', async ({ page }) => {
+    await page.goto('/')
+    await page.getByRole('navigation').getByRole('link', { name: 'Byudjet' }).click()
+    const title = page.getByRole('heading', { level: 1 })
+    // textContent() не ждёт: сначала нужен экран бюджета.
+    await expect(page.getByRole('button', { name: 'Keyingi oy' })).toBeDisabled()
+    const currentMonth = await title.textContent()
+    await page.getByRole('button', { name: 'Oldingi oy' }).click()
+    await expect(title).not.toHaveText(currentMonth ?? '')
+    const pastMonth = await title.textContent()
+
+    await page.getByRole('link', { name: 'Operatsiya qoʻshish' }).click()
+    await page.getByRole('textbox', { name: 'Summa, soʻm' }).fill('150000')
+    await page.getByRole('button', { name: 'Saqlash' }).click()
+
+    await expect(title).toHaveText(pastMonth ?? '')
+    await expect(page.getByRole('link', { name: /150 000 soʻm/ })).toBeVisible()
+  })
+
+  test('completes a lesson and shows its score on the lessons list', async ({ page }) => {
+    await page.goto('/')
+    await page.getByRole('navigation').getByRole('link', { name: 'Darslar' }).click()
+    // Сначала нужен экран уроков: иначе первой ссылкой в main оказалась бы ссылка главного экрана.
+    await expect(page.getByRole('heading', { level: 1, name: 'Darslar' })).toBeVisible()
+    await page.getByRole('main').getByRole('link').first().click()
+    await page.getByRole('button', { name: 'Testni boshlash' }).click()
+
+    for (let i = 0; i < 3; i++) {
+      await page.getByRole('main').getByRole('button').filter({ hasNotText: 'Orqaga' }).first().click()
+      await page.getByRole('button', { name: i === 2 ? 'Natijani koʻrish' : 'Keyingi savol' }).click()
+    }
+    await expect(page.getByRole('heading', { level: 2, name: /3 tadan \d/ })).toBeVisible()
+    await page.getByRole('button', { name: 'Darslarga' }).click()
+
+    await expect(page.getByRole('heading', { level: 1, name: 'Darslar' })).toBeVisible()
+    await expect(page.getByRole('main').getByRole('link').first()).toContainText(/3 tadan \d/)
+  })
+
+  test('resets user data from the settings', async ({ page }) => {
+    await page.goto('/')
+    await page.getByRole('link', { name: 'Operatsiya qoʻshish' }).click()
+    await page.getByRole('textbox', { name: 'Summa, soʻm' }).fill('1250000')
+    await page.getByRole('button', { name: 'Saqlash' }).click()
+
+    await page.getByRole('link', { name: 'Sozlamalar' }).click()
+    await page.getByRole('button', { name: 'Barcha maʼlumotlarni oʻchirish' }).click()
+    await page
+      .getByRole('alertdialog', { name: 'Barcha maʼlumotlar oʻchirilsinmi?' })
+      .getByRole('button', { name: 'Barcha maʼlumotlarni oʻchirish' })
+      .click()
+
+    await expect(page.getByRole('heading', { level: 1, name: 'Tilla' })).toBeVisible()
+    await expect(page.getByText('1 250 000 soʻm', { exact: true })).toBeHidden()
+    await page.reload()
+    // Приложение отрисовывается после чтения хранилища: без ожидания заголовка проверка прошла бы до отрисовки.
+    await expect(page.getByRole('heading', { level: 1, name: 'Tilla' })).toBeVisible()
+    await expect(page.getByText('1 250 000 soʻm', { exact: true })).toBeHidden()
+  })
+})

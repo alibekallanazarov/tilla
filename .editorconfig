@@ -1,0 +1,29 @@
+# https://editorconfig.org/
+# Настройки действуют на весь репозиторий и не наследуют правила из родительских каталогов.
+root = true
+
+[*]
+# Текст сохраняется в UTF-8 для одинакового отображения на разных системах.
+charset = utf-8
+# Переводы строк — LF, как в .gitattributes и Prettier, независимо от ОС.
+end_of_line = lf
+# Два пробела на уровень отступа, как в Prettier по умолчанию.
+indent_size = 2
+# Пробелы вместо табуляции, как в Prettier по умолчанию.
+indent_style = space
+# Файлы завершаются переводом строки, чтобы избежать лишних изменений в diff.
+insert_final_newline = true
+# Рабочая ширина строк совпадает с printWidth в Prettier.
+max_line_length = 120
+# Пробелы в конце строк удаляются, чтобы они не попадали в diff.
+trim_trailing_whitespace = true
+
+[*.md]
+# Длина строк Markdown не ограничена, как и в переопределении Prettier.
+max_line_length = off
+# Два пробела в конце строки Markdown означают перенос строки, поэтому они не удаляются.
+trim_trailing_whitespace = false
+
+[COMMIT_EDITMSG]
+# Совпадает с лимитом 100 символов на строку в @commitlint/config-conventional (заголовок, тело и футер).
+max_line_length = 100

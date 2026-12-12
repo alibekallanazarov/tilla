@@ -1,0 +1,1 @@
+export { MoneyFigure } from './MoneyFigure'

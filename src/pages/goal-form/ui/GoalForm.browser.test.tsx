@@ -1,0 +1,183 @@
+import { beforeEach, expect, test, vi } from 'vitest'
+import { render } from 'vitest-browser-react'
+import { userEvent } from 'vitest/browser'
+
+import { useGoalStore } from '~/entities/goal'
+import { useProgressStore, XP } from '~/entities/progress'
+
+import { GoalForm } from './GoalForm'
+
+beforeEach(() => {
+  useGoalStore.getState().reset()
+  useProgressStore.getState().reset()
+})
+
+// Двойное касание отправляет форму второй раз, пока она ещё не закрылась.
+test('creates the goal once when submitted twice', async () => {
+  const onSuccess = vi.fn()
+  const screen = await render(<GoalForm icon="travel" onSuccess={onSuccess} />)
+  await screen.getByRole('textbox', { name: 'Название' }).fill('Отпуск')
+  await screen.getByRole('textbox', { name: 'Сумма цели, сум' }).fill('1000000')
+  const form = screen.getByRole('button', { name: 'Создать цель' }).element().closest('form')
+
+  form?.requestSubmit()
+  form?.requestSubmit()
+
+  await vi.waitFor(() => {
+    expect(onSuccess).toHaveBeenCalledOnce()
+  })
+  expect(useGoalStore.getState().goals).toHaveLength(1)
+  expect(useProgressStore.getState().xp).toBe(XP.goalCreated)
+})
+
+test('creates a goal from the keyboard and awards XP for it', async () => {
+  vi.setSystemTime(new Date(2026, 11, 7))
+  const onSuccess = vi.fn()
+  const screen = await render(<GoalForm onSuccess={onSuccess} />)
+
+  // Без выбранной иконки Tab переводит фокус на первую, стрелка выбирает соседнюю.
+  await userEvent.tab()
+  await userEvent.keyboard('{ArrowRight}')
+  await expect.element(screen.getByRole('radio', { name: 'Той и праздники' })).toHaveFocus()
+  await userEvent.tab()
+  await userEvent.keyboard('Свадьба')
+  await userEvent.tab()
+  await userEvent.keyboard('12000000')
+  await userEvent.tab()
+  await userEvent.keyboard('2000000{Enter}')
+
+  await vi.waitFor(() => {
+    expect(onSuccess).toHaveBeenCalledOnce()
+  })
+  const { goals } = useGoalStore.getState()
+  expect(goals).toHaveLength(1)
+  expect(goals[0]).toMatchObject({
+    deadline: '2027-12',
+    icon: 'celebration',
+    saved: 2_000_000,
+    target: 12_000_000,
+    title: 'Свадьба',
+  })
+  expect(useProgressStore.getState().xp).toBe(XP.goalCreated)
+})
+
+test('chooses the deadline month from the keyboard', async () => {
+  vi.setSystemTime(new Date(2026, 11, 7))
+  const onSuccess = vi.fn()
+  const screen = await render(<GoalForm icon="phone" onSuccess={onSuccess} />)
+
+  await screen.getByRole('textbox', { name: 'Название' }).fill('Телефон')
+  await screen.getByRole('textbox', { name: 'Сумма цели, сум' }).fill('6000000')
+  // Список открывается на выбранном месяце (через 12 месяцев); на полгода раньше — шесть шагов вверх.
+  await screen.getByRole('button', { exact: false, name: 'Срок' }).click()
+  await expect.element(screen.getByRole('option', { name: 'Декабрь 2027' })).toHaveFocus()
+  await userEvent.keyboard('{ArrowUp}'.repeat(6))
+  await userEvent.keyboard('{Enter}')
+  await screen.getByRole('button', { name: 'Создать цель' }).click()
+
+  await vi.waitFor(() => {
+    expect(onSuccess).toHaveBeenCalledOnce()
+  })
+  expect(useGoalStore.getState().goals[0]?.deadline).toBe('2027-06')
+})
+
+test('shows what is missing on submit and does not create the goal', async () => {
+  const onSuccess = vi.fn()
+  const screen = await render(<GoalForm onSuccess={onSuccess} />)
+
+  await screen.getByRole('button', { name: 'Создать цель' }).click()
+
+  // Иконка по умолчанию не выбрана: иначе любая цель считалась бы подушкой безопасности на главной.
+  const icons = screen.getByRole('radiogroup', { name: 'Иконка цели' })
+  await expect.element(icons).toHaveAccessibleDescription('Выберите иконку')
+  await expect.element(icons).toHaveAttribute('aria-invalid', 'true')
+  // Иконки — первое поле формы: фокус встаёт на них, как на любое первое поле с ошибкой.
+  await expect.element(screen.getByRole('radio', { name: 'Подушка безопасности' })).toHaveFocus()
+  // Описание поля — счётчик символов, затем ошибка.
+  await expect
+    .element(screen.getByRole('textbox', { name: 'Название' }))
+    .toHaveAccessibleDescription('0/40 Введите название')
+  await expect
+    .element(screen.getByRole('textbox', { name: 'Сумма цели, сум' }))
+    .toHaveAccessibleDescription('Введите сумму больше нуля')
+  expect(onSuccess).not.toHaveBeenCalled()
+  expect(useGoalStore.getState().goals).toStrictEqual([])
+})
+
+test('saves a new target for an existing goal and keeps its savings', async () => {
+  const onSuccess = vi.fn()
+  useGoalStore.getState().addGoal({ deadline: '2099-01', icon: 'phone', saved: 0, target: 100, title: 'Ноутбук' })
+  const [goal] = useGoalStore.getState().goals
+  const screen = await render(<GoalForm goal={goal} onSuccess={onSuccess} />)
+
+  await expect.element(screen.getByRole('textbox', { name: 'Уже накоплено, сум' })).not.toBeInTheDocument()
+  await screen.getByRole('textbox', { name: 'Сумма цели, сум' }).fill('250')
+  await screen.getByRole('button', { name: 'Сохранить' }).click()
+
+  await vi.waitFor(() => {
+    expect(onSuccess).toHaveBeenCalledOnce()
+  })
+  expect(useGoalStore.getState().goals).toStrictEqual([{ ...goal, target: 250 }])
+})
+
+// Прошедшего срока нет среди вариантов: поле открывается пустым, и сохранить цель без нового срока нельзя.
+test('asks for a new deadline when the saved one has passed', async () => {
+  vi.setSystemTime(new Date(2027, 2, 10))
+  const onSuccess = vi.fn()
+  useGoalStore.getState().addGoal({ deadline: '2027-01', icon: 'phone', saved: 0, target: 100, title: 'Ноутбук' })
+  const [goal] = useGoalStore.getState().goals
+  const screen = await render(<GoalForm goal={goal} onSuccess={onSuccess} />)
+  const deadline = screen.getByRole('button', { exact: false, name: 'Срок' })
+
+  // В открытом списке не выбран ни один месяц.
+  await deadline.click()
+  await expect.element(screen.getByRole('option', { name: 'Апрель 2027' })).toBeVisible()
+  await expect.element(screen.getByRole('option', { selected: true })).not.toBeInTheDocument()
+  await userEvent.keyboard('{Escape}')
+
+  await screen.getByRole('button', { name: 'Сохранить' }).click()
+
+  await expect.element(deadline).toHaveAccessibleDescription('Выберите месяц')
+  expect(onSuccess).not.toHaveBeenCalled()
+  expect(useGoalStore.getState().goals).toStrictEqual([goal])
+})
+
+test('starts with the given icon and its name as the title', async () => {
+  const screen = await render(<GoalForm icon="reserve" onSuccess={vi.fn()} />)
+
+  await expect.element(screen.getByRole('radio', { name: 'Подушка безопасности' })).toBeChecked()
+  await expect.element(screen.getByRole('textbox', { name: 'Название' })).toHaveValue('Подушка безопасности')
+})
+
+// Строка взноса стоит на месте с самого начала: появляясь или вырастая при вводе, она сдвигала бы кнопку под
+// пальцем. Пока суммы нет, строка говорит об этом словами: прочерк скринридер прочитал бы как «тире».
+test('keeps the monthly amount line in place before and after the form is filled', async () => {
+  vi.setSystemTime(new Date(2026, 11, 7))
+  const screen = await render(<GoalForm icon="travel" onSuccess={vi.fn()} />)
+
+  const empty = screen.getByText('Заполните поля, чтобы узнать сумму в месяц')
+  await expect.element(empty).toBeVisible()
+  const emptyHeight = empty.element().getBoundingClientRect().height
+
+  await screen.getByRole('textbox', { name: 'Название' }).fill('Отпуск')
+  // Крупная цель на год: взнос 8 340 000 сум в месяц.
+  await screen.getByRole('textbox', { name: 'Сумма цели, сум' }).fill('100000000')
+  const filled = screen.getByText('Нужно откладывать', { exact: false })
+  await expect.element(filled).toBeVisible()
+
+  expect(filled.element().getBoundingClientRect().height).toBe(emptyHeight)
+})
+
+test('counts the savings of an existing goal in the monthly amount', async () => {
+  vi.setSystemTime(new Date(2026, 11, 7))
+  useGoalStore
+    .getState()
+    .addGoal({ deadline: '2027-12', icon: 'phone', saved: 100_000, target: 1_300_000, title: 'Ноутбук' })
+  const [goal] = useGoalStore.getState().goals
+  const screen = await render(<GoalForm goal={goal} onSuccess={vi.fn()} />)
+
+  const preview = screen.getByText('Нужно откладывать', { exact: false })
+  await expect.element(preview).toBeVisible()
+  // Сумма отформатирована с неразрывными пробелами, поэтому сверяется textContent.
+  expect(preview.element().textContent.replaceAll(/\s/gu, ' ')).toBe('Нужно откладывать 100 000 сум в месяц')
+})

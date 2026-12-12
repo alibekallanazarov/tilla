@@ -1,0 +1,166 @@
+import { createMemoryHistory, createRootRoute, createRouter, RouterProvider } from '@tanstack/react-router'
+import { beforeEach, expect, test, vi } from 'vitest'
+import { render } from 'vitest-browser-react'
+import { userEvent } from 'vitest/browser'
+
+import { getLessons } from '~/entities/lesson'
+import { useProgressStore, XP } from '~/entities/progress'
+
+import { LessonQuiz } from './LessonQuiz'
+
+const [lesson, secondLesson] = getLessons('ru')
+const onDone = vi.fn()
+const onOpenLesson = vi.fn()
+
+// Подпись главной кнопки после ответа: на последнем вопросе она ведёт к итогу.
+function nextButtonName(index: number, total: number): string {
+  return index === total - 1 ? 'Показать результат' : 'Следующий вопрос'
+}
+
+function QuizScreen() {
+  return lesson ? <LessonQuiz lesson={lesson} onDone={onDone} onOpenLesson={onOpenLesson} /> : null
+}
+
+// Заголовок экрана урока возвращает назад через роутер, поэтому урок рендерится внутри него.
+function renderQuiz() {
+  const router = createRouter({
+    history: createMemoryHistory(),
+    routeTree: createRootRoute({ component: QuizScreen }),
+  })
+
+  return render(<RouterProvider router={router} />)
+}
+
+// Время стоит на месте (подменён только Date): кнопки итога и текста урока нажимаются после паузы, которую
+// LessonQuiz выдерживает после смены шага.
+function waitForStepPause(): void {
+  vi.setSystemTime(Date.now() + 400)
+}
+
+beforeEach(() => {
+  useProgressStore.getState().reset()
+  vi.setSystemTime(new Date('2026-12-01T10:00:00'))
+})
+
+test('ignores the second press of a double press on «Result»', async () => {
+  const quiz = lesson?.quiz ?? []
+  const screen = await renderQuiz()
+
+  await screen.getByRole('button', { name: 'Пройти тест' }).click()
+  for (const [index, question] of quiz.entries()) {
+    await screen.getByRole('button', { name: question.options[question.correctIndex] }).click()
+    await screen.getByRole('button', { name: nextButtonName(index, quiz.length) }).click()
+  }
+  // Второе касание приходит уже на главную кнопку итога.
+  await screen.getByRole('button', { name: 'Следующий урок' }).click()
+
+  await expect.element(screen.getByText(`+${String(XP.lessonCompleted + XP.perfectQuiz)} XP`)).toBeVisible()
+  expect(onOpenLesson).not.toHaveBeenCalled()
+
+  waitForStepPause()
+  await screen.getByRole('button', { name: 'Следующий урок' }).click()
+  expect(onOpenLesson).toHaveBeenCalledOnce()
+})
+
+test('walks through reading, quiz and result, granting XP for a perfect score', async () => {
+  const quiz = lesson?.quiz ?? []
+  const screen = await renderQuiz()
+
+  await screen.getByRole('button', { name: 'Пройти тест' }).click()
+
+  for (const [index, question] of quiz.entries()) {
+    await expect.element(screen.getByText(`Вопрос ${String(index + 1)} из ${String(quiz.length)}`)).toBeVisible()
+    await screen.getByRole('button', { name: question.options[question.correctIndex] }).click()
+
+    const explanation = screen.getByRole('status')
+    await expect.element(explanation).toMatchTextContent('Верно.')
+    // Варианты ответа уже отключены: фокус должен остаться на экране, на пояснении.
+    await expect.element(explanation).toHaveFocus()
+    await screen.getByRole('button', { name: nextButtonName(index, quiz.length) }).click()
+  }
+
+  await expect.element(screen.getByText(`+${String(XP.lessonCompleted + XP.perfectQuiz)} XP`)).toBeVisible()
+  waitForStepPause()
+  await screen.getByRole('button', { name: 'Следующий урок' }).click()
+
+  expect(onOpenLesson).toHaveBeenCalledExactlyOnceWith(secondLesson?.id)
+  expect(useProgressStore.getState().lessonScores[lesson?.id ?? '']).toBe(quiz.length)
+
+  await screen.getByRole('button', { name: 'К урокам' }).click()
+  expect(onDone).toHaveBeenCalledOnce()
+})
+
+test('finishes with a single action when every other lesson is passed', async () => {
+  for (const other of getLessons('ru').slice(1)) {
+    useProgressStore.getState().completeLesson(other.id, other.quiz.length, other.quiz.length)
+  }
+  const quiz = lesson?.quiz ?? []
+  const screen = await renderQuiz()
+
+  await screen.getByRole('button', { name: 'Пройти тест' }).click()
+  for (const [index, question] of quiz.entries()) {
+    await screen.getByRole('button', { name: question.options[question.correctIndex] }).click()
+    await screen.getByRole('button', { name: nextButtonName(index, quiz.length) }).click()
+  }
+  waitForStepPause()
+  // Кнопка называет место, куда ведёт; второй такой кнопки нет (локатор строгий: две кнопки дали бы ошибку).
+  const toLessons = screen.getByRole('button', { name: 'К урокам' })
+  await expect.element(toLessons).toBeVisible()
+  await toLessons.click()
+
+  expect(onDone).toHaveBeenCalledOnce()
+})
+
+test('marks wrong answers, grants no XP for a failed quiz and lets it be retaken', async () => {
+  const quiz = lesson?.quiz ?? []
+  const screen = await renderQuiz()
+
+  await screen.getByRole('button', { name: 'Пройти тест' }).click()
+
+  for (const [index, question] of quiz.entries()) {
+    const wrongIndex = question.correctIndex === 0 ? 1 : 0
+    await screen.getByRole('button', { name: question.options[wrongIndex] }).click()
+
+    await expect.element(screen.getByRole('status')).toMatchTextContent('Неверно.')
+    // Верный вариант назван скрытым текстом, а не только цветом.
+    await expect
+      .element(screen.getByRole('button', { exact: false, name: 'верный ответ' }))
+      .toMatchTextContent(question.options[question.correctIndex] ?? '')
+    await screen.getByRole('button', { name: nextButtonName(index, quiz.length) }).click()
+  }
+
+  await expect.element(screen.getByText('Перечитайте урок и пройдите тест ещё раз.')).toBeVisible()
+  await expect.element(screen.getByText('XP', { exact: false })).not.toBeInTheDocument()
+  expect(useProgressStore.getState().xp).toBe(0)
+
+  // Перечитать — значит снова открыть текст урока и пройти тест с начала.
+  waitForStepPause()
+  await screen.getByRole('button', { name: 'Перечитать урок' }).click()
+  waitForStepPause()
+  await screen.getByRole('button', { name: 'Пройти тест' }).click()
+
+  // Второй проход доходит до итога, как первый.
+  for (const [index, question] of quiz.entries()) {
+    await screen.getByRole('button', { name: question.options[question.correctIndex] }).click()
+    await screen.getByRole('button', { name: nextButtonName(index, quiz.length) }).click()
+  }
+  await expect.element(screen.getByText(`+${String(XP.lessonCompleted + XP.perfectQuiz)} XP`)).toBeVisible()
+})
+
+test('moves focus to each new question from the keyboard', async () => {
+  const quiz = lesson?.quiz ?? []
+  const [first, second] = quiz
+  const screen = await renderQuiz()
+
+  // Кнопка «Пройти тест» исчезает после нажатия: фокус переходит на вопрос, а не на <body>.
+  // Первая остановка Tab — кнопка «Назад» в заголовке экрана, вторая — «Пройти тест».
+  await userEvent.tab()
+  await userEvent.tab()
+  await expect.element(screen.getByRole('button', { name: 'Пройти тест' })).toHaveFocus()
+  await userEvent.keyboard('{Enter}')
+  await expect.element(screen.getByRole('heading', { level: 2, name: first?.question })).toHaveFocus()
+
+  await screen.getByRole('button', { name: first?.options[0] }).click()
+  await screen.getByRole('button', { name: 'Следующий вопрос' }).click()
+  await expect.element(screen.getByRole('heading', { level: 2, name: second?.question })).toHaveFocus()
+})

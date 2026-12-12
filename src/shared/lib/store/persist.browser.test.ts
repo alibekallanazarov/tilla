@@ -1,0 +1,234 @@
+import { beforeEach, describe, expect, onTestFinished, test, vi } from 'vitest'
+import { z } from 'zod'
+import { create } from 'zustand'
+import { persist } from 'zustand/middleware'
+
+import { keyValueStorage, StorageTimeoutError } from '~/shared/lib/telegram'
+
+import { getStorageFailure, retryFailedWrites, safePersist } from './persist'
+
+const STORAGE_KEY = 'tilla-test-items'
+
+interface ItemsState {
+  add: (item: string) => void
+  items: string[]
+  reset: () => void
+}
+
+const useItemsStore = create<ItemsState>()(
+  persist(
+    (set) => ({
+      add: (item) => {
+        set((state) => ({ items: [...state.items, item] }))
+      },
+      items: [],
+      reset: () => {
+        set({ items: [] })
+      },
+    }),
+    safePersist({
+      name: STORAGE_KEY,
+      partialize: (state) => ({ items: state.items }),
+      schema: z.object({ items: z.array(z.string()) }),
+      version: 1,
+    }),
+  ),
+)
+
+describe('safePersist', () => {
+  beforeEach(() => {
+    useItemsStore.getState().reset()
+  })
+
+  test('restores the saved state', async () => {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({ state: { items: ['a'] }, version: 1 }))
+
+    await useItemsStore.persist.rehydrate()
+
+    expect(useItemsStore.getState().items).toStrictEqual(['a'])
+  })
+
+  // Миграций нет: увеличение version отбрасывает сохранённые данные (AGENTS.md, «Данные»), запись сразу
+  // заменяется текущей версией, а ошибки в консоли нет.
+  test('drops data saved with another version and replaces the record', async () => {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({ state: { items: ['a'] }, version: 0 }))
+    const error = vi.spyOn(console, 'error')
+
+    await useItemsStore.persist.rehydrate()
+
+    expect(useItemsStore.getState().items).toStrictEqual([])
+    expect(localStorage.getItem(STORAGE_KEY)).toBe(JSON.stringify({ state: { items: [] }, version: 1 }))
+    expect(error).not.toHaveBeenCalled()
+  })
+
+  test('starts empty when the saved record has a wrong shape, and saves new changes', async () => {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({ state: { items: 'broken' }, version: 1 }))
+
+    await useItemsStore.persist.rehydrate()
+    useItemsStore.getState().add('new')
+
+    expect(useItemsStore.getState().items).toStrictEqual(['new'])
+    expect(localStorage.getItem(STORAGE_KEY)).toContain('new')
+  })
+
+  // Повреждённый JSON уже не прочитать: он отбрасывается, как запись не по схеме, и не мешает сохранять.
+  test('starts empty when the saved record is not JSON, and saves new changes', async () => {
+    localStorage.setItem(STORAGE_KEY, '{not json')
+    vi.spyOn(console, 'error').mockImplementation(() => undefined)
+
+    await useItemsStore.persist.rehydrate()
+    useItemsStore.getState().add('new')
+
+    expect(getStorageFailure()).toBeUndefined()
+    expect(localStorage.getItem(STORAGE_KEY)).toContain('new')
+  })
+
+  // Сбой чтения временный (DeviceStorage не ответил): данные ещё можно прочитать при следующем запуске.
+  test('does not overwrite saved data when reading storage fails', async () => {
+    const stored = JSON.stringify({ state: { items: [] }, version: 1 })
+    localStorage.setItem(STORAGE_KEY, stored)
+    vi.spyOn(keyValueStorage, 'getItem').mockRejectedValueOnce(new Error('DeviceStorage did not answer'))
+    vi.spyOn(console, 'error').mockImplementation(() => undefined)
+    // Стор после сбоя не пишет до удаления записи: она удаляется, чтобы следующие тесты сохраняли данные.
+    onTestFinished(() => {
+      useItemsStore.persist.clearStorage()
+    })
+    await useItemsStore.persist.rehydrate()
+
+    useItemsStore.getState().add('new')
+
+    expect(localStorage.getItem(STORAGE_KEY)).toBe(stored)
+    expect(getStorageFailure()).toBe('read')
+  })
+
+  // Ответ на раннюю запись пришёл позже: в хранилище целое состояние, важен исход последней записи.
+  test('keeps the outcome of the latest write', async () => {
+    await useItemsStore.persist.rehydrate()
+    vi.spyOn(console, 'error').mockImplementation(() => undefined)
+    // Первая запись отклоняется в следующей задаче, уже после успеха второй.
+    vi.spyOn(keyValueStorage, 'setItem').mockReturnValueOnce(
+      new Promise((_resolve, reject) => {
+        setTimeout(() => {
+          reject(new Error('Client error'))
+        })
+      }),
+    )
+    const { add } = useItemsStore.getState()
+
+    add('first')
+    add('second')
+    await new Promise((resolve) => setTimeout(resolve, 10))
+
+    expect(getStorageFailure()).toBeUndefined()
+    expect(localStorage.getItem(STORAGE_KEY)).toContain('second')
+  })
+
+  // DeviceStorage не обещает выполнять запросы по порядку: запись после сброса ждёт удаления,
+  // иначе удаление, выполненное позже, стёрло бы новые данные.
+  test('writes after the record is removed, not before', async () => {
+    await useItemsStore.persist.rehydrate()
+    const calls: string[] = []
+    let finishRemoval: () => void = () => undefined
+    vi.spyOn(keyValueStorage, 'removeItem').mockImplementationOnce(
+      () =>
+        new Promise<void>((resolve) => {
+          finishRemoval = () => {
+            calls.push('remove')
+            resolve()
+          }
+        }),
+    )
+    vi.spyOn(keyValueStorage, 'setItem').mockImplementation(() => {
+      calls.push('set')
+    })
+
+    useItemsStore.persist.clearStorage()
+    useItemsStore.getState().add('new')
+    expect(calls).toStrictEqual([])
+    finishRemoval()
+
+    await expect.poll(() => calls).toStrictEqual(['remove', 'set'])
+  })
+
+  // Медленная запись (больше 3 секунд) всё же сохранилась: предупреждение о сбое снимается.
+  test('clears the warning when a slow write saves after all', async () => {
+    await useItemsStore.persist.rehydrate()
+    vi.spyOn(console, 'error').mockImplementation(() => undefined)
+    let answer: () => void = () => undefined
+    const request = new Promise<void>((resolve) => {
+      answer = resolve
+    })
+    vi.spyOn(keyValueStorage, 'setItem').mockRejectedValueOnce(new StorageTimeoutError(request))
+
+    useItemsStore.getState().add('new')
+    await expect.poll(getStorageFailure).toBe('write')
+    answer()
+
+    await expect.poll(getStorageFailure).toBeUndefined()
+  })
+
+  // DeviceStorage не обещает выполнять запросы по порядку: следующая запись ждёт ответа на текущую.
+  // Ожидающую запись заменяет более новая: в хранилище нужно только последнее состояние.
+  test('sends one write at a time and skips a stale one', async () => {
+    await useItemsStore.persist.rehydrate()
+    let finishWrite: () => void = () => undefined
+    const setItem = vi.spyOn(keyValueStorage, 'setItem').mockImplementationOnce(
+      () =>
+        new Promise<void>((resolve) => {
+          finishWrite = resolve
+        }),
+    )
+    const { add } = useItemsStore.getState()
+
+    add('first')
+    add('second')
+    add('third')
+    expect(setItem).toHaveBeenCalledOnce()
+    finishWrite()
+
+    await expect.poll(() => localStorage.getItem(STORAGE_KEY)).toContain('third')
+    expect(setItem).toHaveBeenCalledTimes(2)
+  })
+
+  // Иначе запись, выполненная после удаления, вернула бы данные, которые пользователь сбросил.
+  test('removes the record after the write in progress', async () => {
+    await useItemsStore.persist.rehydrate()
+    const calls: string[] = []
+    let finishWrite: () => void = () => undefined
+    vi.spyOn(keyValueStorage, 'setItem').mockImplementationOnce(
+      () =>
+        new Promise<void>((resolve) => {
+          finishWrite = () => {
+            calls.push('set')
+            resolve()
+          }
+        }),
+    )
+    vi.spyOn(keyValueStorage, 'removeItem').mockImplementation(() => {
+      calls.push('remove')
+    })
+
+    useItemsStore.getState().add('new')
+    useItemsStore.persist.clearStorage()
+    expect(calls).toStrictEqual([])
+    finishWrite()
+
+    await expect.poll(() => calls).toStrictEqual(['set', 'remove'])
+  })
+
+  // После сбоя записи стор изменился: «Повторить» не должен записать прежнее состояние поверх нового.
+  test('does not let retry overwrite a newer write with the failed one', async () => {
+    await useItemsStore.persist.rehydrate()
+    vi.spyOn(console, 'error').mockImplementation(() => undefined)
+    vi.spyOn(keyValueStorage, 'setItem').mockRejectedValueOnce(new Error('Client error'))
+    const { add } = useItemsStore.getState()
+
+    add('first')
+    await expect.poll(getStorageFailure).toBe('write')
+    add('second')
+    retryFailedWrites()
+
+    await expect.poll(getStorageFailure).toBeUndefined()
+    expect(localStorage.getItem(STORAGE_KEY)).toContain('second')
+  })
+})

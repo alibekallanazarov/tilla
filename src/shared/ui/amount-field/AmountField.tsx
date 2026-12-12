@@ -1,0 +1,66 @@
+import { useState } from 'react'
+
+import { Description, FieldError, Input, Label, TextField } from '@heroui/react'
+import { useTranslation } from 'react-i18next'
+
+import { formatAmountInput } from '~/shared/lib/format'
+
+import { keepAmountCaret } from './keepAmountCaret'
+
+interface AmountFieldProps {
+  // Называет и единицу измерения, например "Loan amount, soʻm".
+  label: string
+  max: number
+  min: number
+  onChange: (value: number) => void
+  value: number
+}
+
+const clamp = (value: number, min: number, max: number): number => Math.min(max, Math.max(min, value))
+
+// Денежная сумма в калькуляторе, которую вводят точно. Слайдер на телефоне так не умеет: на диапазоне
+// 1 млн–1 млрд сумов один пиксель дорожки равен нескольким миллионам. Поле такое же, как в формах:
+// TextField с разрядами от `formatAmountInput`, а не NumberField, у которого группировка зависит от данных
+// локали в WebView (см. shared/lib/format). Результат обновляется при вводе; пустое значение или значение
+// вне диапазона исправляется при уходе из поля, поэтому диапазон показан под полем.
+export function AmountField({ label, max, min, onChange, value }: Readonly<AmountFieldProps>) {
+  const { t } = useTranslation()
+  const [text, setText] = useState(() => formatAmountInput(String(value)))
+  const typed = Number(text.replaceAll(' ', ''))
+  // Сумма больше максимума: результат посчитан по максимуму, поле должно сказать об этом сразу. Меньше
+  // минимума — нет: новые цифры её увеличат, а ошибка на каждой цифре мешала бы вводу.
+  const isOverMax = typed > max
+  const maxText = formatAmountInput(String(max))
+
+  return (
+    <TextField
+      fullWidth
+      isInvalid={isOverMax}
+      onBlur={() => {
+        setText(formatAmountInput(String(value)))
+      }}
+      onChange={(next) => {
+        const formatted = formatAmountInput(next)
+        setText(formatted)
+
+        if (formatted !== '') {
+          onChange(clamp(Number(formatted.replaceAll(' ', '')), min, max))
+        }
+      }}
+      value={text}
+      variant="secondary"
+    >
+      <Label className="text-muted">{label}</Label>
+      <Input
+        className="font-semibold tabular-nums"
+        enterKeyHint="done"
+        inputMode="numeric"
+        onChange={keepAmountCaret}
+      />
+      <Description className="tabular-nums">
+        {formatAmountInput(String(min))} – {maxText}
+      </Description>
+      <FieldError>{t('validation.amountMax', { max: maxText })}</FieldError>
+    </TextField>
+  )
+}

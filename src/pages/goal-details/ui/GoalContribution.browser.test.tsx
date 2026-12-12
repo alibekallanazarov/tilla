@@ -1,0 +1,186 @@
+import { Toast, toast } from '@heroui/react'
+import { beforeEach, expect, onTestFinished, test, vi } from 'vitest'
+import { render } from 'vitest-browser-react'
+import { page, userEvent } from 'vitest/browser'
+
+import { useGoalStore } from '~/entities/goal'
+import { useTransactionStore } from '~/entities/transaction'
+
+import { GoalContribution } from './GoalContribution'
+
+const onGoalReached = vi.fn()
+
+// Цель читается из стора, как на экране цели: после пополнения компонент получает новые накопления.
+// Toast.Provider вне цели: так видно, что тост закрывается, когда экран цели исчезает.
+function ContributionScreen() {
+  const goal = useGoalStore((s) => s.goals.at(0))
+
+  return (
+    <>
+      {goal ? <GoalContribution goal={goal} onGoalReached={onGoalReached} /> : null}
+      <Toast.Provider />
+    </>
+  )
+}
+
+const savedOf = () => useGoalStore.getState().goals.at(0)?.saved
+const transactions = () => useTransactionStore.getState().transactions
+
+beforeEach(() => {
+  toast.clear()
+  useGoalStore.getState().reset()
+  useTransactionStore.getState().reset()
+  useGoalStore
+    .getState()
+    .addGoal({ deadline: '2099-01', icon: 'reserve', saved: 1_000_000, target: 2_000_000, title: 'Подушка' })
+})
+
+// Пополнение — деньги, отложенные из бюджета этого месяца: расход записывается за сегодня.
+test('tops up from the keyboard and records the top-up as a savings expense of today', async () => {
+  vi.setSystemTime(new Date(2026, 11, 15, 12))
+  const screen = await render(<ContributionScreen />)
+
+  await screen.getByRole('textbox', { name: 'Другая сумма' }).fill('300000')
+  await userEvent.keyboard('{Enter}')
+
+  await expect.poll(savedOf).toBe(1_300_000)
+  expect(transactions()).toMatchObject([
+    { amount: 300_000, categoryId: 'savings', date: '2026-12-15', note: 'Подушка', type: 'expense' },
+  ])
+})
+
+// На узком экране поле суммы сжимается и не заходит под кнопку снятия.
+test('keeps the amount field clear of the withdraw button at 320px', async () => {
+  await page.viewport(320, 640)
+  onTestFinished(async () => {
+    await page.viewport(414, 896)
+  })
+  const screen = await render(<ContributionScreen />)
+
+  const field = screen.getByRole('textbox', { name: 'Другая сумма' }).element()
+  const withdraw = screen.getByRole('button', { name: 'Снять сумму' }).element()
+
+  expect(field.getBoundingClientRect().right).toBeLessThanOrEqual(withdraw.getBoundingClientRect().left)
+})
+
+test('shows an error for an empty amount and changes nothing', async () => {
+  const screen = await render(<ContributionScreen />)
+
+  await screen.getByRole('button', { name: 'Добавить сумму' }).click()
+
+  await expect
+    .element(screen.getByRole('textbox', { name: 'Другая сумма' }))
+    .toHaveAccessibleDescription('Введите сумму больше нуля')
+  expect(savedOf()).toBe(1_000_000)
+  expect(transactions()).toEqual([])
+})
+
+// Накоплено 1 000 000 (beforeEach), а без накоплений снять нельзя ничего.
+test.for([
+  { saved: 1_000_000, shown: '5 000 000', typed: '5000000' },
+  { saved: 0, shown: '100 000', typed: '100000' },
+])('refuses to withdraw more than saved ($saved)', async ({ saved, shown, typed }) => {
+  const goalId = useGoalStore.getState().goals[0]?.id ?? ''
+  useGoalStore.getState().contribute(goalId, saved - 1_000_000)
+  const screen = await render(<ContributionScreen />)
+  const field = screen.getByRole('textbox', { name: 'Другая сумма' })
+
+  await field.fill(typed)
+  await screen.getByRole('button', { name: 'Снять сумму' }).click()
+
+  await expect.element(field).toHaveAccessibleDescription('Введите сумму не больше накопленной')
+  await expect.element(field).toHaveFocus()
+  await expect.element(field).toHaveValue(shown)
+  expect(savedOf()).toBe(saved)
+  expect(transactions()).toEqual([])
+})
+
+// После быстрого пополнения снять уже можно: ошибка о нехватке накопленного не должна оставаться у поля.
+test('clears the withdraw error after a quick contribution', async () => {
+  const goalId = useGoalStore.getState().goals[0]?.id ?? ''
+  useGoalStore.getState().contribute(goalId, -1_000_000)
+  const screen = await render(<ContributionScreen />)
+  const field = screen.getByRole('textbox', { name: 'Другая сумма' })
+
+  await field.fill('100000')
+  await screen.getByRole('button', { name: 'Снять сумму' }).click()
+  await expect.element(field).toHaveAccessibleDescription('Введите сумму не больше накопленной')
+  await screen.getByRole('button', { name: '+500 тыс.' }).click()
+
+  await expect.element(field).not.toHaveAttribute('aria-invalid')
+  await expect.element(field).not.toHaveAccessibleDescription('Введите сумму не больше накопленной')
+})
+
+test('withdraws everything that is saved', async () => {
+  const screen = await render(<ContributionScreen />)
+
+  await screen.getByRole('textbox', { name: 'Другая сумма' }).fill('1000000')
+  await screen.getByRole('button', { name: 'Снять сумму' }).click()
+
+  await expect.poll(savedOf).toBe(0)
+  expect(transactions()).toEqual([])
+})
+
+test('undo returns a withdrawal to the savings and records nothing', async () => {
+  const screen = await render(<ContributionScreen />)
+
+  await screen.getByRole('textbox', { name: 'Другая сумма' }).fill('300000')
+  await screen.getByRole('button', { name: 'Снять сумму' }).click()
+  await expect.poll(savedOf).toBe(700_000)
+  await screen.getByRole('button', { name: 'Отменить' }).click()
+
+  await expect.poll(savedOf).toBe(1_000_000)
+  expect(transactions()).toEqual([])
+})
+
+test('undo restores the savings and removes the expense', async () => {
+  const screen = await render(<ContributionScreen />)
+
+  await screen.getByRole('button', { name: '+100 тыс.' }).click()
+  await screen.getByRole('button', { name: 'Отменить' }).click()
+
+  await expect.poll(savedOf).toBe(1_000_000)
+  expect(transactions()).toEqual([])
+})
+
+// Отмена пополнения после снятия всего накопленного вернула бы лишнее: отменить можно только последнее действие.
+test('keeps only the last action undoable', async () => {
+  const screen = await render(<ContributionScreen />)
+
+  await screen.getByRole('button', { name: '+500 тыс.' }).click()
+  await screen.getByRole('textbox', { name: 'Другая сумма' }).fill('1500000')
+  await screen.getByRole('button', { name: 'Снять сумму' }).click()
+  await expect.poll(savedOf).toBe(0)
+
+  await expect.element(screen.getByText('Снято', { exact: false })).toBeVisible()
+  await expect.element(screen.getByText('Добавлено', { exact: false })).not.toBeInTheDocument()
+  await screen.getByRole('button', { name: 'Отменить' }).click()
+
+  await expect.poll(savedOf).toBe(1_500_000)
+  expect(transactions()).toMatchObject([{ amount: 500_000, categoryId: 'savings' }])
+})
+
+test('reports the goal as reached only when a top-up crosses the target', async () => {
+  const screen = await render(<ContributionScreen />)
+
+  await screen.getByRole('button', { name: '+1 млн' }).click()
+  await expect.poll(savedOf).toBe(2_000_000)
+  await screen.getByRole('button', { name: '+100 тыс.' }).click()
+  await expect.poll(savedOf).toBe(2_100_000)
+
+  expect(onGoalReached).toHaveBeenCalledOnce()
+})
+
+test('closes the undo toast when the goal screen goes away', async () => {
+  const screen = await render(<ContributionScreen />)
+
+  await screen.getByRole('button', { name: '+100 тыс.' }).click()
+  const undo = screen.getByRole('button', { name: 'Отменить' })
+  await expect.element(undo).toBeVisible()
+
+  useGoalStore.getState().reset()
+
+  // Сам тост живёт 10 секунд: короткое ожидание отличает закрытие от истечения таймаута.
+  await expect.element(undo, { timeout: 1000 }).not.toBeInTheDocument()
+  expect(transactions()).toHaveLength(1)
+})

@@ -1,0 +1,264 @@
+import { Toast, toast } from '@heroui/react'
+import { beforeEach, expect, test, vi } from 'vitest'
+import { render } from 'vitest-browser-react'
+import { userEvent } from 'vitest/browser'
+
+import { useProgressStore, XP } from '~/entities/progress'
+import { useTransactionStore } from '~/entities/transaction'
+
+import { TransactionForm } from './TransactionForm'
+
+beforeEach(() => {
+  toast.clear()
+  useProgressStore.getState().reset()
+  useTransactionStore.getState().reset()
+})
+
+test('saves a valid expense, grants XP and reports success', async () => {
+  const onSuccess = vi.fn()
+  const screen = await render(<TransactionForm onSuccess={onSuccess} />)
+  const amount = screen.getByRole('textbox', { name: 'Сумма, сум' })
+
+  await amount.fill('1250000')
+  await expect.element(amount).toHaveValue('1 250 000')
+  await screen.getByText('Кафе').click()
+  await screen.getByRole('button', { name: 'Сохранить' }).click()
+
+  await vi.waitFor(() => {
+    expect(onSuccess).toHaveBeenCalledOnce()
+  })
+  expect(useTransactionStore.getState().transactions[0]).toMatchObject({
+    amount: 1_250_000,
+    categoryId: 'cafe',
+    type: 'expense',
+  })
+  expect(useProgressStore.getState().xp).toBe(XP.transaction)
+})
+
+// Поле управляет React Hook Form: курсор остаётся у правки и после группировки, а форма сохраняет новую сумму.
+test('keeps the caret in the middle of the amount and saves the edited sum', async () => {
+  const onSuccess = vi.fn()
+  const screen = await render(<TransactionForm onSuccess={onSuccess} />)
+  const amount = screen.getByRole('textbox', { name: 'Сумма, сум' })
+  await amount.fill('1500000')
+  const input = amount.element() as HTMLInputElement
+  input.setSelectionRange(3, 3)
+
+  await userEvent.keyboard('{Backspace}')
+
+  await expect.element(amount).toHaveValue('100 000')
+  expect(input.selectionStart).toBe(1)
+  await screen.getByText('Кафе').click()
+  await screen.getByRole('button', { name: 'Сохранить' }).click()
+  await vi.waitFor(() => {
+    expect(onSuccess).toHaveBeenCalledOnce()
+  })
+  expect(useTransactionStore.getState().transactions[0]?.amount).toBe(100_000)
+})
+
+// Двойное касание отправляет форму второй раз, пока она ещё не закрылась.
+test('saves the operation once when submitted twice', async () => {
+  const onSuccess = vi.fn()
+  const screen = await render(<TransactionForm onSuccess={onSuccess} />)
+  await screen.getByRole('textbox', { name: 'Сумма, сум' }).fill('125000')
+  const form = screen.getByRole('button', { name: 'Сохранить' }).element().closest('form')
+
+  form?.requestSubmit()
+  form?.requestSubmit()
+
+  await vi.waitFor(() => {
+    expect(onSuccess).toHaveBeenCalledOnce()
+  })
+  expect(useTransactionStore.getState().transactions).toHaveLength(1)
+  expect(useProgressStore.getState().xp).toBe(XP.transaction)
+})
+
+test('undo removes the new operation together with its XP', async () => {
+  const screen = await render(
+    <>
+      <TransactionForm onSuccess={vi.fn()} />
+      <Toast.Provider />
+    </>,
+  )
+  await screen.getByRole('textbox', { name: 'Сумма, сум' }).fill('125000')
+  await screen.getByRole('button', { name: 'Сохранить' }).click()
+  await expect.poll(() => useTransactionStore.getState().transactions).toHaveLength(1)
+
+  await screen.getByRole('button', { name: 'Отменить' }).click()
+
+  await expect.poll(() => useTransactionStore.getState().transactions).toEqual([])
+  expect(useProgressStore.getState().xp).toBe(0)
+})
+
+test('saves from the keyboard', async () => {
+  const onSuccess = vi.fn()
+  const screen = await render(<TransactionForm onSuccess={onSuccess} />)
+  await expect.element(screen.getByRole('textbox', { name: 'Сумма, сум' })).toHaveFocus()
+
+  await userEvent.keyboard('50000{Enter}')
+
+  await vi.waitFor(() => {
+    expect(onSuccess).toHaveBeenCalledOnce()
+  })
+  expect(useTransactionStore.getState().transactions[0]).toMatchObject({ amount: 50_000, type: 'expense' })
+})
+
+test('edits a saved operation in place, without granting XP again', async () => {
+  const onSuccess = vi.fn()
+  useTransactionStore
+    .getState()
+    .addTransaction({ amount: 380_000, categoryId: 'cafe', date: '2026-01-15', note: 'Плов', type: 'expense' })
+  const [transaction] = useTransactionStore.getState().transactions
+  const screen = await render(<TransactionForm onSuccess={onSuccess} transaction={transaction} />)
+  const amount = screen.getByRole('textbox', { name: 'Сумма, сум' })
+
+  await expect.element(amount).toHaveValue('380 000')
+  await expect.element(amount).not.toHaveFocus()
+  await expect.element(screen.getByRole('radio', { name: /Кафе/ })).toBeChecked()
+  await amount.fill('420000')
+  await screen.getByRole('button', { name: 'Сохранить' }).click()
+
+  await vi.waitFor(() => {
+    expect(onSuccess).toHaveBeenCalledOnce()
+  })
+  expect(useTransactionStore.getState().transactions).toStrictEqual([{ ...transaction, amount: 420_000 }])
+  expect(useProgressStore.getState().xp).toBe(0)
+})
+
+// Правка в том же месяце видна строкой в списке бюджета, а перенесённая в другой месяц операция из него
+// пропадает: тост называет результат и даёт вернуть прежние значения.
+test('confirms with undo only an edit that moves the operation to another month', async () => {
+  vi.setSystemTime(new Date(2026, 11, 11))
+  useTransactionStore
+    .getState()
+    .addTransaction({ amount: 380_000, categoryId: 'cafe', date: '2026-01-15', note: 'Плов', type: 'expense' })
+  const [transaction] = useTransactionStore.getState().transactions
+  const screen = await render(
+    <>
+      <TransactionForm onSuccess={vi.fn()} transaction={transaction} />
+      <Toast.Provider />
+    </>,
+  )
+
+  await screen.getByRole('button', { exact: false, name: 'Месяц' }).click()
+  await screen.getByRole('option', { name: 'Февраль' }).click()
+  await screen.getByRole('button', { name: 'Сохранить' }).click()
+
+  await expect.poll(() => useTransactionStore.getState().transactions[0]?.date).toBe('2026-02-15')
+  await screen.getByRole('button', { name: 'Отменить' }).click()
+
+  await expect.poll(() => useTransactionStore.getState().transactions).toStrictEqual([transaction])
+})
+
+test('shows no toast for an edit within the same month', async () => {
+  useTransactionStore
+    .getState()
+    .addTransaction({ amount: 380_000, categoryId: 'cafe', date: '2026-01-15', note: 'Плов', type: 'expense' })
+  const [transaction] = useTransactionStore.getState().transactions
+  const onSuccess = vi.fn()
+  const screen = await render(
+    <>
+      <TransactionForm onSuccess={onSuccess} transaction={transaction} />
+      <Toast.Provider />
+    </>,
+  )
+
+  await screen.getByRole('button', { name: 'Сохранить' }).click()
+
+  await vi.waitFor(() => {
+    expect(onSuccess).toHaveBeenCalledOnce()
+  })
+  await expect.element(screen.getByRole('button', { name: 'Отменить' })).not.toBeInTheDocument()
+})
+
+// Шаблон радиогруппы (WAI-ARIA APG): Tab попадает на выбранный вариант, стрелки в любом направлении выбирают
+// соседний, с первого — последний; Tab уходит из группы, а возврат в неё снова попадает на выбранный.
+test('tabs to the selected category and selects others with arrows', async () => {
+  const screen = await render(<TransactionForm onSuccess={vi.fn()} />)
+  const selected = (name: string) => screen.getByRole('radio', { name })
+  await expect.element(screen.getByRole('textbox', { name: 'Сумма, сум' })).toHaveFocus()
+
+  await userEvent.tab()
+  await expect.element(selected('Продукты')).toHaveFocus()
+  await userEvent.keyboard('{ArrowLeft}')
+  await expect.element(selected('Коммуналка')).toBeChecked()
+  await userEvent.keyboard('{ArrowDown}')
+  await expect.element(selected('Продукты')).toBeChecked()
+  await userEvent.keyboard('{ArrowUp}{ArrowUp}{ArrowUp}')
+  await expect.element(selected('Другое')).toBeChecked()
+  await expect.element(selected('Другое')).toHaveFocus()
+  await userEvent.tab()
+  await expect.element(screen.getByRole('textbox', { name: 'Комментарий' })).toHaveFocus()
+  await userEvent.tab({ shift: true })
+
+  await expect.element(selected('Другое')).toHaveFocus()
+})
+
+test('switches categories when the type changes to income', async () => {
+  const screen = await render(<TransactionForm onSuccess={vi.fn()} />)
+
+  await screen.getByText('Доход').click()
+
+  await expect.element(screen.getByRole('radio', { name: /Зарплата/ })).toBeChecked()
+  await expect.element(screen.getByRole('radio', { name: /Кафе/ })).not.toBeInTheDocument()
+})
+
+// Пополнение цели записывается операцией «Сбережения», но правка операции цель не меняет.
+test('says that a savings operation does not change goals', async () => {
+  const screen = await render(<TransactionForm onSuccess={vi.fn()} />)
+  const categories = screen.getByRole('radiogroup', { name: 'Категория' })
+  const hint = 'Эта операция не пополнит цель. Пополните цель на её экране.'
+
+  await expect.element(screen.getByText(hint)).not.toBeInTheDocument()
+  await screen.getByText('Сбережения').click()
+
+  await expect.element(categories).toHaveAccessibleDescription(hint)
+})
+
+test('shows no amount error before the first save, even after the focused amount loses focus', async () => {
+  const screen = await render(<TransactionForm onSuccess={vi.fn()} />)
+  const amount = screen.getByRole('textbox', { name: 'Сумма, сум' })
+
+  await expect.element(amount).toHaveFocus()
+  await screen.getByText('Доход').click()
+
+  await expect.element(amount).toBeValid()
+  await expect.element(amount).not.toHaveAccessibleDescription()
+})
+
+test('explains an invalid amount instead of saving', async () => {
+  const onSuccess = vi.fn()
+  const screen = await render(<TransactionForm onSuccess={onSuccess} />)
+  const amount = screen.getByRole('textbox', { name: 'Сумма, сум' })
+
+  await amount.fill('0')
+  await screen.getByRole('button', { name: 'Сохранить' }).click()
+
+  // React Hook Form переводит фокус на первое неверное поле, и скринридер зачитывает его ошибку.
+  await expect.element(amount).toHaveFocus()
+  await expect.element(amount).toBeInvalid()
+  await expect.element(amount).toHaveAccessibleDescription('Введите сумму больше нуля')
+  expect(onSuccess).not.toHaveBeenCalled()
+  expect(useTransactionStore.getState().transactions).toStrictEqual([])
+})
+
+test('moves focus to an invalid date instead of saving', async () => {
+  const onSuccess = vi.fn()
+  const transaction = {
+    amount: 50_000,
+    categoryId: 'cafe',
+    date: '2099-01-15',
+    id: 'future',
+    note: '',
+    type: 'expense',
+  } as const
+  const screen = await render(<TransactionForm onSuccess={onSuccess} transaction={transaction} />)
+
+  await screen.getByRole('button', { name: 'Сохранить' }).click()
+
+  // Первый из трёх списков даты — день; скринридер читает ошибку вместе с ним.
+  const day = screen.getByRole('button', { exact: false, name: 'День' })
+  await expect.element(day).toHaveFocus()
+  await expect.element(day).toHaveAccessibleDescription('Выберите сегодняшнюю или прошедшую дату')
+  expect(onSuccess).not.toHaveBeenCalled()
+})

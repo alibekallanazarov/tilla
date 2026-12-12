@@ -1,0 +1,157 @@
+// Чистая финансовая математика: без UI и побочных эффектов, полностью покрыта юнит-тестами.
+// Ставки годовые, в процентах (12 = 12% годовых); капитализация ежемесячная.
+
+const MONTHS_IN_YEAR = 12
+const PERCENT = 100
+
+const monthlyRate = (annualPercent: number): number => annualPercent / PERCENT / MONTHS_IN_YEAR
+
+export interface BucketSplit {
+  needs: number
+  savings: number
+  wants: number
+}
+
+export type BudgetBucket = 'needs' | 'savings' | 'wants'
+
+export interface CompoundInput {
+  annualRate: number
+  initial: number
+  monthly: number
+  years: number
+}
+
+export interface GrowthPoint {
+  balance: number
+  contributed: number
+  year: number
+}
+
+export interface LoanPayment {
+  interest: number
+  month: number
+  payment: number
+  principal: number
+  remaining: number
+}
+
+export interface LoanSchedule {
+  overpayment: number
+  payments: LoanPayment[]
+  totalPaid: number
+}
+
+// Фиксированный ежемесячный платёж по аннуитетному кредиту.
+export function annuityPayment(amount: number, annualRate: number, months: number): number {
+  if (months <= 0) {
+    return 0
+  }
+
+  const rate = monthlyRate(annualRate)
+
+  if (rate === 0) {
+    return amount / months
+  }
+
+  return (amount * rate) / (1 - (1 + rate) ** -months)
+}
+
+// Аннуитет: равные платежи; в начале срока доля процентов высокая.
+export function annuitySchedule(amount: number, annualRate: number, months: number): LoanSchedule {
+  const payment = annuityPayment(amount, annualRate, months)
+
+  return buildSchedule(amount, months, () => payment, annualRate)
+}
+
+// Рост баланса при ежемесячной капитализации и взносах в конце каждого месяца.
+// Возвращает точку на каждый год, включая нулевой.
+export function compoundGrowth({ annualRate, initial, monthly, years }: CompoundInput): GrowthPoint[] {
+  const rate = monthlyRate(annualRate)
+  const points: GrowthPoint[] = [{ balance: initial, contributed: initial, year: 0 }]
+  let balance = initial
+  let contributed = initial
+
+  for (let month = 1; month <= years * MONTHS_IN_YEAR; month++) {
+    balance = balance * (1 + rate) + monthly
+    contributed += monthly
+
+    if (month % MONTHS_IN_YEAR === 0) {
+      points.push({ balance: roundMoney(balance), contributed: roundMoney(contributed), year: month / MONTHS_IN_YEAR })
+    }
+  }
+
+  return points
+}
+
+// Дифференцированный: равные доли основного долга; платежи со временем уменьшаются, переплата ниже.
+export function differentiatedSchedule(amount: number, annualRate: number, months: number): LoanSchedule {
+  const principalPart = months > 0 ? amount / months : 0
+
+  return buildSchedule(amount, months, (_remaining, interest) => principalPart + interest, annualRate)
+}
+
+// Ежемесячный взнос, чтобы дойти от `saved` до `target` за `months` месяцев, без процентов на накопления:
+// ставку цели пользователь не вводит. Если месяцев не осталось — вся недостающая сумма сразу.
+export function requiredMonthlySaving(target: number, saved: number, months: number): number {
+  const gap = Math.max(0, target - saved)
+
+  return months <= 0 ? gap : gap / months
+}
+
+// Округляет до сотых (тийин), чтобы в суммах на экране не было шума плавающей точки.
+export function roundMoney(value: number): number {
+  return Math.round(value * 100) / 100
+}
+
+function buildSchedule(
+  amount: number,
+  months: number,
+  nextPayment: (remaining: number, interest: number) => number,
+  annualRate: number,
+): LoanSchedule {
+  const rate = monthlyRate(annualRate)
+  const payments: LoanPayment[] = []
+  let remaining = amount
+
+  for (let month = 1; month <= months; month++) {
+    const interest = remaining * rate
+    // Последний платёж закрывает кредит точно и забирает накопленную погрешность округления.
+    const principal = month === months ? remaining : nextPayment(remaining, interest) - interest
+    remaining = Math.max(0, remaining - principal)
+    payments.push({
+      interest: roundMoney(interest),
+      month,
+      payment: roundMoney(principal + interest),
+      principal: roundMoney(principal),
+      remaining: roundMoney(remaining),
+    })
+  }
+
+  const totalPaid = roundMoney(payments.reduce((sum, p) => sum + p.payment, 0))
+
+  // Переплата не бывает отрицательной. Без неё вышло бы −0,01 при ставке 0 (платежи округлены до тийинов)
+  // и минус вся сумма без срока, когда платежей нет.
+  return { overpayment: Math.max(0, roundMoney(totalPaid - amount)), payments, totalPaid }
+}
+
+// Правило 50/30/20: целевая доля дохода для каждой корзины.
+export const RULE_50_30_20: Readonly<BucketSplit> = { needs: 0.5, savings: 0.2, wants: 0.3 }
+
+// На сколько месяцев средних расходов хватит накоплений. Рекомендуется 3–6.
+export function emergencyFundMonths(savings: number, monthlyExpenses: number): number {
+  if (monthlyExpenses <= 0) {
+    return savings > 0 ? Infinity : 0
+  }
+
+  return savings / monthlyExpenses
+}
+
+// Покупательная способность суммы `amount` через `years` лет инфляции.
+export function realValue(amount: number, inflationPercent: number, years: number): number {
+  return amount / (1 + inflationPercent / PERCENT) ** years
+}
+
+// За сколько лет деньги удвоятся при данной годовой ставке: приближение по «правилу 72».
+export function ruleOf72(annualRate: number): number {
+  return annualRate > 0 ? 72 / annualRate : Infinity
+}

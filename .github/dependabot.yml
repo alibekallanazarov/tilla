@@ -1,0 +1,14 @@
+# Еженедельные pull request с новыми версиями действий в .github/workflows: Dependabot обновляет и SHA, и тег в
+# комментарии рядом
+# (https://docs.github.com/code-security/dependabot/working-with-dependabot/keeping-your-actions-up-to-date-with-dependabot).
+# npm-пакеты обновляются вручную: у части из них версии ограничены намеренно.
+updates:
+  # Тип ci по Conventional Commits; двоеточие после префикса Dependabot добавляет сам.
+  - commit-message:
+      prefix: ci
+    # Корень репозитория: для github-actions Dependabot сам проверяет файлы в .github/workflows.
+    directory: /
+    package-ecosystem: github-actions
+    schedule:
+      interval: weekly
+version: 2
