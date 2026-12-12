@@ -85,16 +85,24 @@ describe('insights', () => {
   })
 })
 
-test('shows an endless emergency fund when there are savings and no expenses', async () => {
+// Пополнение цели — расход «Сбережения»: по нему месяцев подушки не посчитать.
+test('asks for expenses when there are savings and no other expenses', async () => {
   add({ amount: 1_000_000, categoryId: 'salary', type: 'income' })
+  add({ amount: 200_000, categoryId: 'savings', type: 'expense' })
   useGoalStore
     .getState()
     .addGoal({ deadline: '2027-12', icon: 'reserve', saved: 500_000, target: 3_000_000, title: 'Подушка' })
   const screen = await renderHomePage()
 
   const fund = screen.getByRole('meter', { name: 'Подушка безопасности' })
-  await expect.element(fund).toHaveAttribute('aria-valuetext', 'Месяцев: ∞. Ориентир от 3 до 6 месяцев')
+  await expect.element(fund).toHaveAttribute('aria-valuetext', 'Пока не посчитать. Ориентир от 3 до 6 месяцев')
+  await expect.element(fund).toHaveAttribute('aria-valuenow', '0')
+  await expect.element(fund).toMatchTextContent('— / 3–6 мес.')
+  await expect
+    .element(screen.getByText('Запишите расходы, и здесь появится, на сколько месяцев хватит подушки безопасности'))
+    .toBeVisible()
   await expect.element(screen.getByText('Подушки безопасности хватит', { exact: false })).not.toBeInTheDocument()
+  await expect.element(screen.getByText('Бюджет укладывается в правило 50/30/20.')).not.toBeInTheDocument()
 })
 
 // 2,96 месяца видно как «3»: совет «меньше 3 месяцев» рядом с этим числом противоречил бы ему.

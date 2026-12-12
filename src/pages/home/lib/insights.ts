@@ -14,7 +14,8 @@ export type Insight =
   | { kind: 'needsOver' | 'wantsOver'; share: number }
 
 // Советы за текущий месяц: считаются по правилам на устройстве. Пустой список — советовать нечего.
-export function buildInsights(summary: MonthSummary, fundMonths: number, hasTransactions: boolean): Insight[] {
+// fundMonths — null, пока месяцев подушки не посчитать (расходов, кроме сбережений, нет).
+export function buildInsights(summary: MonthSummary, fundMonths: null | number, hasTransactions: boolean): Insight[] {
   if (!hasTransactions) {
     return [{ kind: 'empty' }]
   }
@@ -58,13 +59,14 @@ export function buildInsights(summary: MonthSummary, fundMonths: number, hasTran
     insights.push({ kind: 'celebrations' })
   }
 
-  if (fundMonths < MIN_FUND_MONTHS) {
+  if (fundMonths !== null && fundMonths < MIN_FUND_MONTHS) {
     insights.push({ kind: 'lowFund' })
   }
 
   // Без дохода с правилом сравнить нечего: «всё в порядке» было бы неправдой, а записать доход
-  // уже просит карточка правила 50/30/20.
-  if (insights.length > 0 || income <= 0) {
+  // уже просит карточка правила 50/30/20. Без расходов доли 0 % тоже ещё ничего не говорят,
+  // а записать их просит карточка сбережений.
+  if (insights.length > 0 || income <= 0 || fundMonths === null) {
     return insights
   }
 

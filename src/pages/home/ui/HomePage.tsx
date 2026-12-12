@@ -64,7 +64,9 @@ export function HomePage() {
   const reserveGoals = goals.filter((g) => g.icon === 'reserve')
   const reserveSaved = reserveGoals.reduce((sum, g) => sum + g.saved, 0)
   // До десятых, как на экране: 2,96 месяца видно как «3», и совета «меньше 3 месяцев» рядом быть не должно.
-  const fundMonths = roundDecimal(emergencyFundMonths(reserveSaved, avgExpenses))
+  // null — месяцев не посчитать: накопления есть, а расходов, кроме сбережений, ещё нет.
+  const rawFundMonths = emergencyFundMonths(reserveSaved, avgExpenses)
+  const fundMonths = rawFundMonths === null ? null : roundDecimal(rawFundMonths)
   // Расходы без записанного дохода — ещё не перерасход: первый расход не должен открывать приложение в красном.
   const hasIncome = summary.income > 0
   const isOverspent = hasIncome && summary.balance < 0
@@ -74,7 +76,6 @@ export function HomePage() {
   const nextLesson = lessons.find((l) => !isLessonPassed(lessonScores[l.id] ?? 0, l.quiz.length))
   const hasTransactions = transactions.length > 0
   const insights = buildInsights(summary, fundMonths, hasTransactions)
-  const fundText = Number.isFinite(fundMonths) ? fmt.decimal(fundMonths) : '∞'
 
   // Подушка уже стала целью: совет ведёт пополнить её, а не создавать новую.
   const reserveGoal = reserveGoals[0]
@@ -193,22 +194,7 @@ export function HomePage() {
               <CardHeading>{t('home.savingsTitle')}</CardHeading>
             </Card.Header>
             <Card.Content className="gap-4">
-              <div className="flex flex-col gap-1">
-                <TargetMeter
-                  color={fundMonths >= MIN_FUND_MONTHS ? 'success' : 'warning'}
-                  label={t('home.fund')}
-                  output={
-                    <>
-                      {fundText}
-                      <span className="text-muted"> / {t('home.fundTarget')}</span>
-                    </>
-                  }
-                  target={MIN_FUND_MONTHS / FUND_SCALE_MONTHS}
-                  value={fundMonths / FUND_SCALE_MONTHS}
-                  valueLabel={t('home.fundAria', { months: fundText })}
-                />
-                <Description>{t('home.fundHint')}</Description>
-              </div>
+              <FundMeter months={fundMonths} />
             </Card.Content>
           </Card>
         </>
@@ -277,6 +263,33 @@ function balanceTitleKey(isOverspent: boolean, hasOnlyExpenses: boolean) {
   }
 
   return hasOnlyExpenses ? ('home.spent' as const) : ('home.left' as const)
+}
+
+// Шкала подушки безопасности. months — null, пока месяцев не посчитать: тогда вместо числа прочерк,
+// пустая шкала и просьба записать расходы.
+function FundMeter({ months }: Readonly<{ months: null | number }>) {
+  const { t } = useTranslation()
+  const fmt = useFormatters()
+  const text = months === null ? '—' : fmt.decimal(months)
+
+  return (
+    <div className="flex flex-col gap-1">
+      <TargetMeter
+        color={months !== null && months >= MIN_FUND_MONTHS ? 'success' : 'warning'}
+        label={t('home.fund')}
+        output={
+          <>
+            {text}
+            <span className="text-muted"> / {t('home.fundTarget')}</span>
+          </>
+        }
+        target={MIN_FUND_MONTHS / FUND_SCALE_MONTHS}
+        value={(months ?? 0) / FUND_SCALE_MONTHS}
+        valueLabel={months === null ? t('home.fundUnknownAria') : t('home.fundAria', { months: text })}
+      />
+      <Description>{t(months === null ? 'home.fundUnknown' : 'home.fundHint')}</Description>
+    </div>
+  )
 }
 
 function greetingKey(hour: number) {

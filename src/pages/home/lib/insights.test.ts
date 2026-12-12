@@ -114,6 +114,13 @@ describe('buildInsights', () => {
     expect(buildInsights(tight, 4, true).map((i) => i.kind)).toEqual(['wantsOver'])
   })
 
+  // Без расходов доли 0 % только кажутся уложившимися в правило, а месяцев подушки не посчитать.
+  test('does not call a budget balanced while the fund cannot be counted', () => {
+    const onlySavings = summary({ balance: 800, buckets: { needs: 0, savings: 200, wants: 0 }, expenses: 200 })
+
+    expect(buildInsights(onlySavings, null, true)).toEqual([])
+  })
+
   test('does not call a budget without income balanced', () => {
     const noIncome = summary({ buckets: { needs: 600, savings: 0, wants: 400 }, expenses: 1000, income: 0 })
 

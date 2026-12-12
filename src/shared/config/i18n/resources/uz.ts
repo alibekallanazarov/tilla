@@ -151,6 +151,8 @@ export const uz = {
     fundAria: '{{months}} oy. Tavsiya: 3 oydan 6 oygacha',
     fundHint: 'Moliyaviy zaxira shuncha oylik xarajatga yetadi',
     fundTarget: '3–6 oy',
+    fundUnknown: 'Xarajatlarni yozing va bu yerda moliyaviy zaxira necha oyga yetishi koʻrinadi',
+    fundUnknownAria: 'Hozircha hisoblab boʻlmaydi. Tavsiya: 3 oydan 6 oygacha',
     greeting: { day: 'Xayrli kun', evening: 'Xayrli kech', morning: 'Xayrli tong', night: 'Xayrli tun' },
     income: 'Daromad',
     insights: {

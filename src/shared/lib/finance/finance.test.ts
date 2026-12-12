@@ -104,8 +104,9 @@ describe('budget helpers', () => {
     expect(emergencyFundMonths(0, 0)).toBe(0)
   })
 
-  test('savings without expenses last indefinitely', () => {
-    expect(emergencyFundMonths(100_000, 0)).toBe(Infinity)
+  // Без расходов не с чем сравнить накопления: «бесконечная» подушка выглядела бы как достаточная.
+  test('cannot count months of savings without expenses', () => {
+    expect(emergencyFundMonths(100_000, 0)).toBeNull()
   })
 
   test.for([
