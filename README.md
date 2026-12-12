@@ -70,6 +70,7 @@ src/
   widgets/   панель вкладок
   entities/  goal, lesson, progress, transaction: модели, сторы, бизнес-логика
   shared/    переиспользуемый код без бизнес-логики: конфигурация (i18n), утилиты, UI
+docs/        аватар и обложка бота для BotFather (см. «CI и публикация»)
 e2e/         Playwright: сценарии и доступность
 ```
 
@@ -140,9 +141,11 @@ e2e/         Playwright: сценарии и доступность
 Конвейер GitHub Actions описан в `.github/workflows/ci.yml`: сборка, проверка сообщений коммитов, e2e, линтинг и тесты Vitest. При пуше в `main` или ручном запуске из `main` после всех проверок сборка публикуется на GitHub Pages. Версии GitHub Actions раз в неделю обновляет Dependabot (`.github/dependabot.yml`).
 
 1. Создайте репозиторий на GitHub и включите _Settings → Pages → Source: GitHub Actions_.
-2. В [@BotFather](https://t.me/BotFather) выполните `/newbot`, затем `/newapp` и укажите адрес страницы. Получите ссылку вида `t.me/<bot>/<app>`.
+2. В [@BotFather](https://t.me/BotFather) выполните `/newbot`, затем `/newapp`: название `Tilla`, описание — текст из `<meta name="description">` в `index.html`, фото `docs/telegram/cover.png` (640×360), адрес страницы. Получите ссылку вида `t.me/<bot>/<app>`.
+3. Оформите бота: `/setuserpic` — `docs/telegram/avatar.png`, `/setdescription` — тот же текст, что у Mini App, `/setabouttext` — короткий текст (до 120 символов): «Byudjet tuzing, jamgʻaring va pulni boshqarishni oʻrganing.» и «Ведите бюджет, копите и учитесь обращаться с деньгами.» на двух строках.
+4. В `/mybots` → Bot Settings: Menu Button — адрес страницы и текст `Ochish · Открыть`; Configure Mini App — адрес страницы (основное Mini App: кнопка запуска в профиле бота); Allow Groups — выключить: приложение личное.
 
-Токен бота приложению не нужен.
+Токен бота приложению не нужен. На `/start` бот не отвечает: сервера нет, приложение открывают кнопкой меню или ссылкой.
 
 ## Поддержка
 
