@@ -157,7 +157,7 @@ function detectTelegram(): boolean {
 // оставляет пиксель прозрачным: тогда цвета клиента не меняются.
 function readAppBackground(): `#${string}` | undefined {
   const value = getComputedStyle(document.documentElement).getPropertyValue('--background').trim()
-  const context = document.createElement('canvas').getContext('2d', { willReadFrequently: true })
+  const context = document.createElement('canvas').getContext('2d')
 
   if (!value || !context) {
     return undefined
