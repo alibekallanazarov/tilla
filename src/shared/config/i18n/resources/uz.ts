@@ -221,6 +221,7 @@ export const uz = {
       'Meʼyorlar va statistika: Markaziy bank (<cbu>cbu.uz</cbu>), ' +
       'Milliy statistika qoʻmitasi (<stat>stat.uz</stat>), qonunchilik (<lex>lex.uz</lex>).',
     sourcesTitle: 'Manbalar',
+    theme: 'Mavzu',
     title: 'Sozlamalar',
   },
   tabs: {

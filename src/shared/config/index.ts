@@ -10,3 +10,4 @@ export {
   useLanguageStore,
   type ValidationKey,
 } from './i18n'
+export { useThemeStore } from './theme'

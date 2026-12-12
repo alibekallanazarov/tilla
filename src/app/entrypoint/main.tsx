@@ -10,7 +10,7 @@ import { useGoalStore } from '~/entities/goal'
 import { useProgressStore } from '~/entities/progress'
 import { useTransactionStore } from '~/entities/transaction'
 
-import { initI18n, useLanguageStore } from '~/shared/config'
+import { initI18n, useLanguageStore, useThemeStore } from '~/shared/config'
 import {
   followSystemColorScheme,
   getTelegramLanguageCode,
@@ -18,6 +18,7 @@ import {
   isLowPerformanceDevice,
   markAppReady,
   mountViewport,
+  setTelegramTheme,
 } from '~/shared/lib/telegram'
 
 import { OnRendered } from './OnRendered'
@@ -26,7 +27,7 @@ import { OnRendered } from './OnRendered'
 const STARTUP_ERROR_TEXT =
   'Ilovani ochib boʻlmadi. Qayta urinib koʻring. / Не удалось открыть приложение. Попробуйте ещё раз.'
 
-const PERSISTED_STORES = [useGoalStore, useLanguageStore, useProgressStore, useTransactionStore] as const
+const PERSISTED_STORES = [useGoalStore, useLanguageStore, useProgressStore, useThemeStore, useTransactionStore] as const
 
 const rootElement = document.getElementById('root')
 
@@ -49,8 +50,17 @@ async function bootstrap(root: HTMLElement) {
   // скрыл бы заглушку Telegram раньше, чем экран появится.
   await Promise.all([mountViewport(), router.load(), ...PERSISTED_STORES.map((store) => store.persist.rehydrate())])
 
-  // 3. Язык: сохранённый выбор или language_code из Telegram.
+  // 3. Язык: сохранённый выбор или language_code из Telegram. Тема внутри Telegram: выбор пользователя
+  // применяется до первой отрисовки, чтобы при запуске не мелькала другая палитра, и следует за его сменой.
   initI18n(getTelegramLanguageCode())
+
+  if (isTelegram) {
+    const applyTheme = () => {
+      setTelegramTheme(useThemeStore.getState().theme)
+    }
+    applyTheme()
+    useThemeStore.subscribe(applyTheme)
+  }
 
   // render() только ставит отрисовку в очередь: запуск ждёт эффекта после первой отрисовки, чтобы ready() ниже
   // вызывался, когда экран уже в DOM. Ошибка, которую не поймала граница ошибок, убирает экран: тогда

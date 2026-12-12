@@ -227,6 +227,7 @@ export const ru = {
       'Нормы и статистика: Центральный банк (<cbu>cbu.uz</cbu>), ' +
       'Национальный комитет по статистике (<stat>stat.uz</stat>), законодательство (<lex>lex.uz</lex>).',
     sourcesTitle: 'Источники',
+    theme: 'Тема',
     title: 'Настройки',
   },
   tabs: { aria: 'Разделы', budget: 'Бюджет', goals: 'Цели', home: 'Главная', learn: 'Уроки', tools: 'Расчёты' },

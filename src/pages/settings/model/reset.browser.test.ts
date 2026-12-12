@@ -4,7 +4,7 @@ import { useGoalStore } from '~/entities/goal'
 import { useProgressStore } from '~/entities/progress'
 import { useTransactionStore } from '~/entities/transaction'
 
-import { useLanguageStore } from '~/shared/config'
+import { useLanguageStore, useThemeStore } from '~/shared/config'
 import { getStorageFailure } from '~/shared/lib/store'
 import { keyValueStorage } from '~/shared/lib/telegram'
 
@@ -26,16 +26,20 @@ describe('resetUserData', () => {
   // Сторы читают пустое хранилище, как при запуске приложения: после этого они пишут в него.
   beforeEach(async () => {
     await Promise.all(
-      [useGoalStore, useLanguageStore, useProgressStore, useTransactionStore].map((store) => store.persist.rehydrate()),
+      [useGoalStore, useLanguageStore, useProgressStore, useThemeStore, useTransactionStore].map((store) =>
+        store.persist.rehydrate(),
+      ),
     )
     useGoalStore.getState().reset()
     useLanguageStore.setState({ locale: null })
+    useThemeStore.setState({ theme: 'app' })
     useProgressStore.getState().reset()
     useTransactionStore.getState().reset()
   })
 
-  test('clears user data but keeps the language', () => {
+  test('clears user data but keeps the language and the theme', () => {
     useLanguageStore.getState().setLocale('uz')
+    useThemeStore.getState().setTheme('telegram')
     useTransactionStore
       .getState()
       .addTransaction({ amount: 1, categoryId: 'salary', date: '2026-12-01', note: '', type: 'income' })
@@ -48,6 +52,7 @@ describe('resetUserData', () => {
     expect(useGoalStore.getState().goals).toEqual([])
     expect(useProgressStore.getState().xp).toBe(0)
     expect(useLanguageStore.getState().locale).toBe('uz')
+    expect(useThemeStore.getState().theme).toBe('telegram')
     expect(localStorage.getItem('tilla-transactions')).not.toContain('salary')
     expect(localStorage.getItem('tilla-goals')).not.toContain('"title":"A"')
     expect(localStorage.getItem('tilla-progress')).toContain('"xp":0')
@@ -67,7 +72,7 @@ describe('resetUserData', () => {
     expect(localStorage.getItem(name)).toContain('"state"')
   })
 
-  // Язык не удаляется, но его запись тоже могла не прочитаться: после сброса выбор языка снова сохраняется.
+  // Язык и тема не удаляются, но их записи тоже могли не прочитаться: после сброса выбор снова сохраняется.
   test('saves the language again when its record could not be read', async () => {
     failNextRead()
     await useLanguageStore.persist.rehydrate()
@@ -78,5 +83,17 @@ describe('resetUserData', () => {
     expect(getStorageFailure()).toBeUndefined()
     expect(useLanguageStore.getState().locale).toBe('uz')
     expect(localStorage.getItem('tilla-language')).toContain('"locale":"uz"')
+  })
+
+  test('saves the theme again when its record could not be read', async () => {
+    failNextRead()
+    await useThemeStore.persist.rehydrate()
+    useThemeStore.getState().setTheme('telegram')
+
+    resetUserData()
+
+    expect(getStorageFailure()).toBeUndefined()
+    expect(useThemeStore.getState().theme).toBe('telegram')
+    expect(localStorage.getItem('tilla-theme')).toContain('"theme":"telegram"')
   })
 })

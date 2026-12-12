@@ -12,10 +12,17 @@ import {
   viewport,
 } from '@tma.js/sdk-react'
 
+// Тема внутри Telegram: палитра приложения ('app') или цвета клиента ('telegram').
+export const THEMES = ['app', 'telegram'] as const
+export type Theme = (typeof THEMES)[number]
+
 // Сколько запуск ждёт данных вьюпорта от клиента, как и чтения хранилища (storage.ts).
 const VIEWPORT_TIMEOUT_MS = 3000
 
 let isTelegram: boolean | undefined
+// Выбор пользователя известен после чтения сторов: до него цвета клиента (шапка, фон) не меняются,
+// иначе у выбравших тему Telegram шапка сменила бы цвет дважды за запуск.
+let theme: Theme | undefined
 
 // Вне Telegram тема следует настройке ОС, в том числе при её смене на лету.
 export function followSystemColorScheme(): void {
@@ -55,8 +62,6 @@ export function initTelegram(): boolean {
   init()
   themeParams.mount.ifAvailable()
   themeParams.bindCssVars.ifAvailable()
-  syncThemeTokens()
-  themeParams.state.sub(syncThemeTokens)
   miniApp.mount.ifAvailable()
   backButton.mount.ifAvailable()
   mainButton.mount.ifAvailable()
@@ -70,12 +75,11 @@ export function initTelegram(): boolean {
   // Чтобы приложение не закрылось от случайного вертикального свайпа при прокрутке длинных списков.
   swipeBehavior.disableVertical.ifAvailable()
 
-  syncAppColors()
-  themeParams.secondaryBgColor.sub(syncAppColors)
-  syncColorScheme()
-  // Подписка на фон, а не на isDark: без фона isDark уже true, и тёмный фон, пришедший после старта,
+  // Одна синхронизация на всё состояние темы: цвет шапки зависит и от выбора, и от светлой или тёмной темы.
+  // Подписка на всю тему, а не на isDark: без фона isDark уже true, и тёмный фон, пришедший после старта,
   // не изменил бы его, подписчик не сработал бы.
-  themeParams.bgColor.sub(syncColorScheme)
+  syncTheme()
+  themeParams.state.sub(syncTheme)
 
   return true
 }
@@ -121,6 +125,16 @@ export async function mountViewport(): Promise<void> {
   viewport.expand.ifAvailable()
 }
 
+// Применяет выбор темы; app-слой вызывает её после чтения сторов (до первой отрисовки) и при смене выбора.
+// Вне Telegram выбирать не из чего: там палитра приложения.
+export function setTelegramTheme(next: Theme): void {
+  theme = next
+
+  if (isTelegramEnv()) {
+    syncTheme()
+  }
+}
+
 // Ставит на <html> атрибут темы HeroUI: темой всего приложения управляет одно место.
 function applyColorScheme(isDark: boolean): void {
   document.documentElement.dataset.theme = isDark ? 'dark' : 'light'
@@ -138,32 +152,47 @@ function detectTelegram(): boolean {
   }
 }
 
-// Шапка, фон и нижняя панель берут вторичный цвет фона темы.
-function syncAppColors(): void {
-  miniApp.setHeaderColor.ifAvailable('secondary_bg_color')
-  const color = themeParams.secondaryBgColor()
+// Цвет фона приложения (`--background`) в виде #RRGGBB: клиент Telegram принимает только его или ключ темы,
+// а палитра задана в oklch. Холст переводит любой цвет CSS в sRGB. Цвет, который WebView не разобрал,
+// оставляет пиксель прозрачным: тогда цвета клиента не меняются.
+function readAppBackground(): `#${string}` | undefined {
+  const value = getComputedStyle(document.documentElement).getPropertyValue('--background').trim()
+  const context = document.createElement('canvas').getContext('2d', { willReadFrequently: true })
 
-  if (color) {
-    miniApp.setBgColor.ifAvailable(color)
-    miniApp.setBottomBarColor.ifAvailable(color)
+  if (!value || !context) {
+    return undefined
   }
+
+  context.fillStyle = 'transparent'
+  context.fillStyle = value
+  context.fillRect(0, 0, 1, 1)
+  const [red = 0, green = 0, blue = 0, alpha = 0] = context.getImageData(0, 0, 1, 1).data
+
+  if (alpha === 0) {
+    return undefined
+  }
+
+  return `#${[red, green, blue].map((channel) => channel.toString(16).padStart(2, '0')).join('')}`
 }
 
-// HeroUI выбирает светлые или тёмные токены по `data-theme` на <html>; нативные элементы следуют за ними
-// через `color-scheme`. Внутри Telegram решает тема клиента. Без цвета фона `isDark` возвращает true,
-// поэтому он учитывается, только когда у темы есть фон.
-function syncColorScheme(): void {
-  if (!themeParams.bgColor()) {
+// Применяет тему клиента и выбор пользователя; тема может прийти и после запуска, поэтому вызывается
+// при каждом её изменении.
+// Светлая или тёмная тема: HeroUI выбирает токены по `data-theme` на <html>, нативные элементы следуют за ними
+// через `color-scheme`. Решает тема клиента; без цвета фона `isDark` возвращает true, поэтому тема
+// учитывается, только когда у неё есть фон.
+// Тема Telegram (`data-telegram`, app/styles/index.css) включается по выбору и только когда пришли цвета,
+// у которых в CSS нет запасного значения: без любого из них фон или кнопки стали бы прозрачными.
+// Шапка, фон и нижняя панель клиента — в цвет фона экрана: вторичный цвет фона темы Telegram или фон
+// палитры приложения.
+function syncTheme(): void {
+  if (themeParams.bgColor()) {
+    applyColorScheme(themeParams.isDark())
+  }
+
+  if (theme === undefined) {
     return
   }
 
-  applyColorScheme(themeParams.isDark())
-}
-
-// Переключает CSS-токены с палитры HeroUI на тему Telegram (`data-telegram`, app/styles/index.css), только когда
-// пришли цвета, у которых в CSS нет запасного значения: без любого из них фон или кнопки стали бы прозрачными.
-// Тема может прийти и после запуска, поэтому атрибут следует за ней.
-function syncThemeTokens(): void {
   const colors = [
     themeParams.bgColor,
     themeParams.buttonColor,
@@ -173,7 +202,19 @@ function syncThemeTokens(): void {
     themeParams.secondaryBgColor,
     themeParams.textColor,
   ]
-  const isComplete = themeParams.isCssVarsBound() && colors.every((color) => color() !== undefined)
+  const isTelegramTheme =
+    theme === 'telegram' && themeParams.isCssVarsBound() && colors.every((color) => color() !== undefined)
 
-  document.documentElement.toggleAttribute('data-telegram', isComplete)
+  document.documentElement.toggleAttribute('data-telegram', isTelegramTheme)
+
+  // Цвет фона читается после смены атрибутов: getComputedStyle возвращает уже новый.
+  const background = isTelegramTheme ? themeParams.secondaryBgColor() : readAppBackground()
+
+  if (!background) {
+    return
+  }
+
+  miniApp.setHeaderColor.ifAvailable(isTelegramTheme ? 'secondary_bg_color' : background)
+  miniApp.setBgColor.ifAvailable(background)
+  miniApp.setBottomBarColor.ifAvailable(background)
 }

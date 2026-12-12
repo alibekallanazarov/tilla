@@ -126,11 +126,12 @@
   }
 
   /*
-   * Внутри Telegram нейтральные цвета и акцент следуют теме клиента (--tg-theme-*, их связывает
-   * themeParams.bindCssVars() из @tma.js/sdk), как требуют рекомендации Telegram; статусные цвета остаются
-   * от палитры приложения.
-   * `data-telegram` на <html> ставит initTelegram, когда пришли цвета клиента без запасных значений здесь
-   * (syncThemeTokens): иначе остаётся палитра приложения.
+   * Тема Telegram, её выбирают в настройках: нейтральные цвета и акцент следуют теме клиента (--tg-theme-*,
+   * их связывает themeParams.bindCssVars() из @tma.js/sdk); статусные цвета остаются от палитры приложения.
+   * По умолчанию и внутри Telegram палитра приложения.
+   * `data-telegram` на <html> ставит syncTheme (shared/lib/telegram/environment.ts), когда выбрана тема Telegram
+   * и пришли цвета клиента без запасных значений здесь: иначе остаётся палитра приложения.
+   * Логотип в этой теме тоже в цветах клиента: монета — акцент (цвет кнопки), портал — текст на кнопке.
    */
   :root[data-telegram] {
     --background: var(--tg-theme-secondary-bg-color);
@@ -148,6 +149,8 @@
     --segment-foreground: var(--foreground);
     --accent: var(--tg-theme-button-color);
     --accent-foreground: var(--tg-theme-button-text-color);
+    --color-brand: var(--accent);
+    --color-brand-foreground: var(--accent-foreground);
     --link: var(--tg-theme-link-color);
     /* Поле на фоне страницы (сумма операции) — секция клиента, как карточки. */
     --field-background: var(--surface);
@@ -292,8 +295,8 @@
   /* Пространства — в порядке темы Tailwind (tailwindcss/theme.css): шрифты, цвета, анимации. */
   --font-display: 'Wix Madefor Display Variable', var(--font-sans);
   /*
-   * Цвета логотипа (`LogoMark`): акцент палитры и цвет текста на нём. Отдельные переменные, потому что внутри
-   * Telegram `--accent` становится цветом кнопок клиента, а знак остаётся золотым.
+   * Цвета логотипа (`LogoMark`): монета — акцент палитры, портал — цвет текста на нём. Отдельные переменные:
+   * `favicon.svg` и знак вне темы Telegram золотые; в теме Telegram их переопределяет блок `:root[data-telegram]`.
    */
   --color-brand: oklch(88.12% 0.1462 93.65);
   --color-brand-foreground: oklch(15% 0.0292 93.65);

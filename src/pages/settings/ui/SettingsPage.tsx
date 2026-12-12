@@ -2,12 +2,14 @@ import { Card } from '@heroui/react'
 import { useNavigate } from '@tanstack/react-router'
 import { Trans, useTranslation } from 'react-i18next'
 
+import { isTelegramEnv } from '~/shared/lib/telegram'
 import { CardHeading } from '~/shared/ui/card-heading'
 import { ScreenHeader } from '~/shared/ui/screen-header'
 
 import { LanguageSwitcher } from './LanguageSwitcher'
 import { ResetDataButton } from './ResetDataButton'
 import { SourceLink } from './SourceLink'
+import { ThemeSwitcher } from './ThemeSwitcher'
 
 // Открывается из нативного пункта меню «Настройки» в Telegram или кнопкой с шестерёнкой в браузере.
 export function SettingsPage() {
@@ -23,6 +25,15 @@ export function SettingsPage() {
         </Card.Header>
         <LanguageSwitcher />
       </Card>
+      {/* Вне Telegram выбирать не из чего: там всегда палитра приложения. */}
+      {isTelegramEnv() && (
+        <Card>
+          <Card.Header>
+            <CardHeading>{t('settings.theme')}</CardHeading>
+          </Card.Header>
+          <ThemeSwitcher />
+        </Card>
+      )}
       <Card>
         <Card.Header>
           <CardHeading>{t('settings.privacyTitle')}</CardHeading>
