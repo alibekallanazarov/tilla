@@ -120,7 +120,6 @@ e2e/         Playwright: сценарии и доступность
 - **HeroUI v3 вместо `tw-animate-css`:** интерфейс собран из компонентов HeroUI, их анимации не используют `tw-animate-css`. Для агентов добавлены скиллы HeroUI и MCP-сервер (см. «Инструменты для ИИ-агентов»): каталоги скиллов исключены из ESLint (`globalIgnores`) и Prettier (`.prettierignore`, кроме собственного `audit`), а `args` серверов в `.mcp.json` не сортируются (`jsonc/sort-array-values`). `no-restricted-syntax` в ESLint требует компоненты `Label`, `Description` и `FieldError` вместо их классов.
 - **Сборка для GitHub Pages и CSP** (`vite.config.ts`): `base: './'` для публикации из подкаталога, `assetsInlineLimit: 0` (политика не пускает шрифты из `data:`), порог `chunkSizeWarningLimit` 600 кБ под общий vendor-чанк, `<meta>` с CSP.
 - **TanStack Router в ESLint** проверяется пресетом `flat/react-recommended-type-checked`, а не `flat/recommended`: пресет появился в `@tanstack/eslint-plugin-router` 1.163, а версии шаблона зафиксированы раньше.
-- **Нет файла `LICENSE`, раздела «Лицензия» и поля `license` в `package.json`:** лицензия проекта ещё не выбрана.
 - **Исправление начинается с теста** (AGENTS.md, «Общее»): сначала тест или правило линтера, которое без исправления падает. В шаблоне этого правила пока нет.
 - **Setup browser-тестов** (`vitest.browser.setup.ts`): импортирует `src/app/styles`, иначе компоненты HeroUI отрисовались бы без CSS, и проверки видимости и размеров (например, высоты тоста) шли бы не по тому, что видит пользователь; запускает i18n на русском, языке тестов; очищает `localStorage` после каждого теста, потому что сторы сохраняют туда данные.
 - **Уточнения в AGENTS.md («Тесты»),** которых нет в шаблоне: DOM нужен и тесту, который использует только `localStorage`; локаторы нормализуют пробелы, поэтому текст с неразрывными пробелами (суммы) сверяется по `textContent`.
@@ -149,3 +148,7 @@ e2e/         Playwright: сценарии и доступность
 
 - Ставки и нормы меняются: сверяйте `src/pages/tools/model/defaults.ts` и тексты уроков (`src/entities/lesson/content`) с cbu.uz, lex.uz, stat.uz.
 - Узбекские тексты стоит дать вычитать носителю языка.
+
+## Лицензия
+
+[MIT](LICENSE)
