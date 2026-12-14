@@ -19,6 +19,7 @@ async function createGoal(page: Page, title: string, target: string, saved = '')
   if (saved) {
     await page.getByRole('textbox', { name: 'Yigʻilgan, soʻm' }).fill(saved)
   }
+
   await page.getByRole('button', { name: 'Maqsad yaratish' }).click()
 }
 
@@ -335,6 +336,7 @@ test.describe('core flows (browser mode, Uzbek by default)', () => {
       await page.getByRole('main').getByRole('button').filter({ hasNotText: 'Orqaga' }).first().click()
       await page.getByRole('button', { name: i === 2 ? 'Natijani koʻrish' : 'Keyingi savol' }).click()
     }
+
     await expect(page.getByRole('heading', { level: 2, name: /3 tadan \d/ })).toBeVisible()
     await page.getByRole('button', { name: 'Darslarga' }).click()
 

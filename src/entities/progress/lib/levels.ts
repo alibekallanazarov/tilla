@@ -24,6 +24,7 @@ export function getLevel(xp: number): LevelInfo {
     remaining -= level * XP_PER_LEVEL_STEP
     level++
   }
+
   const needed = level * XP_PER_LEVEL_STEP
 
   return {

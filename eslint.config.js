@@ -45,7 +45,8 @@ const sortEverywhere = { order: sortOrder, pathPattern: '.*' }
 const heroUiFieldClasses = String.raw`/(^|\s)(description|error-message|field-error|label)(\s|$)/`
 
 // Основа — ESLint-конфигурация Vite React + TypeScript; ниже добавлены плагины и проверка с учётом типов.
-// Пометка «Дополнение:» означает, что этого нет в шаблоне Vite; комментарии без пометки описывают настройки из шаблона.
+// Пометка «Дополнение:» означает, что этого нет в шаблоне Vite (если добавлен целый блок, пометка над ним относится
+// и к вложенным настройкам); остальные комментарии описывают настройки из шаблона.
 export default defineConfig([
   // Дополнение: ESLint, в отличие от Prettier, не читает .gitignore сам, поэтому те же файлы исключены здесь
   // (в том числе dist из шаблона Vite, отчёты покрытия Vitest и отчёты Playwright).
@@ -214,7 +215,7 @@ export default defineConfig([
         'error',
         namedComponentFunction,
         {
-          message: 'Подпись, описание и ошибка — компоненты Label, Description и FieldError из HeroUI.',
+          message: 'Описание, ошибка и подпись — компоненты Description, FieldError и Label из HeroUI.',
           selector: `JSXAttribute[name.name='className'] > Literal[value=${heroUiFieldClasses}]`,
         },
       ],
@@ -231,7 +232,7 @@ export default defineConfig([
       // toBeDefined проходит почти для любого результата и даёт ложную уверенность; проверяется конкретное значение.
       'vitest/no-restricted-matchers': [
         'error',
-        { toBeDefined: 'Нужна проверка конкретного значения (toBe, toStrictEqual, toMatchObject, toBeTypeOf).' },
+        { toBeDefined: 'Нужна проверка конкретного значения (toBe, toBeTypeOf, toMatchObject, toStrictEqual).' },
       ],
       // vi.mock(import('./module')) вместо строкового пути: проверяются путь и типы,
       // переименование файла обновляет мок.

@@ -34,9 +34,6 @@ interface GoalContributionProps {
 export function GoalContribution({ goal, onGoalReached }: Readonly<GoalContributionProps>) {
   const { t } = useTranslation()
   const fmt = useFormatters()
-  const contributeToGoal = useGoalStore((s) => s.contribute)
-  const addTransaction = useTransactionStore((s) => s.addTransaction)
-  const removeTransaction = useTransactionStore((s) => s.removeTransaction)
 
   // «Отменить» относится к этой цели: при уходе с её экрана тосты закрываются. Иначе они перекрывали бы
   // другие экраны, а отмена после удаления цели убрала бы из бюджета её пополнение.
@@ -49,12 +46,16 @@ export function GoalContribution({ goal, onGoalReached }: Readonly<GoalContribut
     }
   }, [])
 
+  const contributeToGoal = useGoalStore((s) => s.contribute)
+  const addTransaction = useTransactionStore((s) => s.addTransaction)
+  const removeTransaction = useTransactionStore((s) => s.removeTransaction)
   // Сумма снятия уже проверена: накоплений на неё хватает.
   const contribute = (amount: number): void => {
     // Отменить можно только последнее действие: накопления не уходят ниже нуля, и отмена старого действия
     // после нового вернула бы не ту сумму (пополнение, снятие, отмена пополнения, отмена снятия — у цели
     // остались бы деньги без операции «Сбережения»).
     closeToasts(undoToastIds.current)
+
     const isReachedNow = goal.saved < goal.target && goal.saved + amount >= goal.target
     contributeToGoal(goal.id, amount)
     // Пополнение — деньги, отложенные из бюджета этого месяца, поэтому оно записывается расходом «накопления».
@@ -69,6 +70,7 @@ export function GoalContribution({ goal, onGoalReached }: Readonly<GoalContribut
             type: 'expense',
           })
         : null
+
     // Деньги меняются одним нажатием, поэтому результат назван и его можно отменить.
     const toastId = showUndoToast(
       t(amount > 0 ? 'goals.added' : 'goals.withdrawn', { amount: fmt.money(Math.abs(amount)) }),
@@ -84,6 +86,7 @@ export function GoalContribution({ goal, onGoalReached }: Readonly<GoalContribut
       },
     )
     undoToastIds.current.add(toastId)
+
     if (isReachedNow) {
       haptic.notify('success')
       onGoalReached()

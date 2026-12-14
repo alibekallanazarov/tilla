@@ -58,14 +58,16 @@ async function bootstrap(root: HTMLElement) {
     const applyTheme = () => {
       setTelegramTheme(useThemeStore.getState().theme)
     }
+
     applyTheme()
     useThemeStore.subscribe(applyTheme)
   }
 
   // render() только ставит отрисовку в очередь: запуск ждёт эффекта после первой отрисовки, чтобы ready() ниже
   // вызывался, когда экран уже в DOM. Ошибка, которую не поймала граница ошибок, убирает экран: тогда
-  // запуск завершается ошибкой, как при сбое до рендера. reportError — то, что React делает по умолчанию:
-  // ошибки после запуска сообщаются как прежде.
+  // запуск завершается ошибкой, как при сбое до рендера. reportError — то, что React по умолчанию делает
+  // в production (в разработке он ещё выводит предупреждение с именем компонента): ошибки после запуска
+  // сообщаются как прежде.
   await new Promise<void>((resolve, reject) => {
     const onUncaughtError = (error: unknown) => {
       reject(new Error('React could not render the app', { cause: error }))

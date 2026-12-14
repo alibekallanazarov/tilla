@@ -52,6 +52,7 @@ export const useProgressStore = create<ProgressState>()(
         if (previous !== undefined && score <= previous) {
           return 0
         }
+
         const isFirstPass = isLessonPassed(score, total) && (previous === undefined || !isLessonPassed(previous, total))
         const earned = (isFirstPass ? XP.lessonCompleted : 0) + (score === total ? XP.perfectQuiz : 0)
         set((state) => ({ lessonScores: { ...state.lessonScores, [lessonId]: score }, xp: state.xp + earned }))

@@ -51,6 +51,7 @@ test('ignores the second press of a double press on «Result»', async () => {
     await screen.getByRole('button', { name: question.options[question.correctIndex] }).click()
     await screen.getByRole('button', { name: nextButtonName(index, quiz.length) }).click()
   }
+
   // Второе касание приходит уже на главную кнопку итога.
   await screen.getByRole('button', { name: 'Следующий урок' }).click()
 
@@ -94,6 +95,7 @@ test('finishes with a single action when every other lesson is passed', async ()
   for (const other of getLessons('ru').slice(1)) {
     useProgressStore.getState().completeLesson(other.id, other.quiz.length, other.quiz.length)
   }
+
   const quiz = lesson?.quiz ?? []
   const screen = await renderQuiz()
 
@@ -102,6 +104,7 @@ test('finishes with a single action when every other lesson is passed', async ()
     await screen.getByRole('button', { name: question.options[question.correctIndex] }).click()
     await screen.getByRole('button', { name: nextButtonName(index, quiz.length) }).click()
   }
+
   waitForStepPause()
   // Кнопка называет место, куда ведёт; второй такой кнопки нет (локатор строгий: две кнопки дали бы ошибку).
   const toLessons = screen.getByRole('button', { name: 'К урокам' })
@@ -144,6 +147,7 @@ test('marks wrong answers, grants no XP for a failed quiz and lets it be retaken
     await screen.getByRole('button', { name: question.options[question.correctIndex] }).click()
     await screen.getByRole('button', { name: nextButtonName(index, quiz.length) }).click()
   }
+
   await expect.element(screen.getByText(`+${String(XP.lessonCompleted + XP.perfectQuiz)} XP`)).toBeVisible()
 })
 

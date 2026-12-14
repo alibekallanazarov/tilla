@@ -54,9 +54,6 @@ interface GoalFormProps {
 export function GoalForm({ goal, icon, onSuccess }: Readonly<GoalFormProps>) {
   const { t } = useTranslation()
   const fmt = useFormatters()
-  const addGoal = useGoalStore((s) => s.addGoal)
-  const updateGoal = useGoalStore((s) => s.updateGoal)
-  const addXp = useProgressStore((s) => s.addXp)
   const currentMonth = monthKeyOf(todayIso())
   const deadlineMonths = Array.from({ length: DEADLINE_HORIZON_MONTHS }, (_, i) => shiftMonth(currentMonth, i + 1))
   // Месяцы собраны в разделы по годам: в сплошном списке из 120 строк год трудно найти.
@@ -104,6 +101,9 @@ export function GoalForm({ goal, icon, onSuccess }: Readonly<GoalFormProps>) {
   // Telegram) создало бы цель ещё раз. handleSubmit вызывается в обработчике, а не при рендере:
   // так флаг читается только при отправке (react-hooks/refs).
   const isSaved = useRef(false)
+  const addGoal = useGoalStore((s) => s.addGoal)
+  const updateGoal = useGoalStore((s) => s.updateGoal)
+  const addXp = useProgressStore((s) => s.addXp)
   const submit = (event?: BaseSyntheticEvent) =>
     handleSubmit(
       ({ saved, ...values }) => {
@@ -119,6 +119,7 @@ export function GoalForm({ goal, icon, onSuccess }: Readonly<GoalFormProps>) {
           addGoal({ ...values, saved })
           addXp(XP.goalCreated)
         }
+
         haptic.notify('success')
         onSuccess()
       },

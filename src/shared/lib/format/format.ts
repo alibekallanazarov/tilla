@@ -94,6 +94,7 @@ export function formatAmountInputAt(input: string, caret: number): { caret: numb
     if (value[position] !== ' ') {
       seen += 1
     }
+
     position += 1
   }
 

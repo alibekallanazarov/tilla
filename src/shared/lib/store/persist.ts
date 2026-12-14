@@ -85,6 +85,7 @@ export function safePersist<State, Persisted>({
         setFailure(name, undefined)
       }
     }
+
     const onError = (error: unknown) => {
       reportError(error)
 

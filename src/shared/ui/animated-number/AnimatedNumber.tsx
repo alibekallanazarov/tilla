@@ -36,6 +36,7 @@ export function AnimatedNumber({ durationMs = 700, format, value }: Readonly<Ani
         frame = requestAnimationFrame(tick)
       }
     }
+
     frame = requestAnimationFrame(tick)
 
     return () => {

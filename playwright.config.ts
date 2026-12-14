@@ -10,6 +10,7 @@ export default defineConfig({
   forbidOnly: Boolean(process.env.CI),
   // Тесты одного файла тоже выполняются параллельно: каждый начинает с пустого хранилища.
   fullyParallel: true,
+  // Один проект: Chromium с мобильным экраном. WebView Telegram на Android построен на Chromium.
   projects: [
     {
       name: 'mobile-chromium',
@@ -25,8 +26,10 @@ export default defineConfig({
   reporter: process.env.CI ? [['github'], ['html', { open: 'never' }]] : 'list',
   // В CI упавший тест повторяется, чтобы отличить нестабильный тест от сломанного.
   retries: process.env.CI ? 2 : 0,
+  // E2E-тесты лежат отдельно от src: их не подхватывает Vitest.
   testDir: './e2e',
   use: {
+    // page.goto('/') открывает сервер preview.
     baseURL: BASE_URL,
     // Язык браузера пользователя из Узбекистана. На язык приложения он не влияет: вне Telegram без выбора
     // пользователя приложение открывается на узбекском (проверяет e2e/app.spec.ts).
@@ -44,6 +47,7 @@ export default defineConfig({
     // Сервер ожидается вместе со сборкой (проверка типов и vite build): 60 секунд по умолчанию на медленном
     // раннере CI может не хватить.
     timeout: 120_000,
+    // Тесты начинаются, когда этот адрес отвечает.
     url: BASE_URL,
   },
   // В CI один воркер, как рекомендует документация Playwright (https://playwright.dev/docs/ci): стабильность

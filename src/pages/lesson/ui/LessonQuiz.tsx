@@ -40,6 +40,7 @@ export function LessonQuiz({ lesson, onDone, onOpenLesson }: Readonly<LessonQuiz
   const showPhase = (next: Phase): void => {
     setStep({ phase: next, shownAt: Date.now() })
   }
+
   const [questionIndex, setQuestionIndex] = useState(0)
   const [selected, setSelected] = useState<null | number>(null)
   const [correctCount, setCorrectCount] = useState(0)
@@ -91,6 +92,7 @@ export function LessonQuiz({ lesson, onDone, onOpenLesson }: Readonly<LessonQuiz
         }
       : { onPress: onDone, text: t('learn.toLessons') }
   }
+
   const result = resultAction()
 
   // Главная кнопка одна на все шаги; в тесте её нет, пока не выбран ответ.

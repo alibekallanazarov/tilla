@@ -70,6 +70,7 @@ jobs:
     concurrency:
       cancel-in-progress: false
       group: pages
+    # Окружение github-pages, которого требует deploy-pages; ссылка на опубликованный сайт видна в запуске.
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}

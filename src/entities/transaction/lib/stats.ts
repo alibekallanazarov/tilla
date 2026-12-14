@@ -32,6 +32,7 @@ export function averageMonthlyExpenses(transactions: readonly Transaction[], cur
     if (t.type !== 'expense' || getCategory(t.categoryId).bucket === 'savings' || key > currentMonthKey) {
       continue
     }
+
     byMonth.set(key, (byMonth.get(key) ?? 0) + t.amount)
   }
 
@@ -39,9 +40,11 @@ export function averageMonthlyExpenses(transactions: readonly Transaction[], cur
   const fullMonths: number[] = []
   for (const [key, sum] of [...byMonth].sort(([a], [b]) => (a < b ? 1 : -1))) {
     const isRunStart = !byMonth.has(shiftMonth(key, -1))
+
     if (!isRunStart && key < currentMonthKey) {
       fullMonths.push(sum)
     }
+
     // Начало ряда: если в нём были полные месяцы, они — самая свежая оценка.
     if (isRunStart && fullMonths.length > 0) {
       return fullMonths.reduce((a, b) => a + b, 0) / fullMonths.length
@@ -62,10 +65,12 @@ export function summarizeMonth(transactions: readonly Transaction[], monthKey: s
     if (monthKeyOf(t.date) !== monthKey) {
       continue
     }
+
     if (t.type === 'income') {
       income += t.amount
       continue
     }
+
     expenses += t.amount
     totals.set(t.categoryId, (totals.get(t.categoryId) ?? 0) + t.amount)
     buckets[getCategory(t.categoryId).bucket ?? 'wants'] += t.amount

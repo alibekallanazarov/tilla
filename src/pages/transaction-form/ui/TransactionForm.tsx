@@ -51,10 +51,6 @@ interface TransactionFormProps {
 // Одна форма для новой операции и для редактирования сохранённой.
 export function TransactionForm({ children, date, onSuccess, transaction }: Readonly<TransactionFormProps>) {
   const { t } = useTranslation()
-  const addTransaction = useTransactionStore((s) => s.addTransaction)
-  const updateTransaction = useTransactionStore((s) => s.updateTransaction)
-  const removeTransaction = useTransactionStore((s) => s.removeTransaction)
-  const addXp = useProgressStore((s) => s.addXp)
 
   const { control, handleSubmit, setValue } = useForm<TransactionFormInput, unknown, TransactionFormOutput>({
     // Режим по умолчанию: ошибки появляются при отправке, дальше обновляются при вводе. Не 'onTouched': сумма
@@ -80,6 +76,10 @@ export function TransactionForm({ children, date, onSuccess, transaction }: Read
   // Telegram) записало бы операцию ещё раз. handleSubmit вызывается в обработчике, а не при рендере:
   // так флаг читается только при отправке (react-hooks/refs).
   const isSaved = useRef(false)
+  const addTransaction = useTransactionStore((s) => s.addTransaction)
+  const updateTransaction = useTransactionStore((s) => s.updateTransaction)
+  const removeTransaction = useTransactionStore((s) => s.removeTransaction)
+  const addXp = useProgressStore((s) => s.addXp)
   const submit = (event?: BaseSyntheticEvent) =>
     handleSubmit(
       (values) => {
@@ -110,6 +110,7 @@ export function TransactionForm({ children, date, onSuccess, transaction }: Read
             addXp(-XP.transaction)
           })
         }
+
         haptic.notify('success')
         onSuccess()
       },

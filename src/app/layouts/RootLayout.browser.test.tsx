@@ -26,7 +26,7 @@ import { RootErrorLayout, RootLayout } from './RootLayout'
 // Кнопка «Назад» нативная, поэтому SDK Telegram подменён: приложение запущено в клиенте, где доступна только она.
 // Подмена покрывает только то, чем пользуются RootLayout и открываемые здесь экраны.
 const sdk = vi.hoisted(() => {
-  // Метод SDK с проверками доступности (fn.isAvailable(), fn.ifAvailable()).
+  // Метод SDK с проверками доступности (fn.ifAvailable(), fn.isAvailable()).
   const sdkMethod = (isAvailable: boolean) =>
     Object.assign(vi.fn(), { ifAvailable: vi.fn(), isAvailable: vi.fn(() => isAvailable) })
 
@@ -275,6 +275,7 @@ test.for([375, 1000])('keeps the toast icon level with its text at %ipx', async 
 
     return top + height / 2
   }
+
   const icon = title.element().closest('[data-slot="toast"]')?.querySelector('[data-slot="toast-indicator"] svg')
   assert(icon, 'toast icon')
   expect(middle(icon)).toBeCloseTo(middle(title.element()), 0)
@@ -291,6 +292,7 @@ test('keeps the end of the screen above a toast', async () => {
   for (const title of ['Подушка', 'Телефон', 'Машина', 'Жильё', 'Отпуск', 'Учёба']) {
     useGoalStore.getState().addGoal({ deadline: '2099-01', icon: 'reserve', saved: 0, target: 6_000_000, title })
   }
+
   const screen = await renderApp()
   const expectAboveToast = async (text: string, element: Element) => {
     const toastElement = screen.getByRole('alertdialog').filter({ hasText: text })
@@ -355,6 +357,7 @@ test.for(LANGUAGES)('keeps every undo toast within the reserved height in %s at 
     if (height > 116) {
       tooHigh.push(`${key}: ${String(height)}px`)
     }
+
     toast.clear()
     await expect.element(toastElement).not.toBeInTheDocument()
   }
