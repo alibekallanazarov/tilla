@@ -2,7 +2,7 @@
  * HeroUI v3 на Tailwind CSS v4. Порядок импортов важен: сначала Tailwind, затем HeroUI.
  * Выборочный импорт (node_modules/@heroui/react/docs/guides/theming.md, «Selective import»): только стили
  * компонентов, которые рисует приложение; блокирующего отрисовку CSS вдвое меньше, чем с `@import '@heroui/styles'`.
- * Для нового компонента HeroUI добавь его файл в список ниже, иначе он отрисуется без стилей.
+ * Новый компонент HeroUI без своего файла в списке ниже отрисуется без стилей.
  */
 @layer theme, base, components, utilities;
 @import 'tailwindcss';

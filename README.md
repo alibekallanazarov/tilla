@@ -105,7 +105,7 @@ e2e/         Playwright: сценарии и доступность
 - Навигация сделана ссылками (`aria-current`), у полей есть подписи, ошибки валидации выводятся текстом и связаны с полем (`aria-describedby`, `aria-invalid`), масштабирование страницы разрешено.
 - Компоненты HeroUI построены на React Aria: клавиатура, фокус и ARIA-роли (одиночный выбор — `radiogroup`, калькуляторы — `tablist`). При отправке формы фокус переходит к первому неверному полю.
 - Учитывается `prefers-reduced-motion`; на слабых Android-устройствах анимации отключаются (по рекомендации Telegram).
-- Контраст текста axe-тесты не проверяют (`color-contrast` отключено): вторичный, красный и акцентный текст палитры HeroUI ниже 4.5:1.
+- Контраст текста axe-тесты не проверяют (`color-contrast` отключено): вторичный, красный и акцентный текст палитры HeroUI ниже 4,5:1.
 
 ## Отличия от шаблона
 
@@ -113,24 +113,18 @@ e2e/         Playwright: сценарии и доступность
 - **Нет заготовки авторизации** (группы маршрутов `_authenticated` и `_unauthenticated`, их макеты и страницы, виджет `authenticated-sidebar`): без сервера нет учётных записей.
 - **`shared/lib` разделён на слайсы** (`class-names`, `date`, `finance` и др.) с публичным API в `index.ts`, а не лежит одним сегментом, как в шаблоне: утилит много, и у каждой группы свои зависимости (SDK Telegram импортирует только `telegram`).
 - **История роутера в памяти:** у мини-приложения нет адресной строки, а Telegram передаёт параметры запуска в hash.
+- **`defaultPendingComponent` в роутере:** экраны загружаются отдельными чанками, и если чанк грузится медленно, вместо пустого экрана показывается индикатор загрузки (`RoutePending`, пояснение — в `src/app/router/router.ts`).
 - **Без `defaultViewTransition`:** появление вложенного экрана анимирует `RootLayout` (вкладки переключаются без анимации), и анимация учитывает `data-reduce-motion` (пояснение — в `src/app/router/router.ts`).
 - **E2E-тесты Playwright и axe** дополняют тесты Vitest: проверяют production-сборку и доступность основных экранов.
 - **Один CI:** GitHub Actions с публикацией на GitHub Pages (задание `deploy`, ручной запуск `workflow_dispatch`); GitLab CI нет. Запуски в `main` не отменяются новым коммитом (`cancel-in-progress`), чтобы публикация не прерывалась.
 - **`index.html` для мини-приложения:** `lang="uz-Latn"`, favicon и описание приложения, `<meta name="referrer" content="no-referrer">` (см. «Безопасность»), `viewport-fit=cover` (экран под вырезами, отступы — из безопасной области Telegram), `color-scheme: light dark` (системные элементы следуют теме) и фон и цвет текста темы HeroUI на `<body>`.
 - **Чанки:** нет общей группы `common`: она загружала бы поля, списки и слайдеры HeroUI при запуске. `zodConfig.ts` входит в группу `vendor`, чтобы настройка Zod выполнялась раньше его кода (пояснение — в `vite.config.ts`).
-- **HeroUI v3 вместо `tw-animate-css`:** интерфейс собран из компонентов HeroUI, их анимации не используют `tw-animate-css`. Для агентов добавлены скиллы HeroUI и MCP-сервер (см. «Инструменты для ИИ-агентов»): каталоги скиллов исключены из ESLint (`globalIgnores`) и Prettier (`.prettierignore`, кроме собственного `audit`), а `args` серверов в `.mcp.json` не сортируются (`jsonc/sort-array-values`). `no-restricted-syntax` в ESLint требует компоненты `Label`, `Description` и `FieldError` вместо их классов.
+- **HeroUI v3 вместо `tw-animate-css`:** интерфейс собран из компонентов HeroUI, их анимации не используют `tw-animate-css`. Стили HeroUI импортируются после Tailwind (порядок важен, см. «UI и тема»). Для агентов добавлены скиллы HeroUI и MCP-сервер (см. `AGENTS.md`, «UI: HeroUI v3»): каталоги скиллов исключены из ESLint (`globalIgnores`) и Prettier (`.prettierignore`, кроме собственного `audit`), а `args` серверов в `.mcp.json` не сортируются (`jsonc/sort-array-values`). `no-restricted-syntax` в ESLint требует компоненты `Label`, `Description` и `FieldError` вместо их классов.
 - **Сборка для GitHub Pages и CSP** (`vite.config.ts`): `base: './'` для публикации из подкаталога, `assetsInlineLimit: 0` (политика не пускает шрифты из `data:`), порог `chunkSizeWarningLimit` 600 кБ под общий vendor-чанк, `<meta>` с CSP.
 - **TanStack Router в ESLint** проверяется пресетом `flat/react-recommended-type-checked`, а не `flat/recommended`: пресет появился в `@tanstack/eslint-plugin-router` 1.163, а версии шаблона зафиксированы раньше.
 - **Исправление начинается с теста** (AGENTS.md, «Общее»): сначала тест или правило линтера, которое без исправления падает. В шаблоне этого правила пока нет.
 - **Setup browser-тестов** (`vitest.browser.setup.ts`): импортирует `src/app/styles`, иначе компоненты HeroUI отрисовались бы без CSS, и проверки видимости и размеров (например, высоты тоста) шли бы не по тому, что видит пользователь; запускает i18n на русском, языке тестов; очищает `localStorage` после каждого теста, потому что сторы сохраняют туда данные.
 - **Уточнения в AGENTS.md («Тесты»),** которых нет в шаблоне: DOM нужен и тесту, который использует только `localStorage`; локаторы нормализуют пробелы, поэтому текст с неразрывными пробелами (суммы) сверяется по `textContent`.
-
-## Инструменты для ИИ-агентов
-
-- `AGENTS.md` — правила проекта для агентов. `CLAUDE.md` импортирует его строкой `@AGENTS.md`.
-- `.mcp.json` — MCP-сервер `heroui-react` (пакет `@heroui/react-mcp`): документация, исходники, BEM-стили и переменные темы HeroUI.
-- `heroui-react`, `heroui-theming` в `.agents/skills` и `.claude/skills` — официальные скиллы из `github.com/heroui-inc/heroui/skills`, по копии для каждого каталога агентов. Скиллы TanStack Router в `.agents/skills` и `.claude/skills` — ссылки на скиллы из пакетов в `node_modules`, их создаёт pnpm (`pnpm-workspace.yaml`).
-- `audit` в `.agents/skills` и `.claude/skills` — собственный скилл: аудит проекта по постоянному чек-листу с исправлением и регрессионными тестами. Запускается только вручную (в Claude Code — `/audit`).
 
 ## Коммиты
 

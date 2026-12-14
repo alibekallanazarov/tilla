@@ -3,6 +3,10 @@
   "[xml]": {
     "editor.defaultFormatter": "redhat.vscode-xml"
   },
+  // Автоисправления ESLint применяются при явном сохранении (не при автосохранении), как pnpm run lint:fix.
+  "editor.codeActionsOnSave": {
+    "source.fixAll.eslint": "explicit"
+  },
   // Файлы форматируются через Prettier по prettier.config.js.
   "editor.defaultFormatter": "esbenp.prettier-vscode",
   // Вставленный фрагмент форматируется сразу после вставки.

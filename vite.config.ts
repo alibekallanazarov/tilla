@@ -7,6 +7,10 @@ import react from '@vitejs/plugin-react'
 import { playwright } from '@vitest/browser-playwright'
 import { defineConfig, type Plugin } from 'vite'
 
+// https://vite.dev/config/
+// Основа — конфигурация шаблона Vite React + TypeScript (plugins: [react()]).
+// Пометка «Дополнение:» означает, что этого нет в шаблоне; комментарии без пометки описывают настройки из шаблона.
+
 // Дополнение: Content Security Policy только для production-сборки (dev-серверу нужны inline-скрипты HMR).
 // Статический хостинг (GitHub Pages) не задаёт HTTP-заголовки, поэтому политика передаётся через <meta>.
 // frame-ancestors в <meta> не действует: на хостинге с заголовками его задают заголовком.
@@ -38,9 +42,6 @@ function contentSecurityPolicy(): Plugin {
   }
 }
 
-// https://vite.dev/config/
-// Основа — конфигурация шаблона Vite React + TypeScript (plugins: [react()]).
-// Пометка «Дополнение:» означает, что этого нет в шаблоне; комментарии без пометки описывают настройки из шаблона.
 export default defineConfig({
   // Дополнение: относительные пути к ресурсам, чтобы сборка работала из любого подкаталога хостинга
   // (GitHub Pages публикует приложение по адресу /<репозиторий>/).

@@ -7,7 +7,7 @@ import { keyValueStorage, StorageTimeoutError } from '~/shared/lib/telegram'
 export type StorageFailure = 'read' | 'write'
 
 interface SafePersistConfig<State, Persisted> {
-  // Ключ в хранилище, не меняйте его.
+  // Ключ в хранилище: при его смене сохранённые данные теряются.
   name: string
   partialize: (state: State) => Persisted
   // Схема сохраняемой части: повреждённые или чужие данные отбрасываются, а не роняют приложение.

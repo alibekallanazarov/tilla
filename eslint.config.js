@@ -1,3 +1,4 @@
+import { builtinModules } from 'node:module'
 import path from 'node:path'
 
 import js from '@eslint/js'
@@ -20,6 +21,19 @@ import tseslint from 'typescript-eslint'
 
 // Дополнение: глобальные объекты, которые есть только в браузере, а в Node.js отсутствуют (document, window и т. п.).
 const browserOnlyGlobals = Object.keys(globals.browser).filter((name) => !(name in globals.node))
+
+// Дополнение: встроенные модули Node.js импортируются с префиксом node: (node:path), как рекомендует документация
+// Node.js. Имена берутся из builtinModules; модули, доступные только с префиксом (node:test и т. п.), уже с ним.
+const nodeProtocolImports = builtinModules
+  .filter((name) => !name.startsWith('node:'))
+  .map((name) => ({ message: `Встроенный модуль импортируется с префиксом: 'node:${name}'.`, name }))
+
+// Дополнение: компонент с именем объявляется функцией (function Card() {}), как в документации React,
+// а не стрелочной функцией в константе. Именем компонента считается имя с заглавной буквы.
+const namedComponentFunction = {
+  message: 'Компонент с именем объявляется функцией: function Name() {}.',
+  selector: 'VariableDeclarator[id.name=/^[A-Z]/] > :matches(ArrowFunctionExpression, FunctionExpression)',
+}
 
 // Дополнение: ключи и значения массивов в JSON и YAML сортируются в естественном порядке без учёта регистра,
 // как Perfectionist в JS/TS.
@@ -58,14 +72,38 @@ export default defineConfig([
       'arrow-body-style': 'error',
       // Дополнение: строгое сравнение (=== и !==): нестрогое неявно приводит типы.
       eqeqeq: 'error',
+      // Дополнение: встроенные модули Node.js — только с префиксом node: (см. nodeProtocolImports).
+      'no-restricted-imports': ['error', { paths: nodeProtocolImports }],
       // Дополнение: ключ из литерала пишется без квадратных скобок: { a: 1 }, а не { ['a']: 1 }.
       'no-useless-computed-key': 'error',
+      // Дополнение: переменные объявляются через const и let, а не var (в TS это включает и typescript-eslint).
+      'no-var': 'error',
       // Дополнение: сокращённая запись свойств и методов объекта: { value }, а не { value: value }.
       'object-shorthand': 'error',
       // Дополнение: колбэки — стрелочные функции, а не function-выражения.
       'prefer-arrow-callback': 'error',
+      // Дополнение: переменная, которой ничего не присваивается повторно, объявляется через const.
+      'prefer-const': 'error',
       // Дополнение: строки с подстановками — шаблонные литералы, а не конкатенация через +.
       'prefer-template': 'error',
+    },
+  },
+  {
+    // Дополнение: стиль компонентов и JSX из документации React, как в ui-kit. Правила @stylistic для JSX не связаны
+    // с форматированием, eslint-config-prettier их не отключает.
+    files: ['**/*.tsx'],
+    plugins: { '@stylistic': stylistic },
+    rules: {
+      // Дополнение: строковые пропсы и текст в JSX — без лишних фигурных скобок: title="Текст", а не title={'Текст'}.
+      '@stylistic/jsx-curly-brace-presence': 'error',
+      // Дополнение: элемент без дочерних элементов закрывается сам: <Card />, а не <Card></Card>.
+      '@stylistic/jsx-self-closing-comp': 'error',
+      // Дополнение: логический проп со значением true пишется без значения: <Input disabled />.
+      '@stylistic/jsx-shorthand-boolean': 'error',
+      // Дополнение: фрагменты — краткой записью <>…</>; Fragment пишется, только когда нужен key.
+      '@stylistic/jsx-shorthand-fragment': 'error',
+      // Дополнение: см. namedComponentFunction.
+      'no-restricted-syntax': ['error', namedComponentFunction],
     },
   },
   // Дополнение: Perfectionist сортирует поддерживаемые конструкции в естественном порядке.
@@ -171,8 +209,10 @@ export default defineConfig([
     // на своей разметке: класс даёт только вид, без связей и ролей, которые ставит компонент.
     files: ['src/**/*.tsx'],
     rules: {
+      // Значение правила заменяет общее, поэтому правило именованных компонентов повторено.
       'no-restricted-syntax': [
         'error',
+        namedComponentFunction,
         {
           message: 'Подпись, описание и ошибка — компоненты Label, Description и FieldError из HeroUI.',
           selector: `JSXAttribute[name.name='className'] > Literal[value=${heroUiFieldClasses}]`,
@@ -196,6 +236,29 @@ export default defineConfig([
       // vi.mock(import('./module')) вместо строкового пути: проверяются путь и типы,
       // переименование файла обновляет мок.
       'vitest/prefer-import-in-mock': 'error',
+    },
+  },
+  {
+    // Дополнение: моки, шпионы и подмены Vitest сбрасывает сам перед каждым тестом (mockReset, restoreMocks,
+    // unstubEnvs и unstubGlobals в vite.config.ts), поэтому ручной сброс в тестах и setup-файлах лишний.
+    files: ['**/*.test.{ts,tsx}', 'vitest*.setup.ts'],
+    rules: {
+      'no-restricted-properties': [
+        'error',
+        {
+          message: 'Историю вызовов моков очищает mockReset в vite.config.ts.',
+          object: 'vi',
+          property: 'clearAllMocks',
+        },
+        { message: 'Реализации моков сбрасывает mockReset в vite.config.ts.', object: 'vi', property: 'resetAllMocks' },
+        { message: 'Шпионы восстанавливает restoreMocks в vite.config.ts.', object: 'vi', property: 'restoreAllMocks' },
+        { message: 'Подмены vi.stubEnv снимает unstubEnvs в vite.config.ts.', object: 'vi', property: 'unstubAllEnvs' },
+        {
+          message: 'Подмены vi.stubGlobal снимает unstubGlobals в vite.config.ts.',
+          object: 'vi',
+          property: 'unstubAllGlobals',
+        },
+      ],
     },
   },
   {
