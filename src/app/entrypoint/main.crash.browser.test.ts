@@ -1,0 +1,44 @@
+import { expect, test, vi } from 'vitest'
+
+// Отдельный файл: модуль запуска выполняется один раз. Экран отрисовывается, а падает при следующем обновлении.
+const crash = vi.hoisted<{ trigger?: () => void }>(() => ({}))
+vi.mock(import('~/app/composition'), async () => {
+  const { createElement, useEffect, useState } = await import('react')
+
+  return {
+    Providers: () => {
+      const [error, setError] = useState<Error>()
+      useEffect(() => {
+        crash.trigger = () => {
+          setError(new Error('crashed'))
+        }
+      }, [])
+
+      if (error) {
+        throw error
+      }
+
+      return createElement('h1', null, 'Экран')
+    },
+  }
+})
+
+// Ошибку вне границы ошибок роутера React убирает вместе со всем экраном: без текста остался бы пустой экран.
+test('shows the error text when the app crashes after startup', async () => {
+  const root = document.createElement('div')
+  root.id = 'root'
+  document.body.append(root)
+  vi.stubGlobal('reportError', vi.fn())
+  vi.spyOn(console, 'error').mockImplementation(() => undefined)
+  await import('./main')
+  await expect.element(root).toHaveTextContent('Экран')
+
+  crash.trigger?.()
+
+  await expect
+    .element(root)
+    .toHaveTextContent(
+      'Ilovani ochib boʻlmadi. Qayta urinib koʻring. / Не удалось открыть приложение. Попробуйте ещё раз.',
+    )
+  expect(reportError).toHaveBeenCalledWith(new Error('crashed'))
+})

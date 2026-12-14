@@ -10,7 +10,7 @@ vi.mock(import('~/app/composition'), () => ({
   },
 }))
 
-// Без ready() Telegram оставил бы заглушку загрузки на экране навсегда.
+// Без ready() Telegram скрыл бы заглушку загрузки только после полной загрузки страницы.
 test('shows the startup error and tells Telegram it is ready when the app fails to render', async () => {
   const root = document.createElement('div')
   root.id = 'root'

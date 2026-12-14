@@ -23,9 +23,8 @@ import {
 
 import { OnRendered } from './OnRendered'
 
-// Простой текст без i18n и React: сломаться при запуске могло и то, и другое.
-const STARTUP_ERROR_TEXT =
-  'Ilovani ochib boʻlmadi. Qayta urinib koʻring. / Не удалось открыть приложение. Попробуйте ещё раз.'
+// Простой текст без i18n и React: сломаться могло и то, и другое.
+const ERROR_TEXT = 'Ilovani ochib boʻlmadi. Qayta urinib koʻring. / Не удалось открыть приложение. Попробуйте ещё раз.'
 
 const PERSISTED_STORES = [useGoalStore, useLanguageStore, useProgressStore, useThemeStore, useTransactionStore] as const
 
@@ -64,12 +63,13 @@ async function bootstrap(root: HTMLElement) {
   }
 
   // render() только ставит отрисовку в очередь: запуск ждёт эффекта после первой отрисовки, чтобы ready() ниже
-  // вызывался, когда экран уже в DOM. Ошибка, которую не поймала граница ошибок, убирает экран: тогда
-  // запуск завершается ошибкой, как при сбое до рендера. reportError — то, что React по умолчанию делает
-  // в production (в разработке он ещё выводит предупреждение с именем компонента): ошибки после запуска
-  // сообщаются как прежде.
+  // вызывался, когда экран уже в DOM. Ошибка, которую не поймала граница ошибок, убирает экран: на его месте
+  // показывается текст ошибки, а запуск, если он ещё идёт, завершается ошибкой, как при сбое до рендера.
+  // reportError — то, что React по умолчанию делает в production (в разработке он ещё выводит предупреждение
+  // с именем компонента).
   await new Promise<void>((resolve, reject) => {
     const onUncaughtError = (error: unknown) => {
+      showError(root)
       reject(new Error('React could not render the app', { cause: error }))
       reportError(error)
     }
@@ -83,6 +83,12 @@ async function bootstrap(root: HTMLElement) {
   })
 }
 
+// Текст ошибки вместо экрана: при сбое запуска и когда React убрал экран из-за непойманной ошибки.
+function showError(root: HTMLElement) {
+  root.className = 'px-6 py-8 text-center'
+  root.textContent = ERROR_TEXT
+}
+
 if (rootElement) {
   try {
     await bootstrap(rootElement)
@@ -91,11 +97,10 @@ if (rootElement) {
       console.error(error)
     }
 
-    rootElement.className = 'px-6 py-8 text-center'
-    rootElement.textContent = STARTUP_ERROR_TEXT
+    showError(rootElement)
   }
 
   // Заглушка загрузки Telegram скрывается, когда интерфейс отрисован. ready() вызывается и после ошибки:
-  // без ready() Telegram оставляет заглушку на экране.
+  // без ready() Telegram скрывает заглушку только после полной загрузки страницы, и текст ошибки появился бы позже.
   markAppReady()
 }
