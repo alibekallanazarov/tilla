@@ -4,8 +4,8 @@
 # (https://docs.github.com/actions/reference/security/secure-use#using-third-party-actions); их обновляет Dependabot
 # (.github/dependabot.yml).
 
-# Новый коммит в pull request отменяет устаревший запуск; запуски в main завершаются, чтобы публикация
-# не прерывалась.
+# Новый коммит в pull request отменяет устаревший запуск. Идущий запуск в main не отменяется, чтобы публикация
+# не прерывалась; ждёт в группе только последний запуск, более новый отменяет ожидающий.
 concurrency:
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -20,7 +20,7 @@ env:
 # В каждом задании checkout не сохраняет токен в .git/config (persist-credentials: false): следующим шагам доступ
 # к репозиторию не нужен.
 jobs:
-  # Сборка: pnpm run build проверяет типы и собирает приложение. Результат — артефакт GitHub Pages.
+  # Сборка: pnpm run build проверяет типы и собирает приложение.
   build:
     # Окружение раннера.
     runs-on: ubuntu-latest
@@ -33,15 +33,18 @@ jobs:
           # Кеш хранилища пакетов с ключом по pnpm-lock.yaml.
           cache: true
       - run: pnpm run build
-      - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
+      # Собранное приложение — артефакт запуска на неделю.
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
+          name: dist
           path: dist
+          retention-days: 7
 
   # Сообщения коммитов — по руководству commitlint (https://commitlint.js.org/guides/ci-setup.html): хук commit-msg
   # обходится через git commit --no-verify, поэтому они проверяются и здесь. При push проверяется последний коммит,
   # в pull request — все его коммиты. Коммиты Dependabot пропускаются (условие для pull request — как в документации
   # GitHub): в их теле ссылки длиннее 100 символов, а это нарушает body-max-line-length. Merge-коммиты commitlint
-  # пропускает сам. Публикация от этого задания не зависит.
+  # пропускает сам. Неверное сообщение коммита блокирует публикацию, как в ui-kit.
   commitlint:
     runs-on: ubuntu-latest
     steps:
@@ -63,32 +66,54 @@ jobs:
         if: github.event_name == 'pull_request' && github.event.pull_request.user.login != 'dependabot[bot]'
         run: pnpm exec commitlint --from "$BASE_SHA" --to "$HEAD_SHA" --verbose
 
-  # Публикация на GitHub Pages: только из main и только после всех проверок
-  # (https://docs.github.com/pages/getting-started-with-github-pages/using-custom-workflows-with-github-pages).
+  # Публикация на Vercel: только из main и только после всех проверок. Проект Vercel не подключён к репозиторию через
+  # Git-интеграцию, иначе Vercel публиковал бы каждый push сам, в обход проверок (README, «CI и публикация»).
+  # Публикуется артефакт dist задания build, без повторной сборки.
   deploy:
-    # Публикации идут по одной и не отменяются: прерванная оставила бы сайт в промежуточном состоянии.
-    concurrency:
-      cancel-in-progress: false
-      group: pages
-    # Окружение github-pages, которого требует deploy-pages; ссылка на опубликованный сайт видна в запуске.
+    # Окружение с секретами Vercel: его правило пускает только ветку main
+    # (https://docs.github.com/actions/how-tos/deploy/configure-and-manage-deployments/manage-environments);
+    # ссылка на опубликованное приложение видна в запуске.
     environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
+      name: production
+      url: https://tilla-alibekallanazarov.vercel.app
     # Не из pull request; ручной запуск из main публикует сборку повторно.
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     needs:
       - build
+      - commitlint
       - e2e
       - lint
       - test
-    # Права для публикации: запись в Pages и токен OIDC, которым deploy-pages подтверждает источник сборки.
-    permissions:
-      id-token: write
-      pages: write
     runs-on: ubuntu-latest
     steps:
-      - id: deployment
-        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
+      # Репозиторий нужен только ради package.json: pnpm/setup берёт из него версию pnpm для pnpm dlx.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/setup@731dfb6463bbd11c11fd0ee11fe00ed0e36d48a1 # v3.2.0
+        with:
+          # Зависимости проекта не нужны: заданию нужен только pnpm для pnpm dlx.
+          install: false
+      # Артефакт с одним именем распаковывается прямо в path, без вложенного каталога.
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: dist
+          path: dist
+      # Каталог dist раскладывается по Build Output API Vercel: config.json с версией формата и статические файлы
+      # в static/. Публикация уже собранного каталога (--prebuilt) не запускает сборку на Vercel.
+      - env:
+          # Команда Vercel (Team ID), проект (Project ID) и токен доступа — секреты окружения production.
+          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+        # Имя шага в журнале запуска.
+        name: Публикация на Vercel
+        # Версия Vercel CLI закреплена, как в ui-kit: последняя на дату сборки проекта (README).
+        run: |
+          mkdir -p .vercel/output
+          mv dist .vercel/output/static
+          echo '{"version":3}' > .vercel/output/config.json
+          pnpm dlx vercel@68.6.0 deploy --prebuilt --prod
 
   # E2E-тесты Playwright по production-сборке и проверка доступности (axe, WCAG 2.2 AA).
   e2e:
@@ -104,7 +129,7 @@ jobs:
       # не рекомендует (https://playwright.dev/docs/ci#github-actions).
       - run: pnpm run browsers:install --with-deps
       - run: pnpm run test:e2e
-      # HTML-отчёт нужен и тогда, когда тесты упали.
+      # HTML-отчёт нужен и тогда, когда тесты упали; хранится неделю, как артефакт сборки (по умолчанию 90 дней).
       - if: ${{ !cancelled() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -158,6 +183,6 @@ on:
   # Ручной запуск со страницы Actions: проверки, а из main — и повторная публикация.
   workflow_dispatch: {}
 
-# Минимальные права GITHUB_TOKEN: заданиям нужно только чтение репозитория; публикация расширяет их сама.
+# Минимальные права GITHUB_TOKEN: заданиям нужно только чтение репозитория.
 permissions:
   contents: read
