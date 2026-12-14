@@ -8,7 +8,7 @@ import { formatAmountInput } from '~/shared/lib/format'
 import { keepAmountCaret } from './keepAmountCaret'
 
 interface AmountFieldProps {
-  // Называет и единицу измерения, например "Loan amount, soʻm".
+  // Называет и единицу измерения, например «Сумма кредита, сум».
   label: string
   max: number
   min: number

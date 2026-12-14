@@ -1,5 +1,6 @@
 {
   // Основа — конфигурация Vite React + TypeScript для vite.config.ts; значения оставлены из шаблона.
+  // Дополнение: те же настройки действуют на e2e-тесты Playwright и их конфигурацию (см. include).
   "compilerOptions": {
     // Дополнение: результат проверки сохраняется в tsBuildInfoFile. Без этого tsc -b при noEmit ищет
     // несуществующие выходные файлы и каждый раз проверяет проект заново.
@@ -12,16 +13,16 @@
     "target": "es2023",
     // Данные инкрементальной проверки хранятся отдельно от конфигурации приложения.
     "tsBuildInfoFile": "./node_modules/.tmp/tsconfig.node.tsbuildinfo",
-    // Глобальные типы Node.js для конфигурации Vite.
+    // Глобальные типы Node.js для конфигураций Playwright и Vite, а также e2e-тестов.
     "types": ["node"],
 
     // Импорты с расширением .ts разрешены, так как TypeScript не создаёт выходные файлы.
     "allowImportingTsExtensions": true,
-    // Правила модулей Node.js для файла конфигурации Vite.
+    // Правила модулей Node.js: файлы выполняются в Node.js.
     "module": "nodenext",
     // Каждый файл считается модулем, чтобы его объявления не попадали в глобальную область.
     "moduleDetection": "force",
-    // TypeScript только проверяет типы; конфигурацию выполняет Vite.
+    // TypeScript только проверяет типы; файлы выполняют Playwright и Vite.
     "noEmit": true,
     // Синтаксис импортов сохраняется как написан, импорты типов — только явные (import type).
     "verbatimModuleSyntax": true,

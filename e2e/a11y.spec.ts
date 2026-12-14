@@ -92,7 +92,6 @@ const SCREENS: readonly Screen[] = [
       await page.getByRole('link', { name: 'Maqsadni oʻzgartirish' }).click()
     },
   },
-
   { heading: 'Hisoblar', name: 'tools', open: (page) => openTab(page, 'Hisoblar') },
   // Калькуляторы на других вкладках размечены иначе: таблица кредита, кольцо инфляции.
   { heading: 'Hisoblar', name: 'loan calculator', open: (page) => openCalculator(page, 'Kredit') },

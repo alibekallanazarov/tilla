@@ -58,7 +58,7 @@ export function GoalContribution({ goal, onGoalReached }: Readonly<GoalContribut
 
     const isReachedNow = goal.saved < goal.target && goal.saved + amount >= goal.target
     contributeToGoal(goal.id, amount)
-    // Пополнение — деньги, отложенные из бюджета этого месяца, поэтому оно записывается расходом «накопления».
+    // Пополнение — деньги, отложенные из бюджета этого месяца, поэтому оно записывается расходом «Сбережения».
     // Снятие — не доход: деньги потратят позже и запишут тогда, обычным расходом.
     const transactionId =
       amount > 0
