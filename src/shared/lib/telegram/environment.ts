@@ -28,6 +28,7 @@ let theme: Theme | undefined
 export function followSystemColorScheme(): void {
   const query = window.matchMedia('(prefers-color-scheme: dark)')
   applyColorScheme(query.matches)
+
   query.addEventListener('change', (event) => {
     applyColorScheme(event.matches)
   })
@@ -183,7 +184,8 @@ function readAppBackground(): `#${string}` | undefined {
 // Тема Telegram (`data-telegram`, app/styles/index.css) включается по выбору и только когда пришли цвета,
 // у которых в CSS нет запасного значения: без любого из них фон или кнопки стали бы прозрачными.
 // Шапка, фон и нижняя панель клиента — в цвет фона экрана: вторичный цвет фона темы Telegram или фон
-// палитры приложения.
+// палитры приложения. Цвет шапки в #RRGGBB клиент принимает с Mini Apps 6.9 (проверка supports('rgb')
+// по документации SDK); раньше шапка получает ближайший к фону палитры ключ темы, secondary_bg_color.
 function syncTheme(): void {
   if (themeParams.bgColor()) {
     applyColorScheme(themeParams.isDark())
@@ -214,7 +216,9 @@ function syncTheme(): void {
     return
   }
 
-  miniApp.setHeaderColor.ifAvailable(isTelegramTheme ? 'secondary_bg_color' : background)
+  const isRgbHeader = !isTelegramTheme && miniApp.setHeaderColor.supports('rgb')
+
+  miniApp.setHeaderColor.ifAvailable(isRgbHeader ? background : 'secondary_bg_color')
   miniApp.setBgColor.ifAvailable(background)
   miniApp.setBottomBarColor.ifAvailable(background)
 }

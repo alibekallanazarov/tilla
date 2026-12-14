@@ -21,13 +21,14 @@ import {
 
 // Подмена SDK: в браузере теста нет клиента Telegram, который отвечает на его запросы.
 const fake = vi.hoisted(() => {
-  // Метод SDK с проверками доступности (fn.isAvailable(), fn.ifAvailable()).
+  // Метод SDK с проверками доступности и поддержки опций (fn.ifAvailable(), fn.isAvailable(), fn.supports()).
   function sdkMethod<Args extends unknown[], Result>(implementation?: (...args: Args) => Result) {
     const method = vi.fn(implementation)
 
     return Object.assign(method, {
       ifAvailable: vi.fn((...args: Args) => method(...args)),
       isAvailable: vi.fn(() => true),
+      supports: vi.fn<(option: string) => boolean>(() => true),
     })
   }
 
@@ -136,7 +137,7 @@ function SettingsButtonUser({ onClick }: Readonly<{ onClick: () => void }>) {
   return <p>{isAvailable ? 'Native settings' : 'Own settings'}</p>
 }
 
-// Фон палитры приложения в #RRGGBB: светлый и тёмный, как в артефакте «Tilla — логотип».
+// Фон палитры приложения (`--background` в src/app/styles/index.css) в #RRGGBB: светлый и тёмный.
 const APP_BACKGROUND = { dark: '#060605', light: '#f5f5f4' }
 
 // Цвета, которые получил клиент: шапка, фон и нижняя панель.
@@ -184,6 +185,20 @@ describe('Telegram environment', () => {
       background: APP_BACKGROUND.dark,
       bottomBar: APP_BACKGROUND.dark,
       header: APP_BACKGROUND.dark,
+    })
+  })
+
+  // Цвет шапки в #RRGGBB клиент принимает с Mini Apps 6.9; раньше он понимает только ключ темы и пропустил бы цвет.
+  test('paints the header with the closest theme key when the client does not take RGB colors', () => {
+    sdk.miniApp.setHeaderColor.supports.mockImplementation((option) => option !== 'rgb')
+
+    initTelegram()
+    setTelegramTheme('app')
+
+    expect(clientColors()).toEqual({
+      background: APP_BACKGROUND.dark,
+      bottomBar: APP_BACKGROUND.dark,
+      header: 'secondary_bg_color',
     })
   })
 
