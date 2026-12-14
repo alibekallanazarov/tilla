@@ -12,7 +12,7 @@ const PLOT_SIZE = 100
 // Верх оси с удобной половиной: 338 млн → 400 млн, тогда деления 0 / 200 / 400, а не 169,1 / 338,3.
 const NICE_STEPS = [1, 1.2, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10] as const
 
-// Диаграмма с накоплением: свои взносы (accent) и начисленные проценты (success) по годам.
+// Диаграмма с накоплением: вложенные деньги (accent) и начисленные проценты (success) по годам.
 export function GrowthChart({ formatAxis, label, points }: Readonly<GrowthChartProps>) {
   const max = niceCeil(Math.max(1, ...points.map((p) => p.balance)))
   const lastYear = points.at(-1)?.year ?? 1

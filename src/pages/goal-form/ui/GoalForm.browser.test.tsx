@@ -149,7 +149,7 @@ test('starts with the given icon and its name as the title', async () => {
   await expect.element(screen.getByRole('textbox', { name: 'Название' })).toHaveValue('Подушка безопасности')
 })
 
-// Строка взноса стоит на месте с самого начала: появляясь или вырастая при вводе, она сдвигала бы кнопку под
+// Строка пополнения стоит на месте с самого начала: появляясь или вырастая при вводе, она сдвигала бы кнопку под
 // пальцем. Пока суммы нет, строка говорит об этом словами: прочерк скринридер прочитал бы как «тире».
 test('keeps the monthly amount line in place before and after the form is filled', async () => {
   vi.setSystemTime(new Date(2026, 11, 7))
@@ -160,7 +160,7 @@ test('keeps the monthly amount line in place before and after the form is filled
   const emptyHeight = empty.element().getBoundingClientRect().height
 
   await screen.getByRole('textbox', { name: 'Название' }).fill('Отпуск')
-  // Крупная цель на год: взнос 8 340 000 сум в месяц.
+  // Крупная цель на год: пополнение 8 340 000 сум в месяц.
   await screen.getByRole('textbox', { name: 'Сумма цели, сум' }).fill('100000000')
   const filled = screen.getByText('Нужно откладывать', { exact: false })
   await expect.element(filled).toBeVisible()

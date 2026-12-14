@@ -53,7 +53,7 @@ export function GoalDetailsPage() {
   const { months, perMonth } = monthlyNeeded(goal)
   const isDone = progress >= 1
 
-  // Сколько осталось копить: вся сумма сразу, если срок уже в этом месяце, иначе взнос в месяц.
+  // Сколько осталось копить: вся сумма сразу, если срок уже в этом месяце, иначе пополнение в месяц.
   const paceText =
     months === 0 ? (
       <Trans

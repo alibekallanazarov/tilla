@@ -52,7 +52,7 @@ test('suggests where to start when there are no goals', async () => {
   await expect.element(screen.getByRole('heading', { name: 'New goal: reserve' })).toBeVisible()
 })
 
-// Темп в строке цели: остаток сразу, если срок в этом месяце, взнос в месяц до срока или достигнутая цель.
+// Темп в строке цели: остаток сразу, если срок в этом месяце, пополнение в месяц до срока или достигнутая цель.
 test('shows the pace of each goal', async () => {
   addGoal({ deadline: '2026-12', saved: 400_000, target: 1_000_000, title: 'Срочная' })
   addGoal({ deadline: '2027-06', saved: 400_000, target: 1_000_000, title: 'Плановая' })
@@ -68,7 +68,7 @@ test('shows the pace of each goal', async () => {
   ])
 })
 
-// Сокращение не занижает взнос: 8 340 сум в месяц — «8,4 тыс.», а не «8,3 тыс.».
+// Сокращение не занижает пополнение: 8 340 сум в месяц — «8,4 тыс.», а не «8,3 тыс.».
 test('rounds the shortened monthly amount up', async () => {
   addGoal({ deadline: '2027-12', saved: 0, target: 100_000, title: 'Книги' })
   const screen = await renderGoalsPage()

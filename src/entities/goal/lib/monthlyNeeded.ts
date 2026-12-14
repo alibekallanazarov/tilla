@@ -4,8 +4,8 @@ import { requiredMonthlySaving } from '~/shared/lib/finance'
 import type { Goal } from '../model/types'
 
 // План с точностью до сума создаёт ложную точность, поэтому план округляется вверх: до трёх значащих цифр,
-// но не крупнее тысячи. Так взнос растёт меньше чем на 1%, а не кратно, как при округлении до тысяч
-// малого взноса (1 001 → 2 000).
+// но не крупнее тысячи. Так пополнение растёт меньше чем на 1%, а не кратно, как при округлении до тысяч
+// малого пополнения (1 001 → 2 000).
 const PLAN_SIGNIFICANT_DIGITS = 3
 const PLAN_MAX_STEP = 1000
 
@@ -22,7 +22,7 @@ export function goalProgress(goal: Pick<Goal, 'saved' | 'target'>): number {
   return goal.saved >= goal.target ? 1 : Math.min(goal.saved / goal.target, MAX_UNREACHED_PROGRESS)
 }
 
-// Сколько месяцев осталось и какой нужен взнос в месяц, округлённый вверх (см. `PLAN_SIGNIFICANT_DIGITS`).
+// Сколько месяцев осталось и какое нужно пополнение в месяц, округлённое вверх (см. `PLAN_SIGNIFICANT_DIGITS`).
 export function monthlyNeeded(goal: Pick<Goal, 'deadline' | 'saved' | 'target'>, today = todayIso()) {
   const months = monthsBetween(monthKeyOf(today), goal.deadline)
   const exact = requiredMonthlySaving(goal.target, goal.saved, months)

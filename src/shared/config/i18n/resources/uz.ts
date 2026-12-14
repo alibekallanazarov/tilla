@@ -277,7 +277,6 @@ export const uz = {
     monthly: 'Oylik toʻldirish',
     monthlyPayment: 'Oylik toʻlov (annuitet)',
     overpayment: 'Ortiqcha toʻlov',
-    ownLegend: 'Oʻz badallaringiz',
     rate: 'Omonat stavkasi, yillik',
     rule72: '72 qoidasi: {{rate}} stavkada pul taxminan <b>{{years}}</b>da ikki baravar koʻpayadi',
     rule72Zero: '72 qoidasi: {{rate}} stavkada pul koʻpaymaydi',

@@ -77,6 +77,13 @@ describe('dictionaries', () => {
     expect(ariaTexts.filter(([, text]) => /\d\s*–\s*\d/.test(text))).toStrictEqual([])
   })
 
+  // Один термин для одного понятия (AGENTS.md, «Тексты»): добавленные деньги — «пополнение» (toʻldirish),
+  // вложенные за всё время — «вложено» (kiritilgan), а не «взнос» (badal).
+  test('use the app terms for contributions', () => {
+    expect(JSON.stringify(ru)).not.toMatch(/взнос/iu)
+    expect(JSON.stringify(uz)).not.toMatch(/badal/iu)
+  })
+
   test('use official Uzbek apostrophes (ʻ, ʼ) instead of ASCII quotes', () => {
     // oʻ/gʻ (U+02BB) и tutuq belgisi (U+02BC) стоят между буквами; ASCII-кавычки там запрещены.
     expect(JSON.stringify(uz)).not.toMatch(/\p{L}['`‘’]\p{L}/u)

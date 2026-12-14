@@ -15,7 +15,8 @@ export const lessonsUz: Record<LessonId, LessonContent> = {
       },
       {
         correctIndex: 1,
-        explanation: 'Oldindan maʼlum boʻlgan katta xarajatni oylik badalli maqsadga aylantirgan qulay.',
+        explanation:
+          'Oldindan maʼlum boʻlgan katta xarajatni maqsadga aylantirish va uni har oy toʻldirib borish qulayroq.',
         options: ['Rejalashtirish shart emas', 'Alohida maqsad ochib, oldindan yigʻish', 'Nasiyaga olish'],
         question: 'Yarim yildan keyin toʻy. Bu xarajatni qanday rejalashtirish kerak?',
       },
@@ -60,7 +61,7 @@ export const lessonsUz: Record<LessonId, LessonContent> = {
     title: 'Byudjet va 50/30/20 qoidasi',
   },
   compound: {
-    keyTakeaway: 'Muntazam badal va vaqt eng daromadli investitsiyani izlashdan koʻra koʻproq natija beradi.',
+    keyTakeaway: 'Muntazam toʻldirish va vaqt eng daromadli investitsiyani izlashdan koʻra koʻproq natija beradi.',
     quiz: [
       {
         correctIndex: 1,

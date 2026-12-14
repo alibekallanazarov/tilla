@@ -98,7 +98,7 @@ export function CompoundCalculator() {
         <GrowthChart formatAxis={fmt.compact} label={t('tools.chartAria')} points={points} />
         <div className="flex flex-wrap gap-3.5 text-sm text-muted">
           <span className="inline-flex items-center gap-1.5">
-            <i aria-hidden className="size-2.5 rounded-xs bg-accent" /> {t('tools.ownLegend')}
+            <i aria-hidden className="size-2.5 rounded-xs bg-accent" /> {t('tools.invested')}
           </span>
           <span className="inline-flex items-center gap-1.5">
             <i aria-hidden className="size-2.5 rounded-xs bg-success" /> {t('tools.interestLegend')}

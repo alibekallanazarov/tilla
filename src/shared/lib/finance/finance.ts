@@ -63,7 +63,7 @@ export function annuitySchedule(amount: number, annualRate: number, months: numb
   return buildSchedule(amount, months, () => payment, annualRate)
 }
 
-// Рост баланса при ежемесячной капитализации и взносах в конце каждого месяца.
+// Рост баланса при ежемесячной капитализации и пополнениях в конце каждого месяца.
 // Возвращает точку на каждый год, включая нулевой.
 export function compoundGrowth({ annualRate, initial, monthly, years }: CompoundInput): GrowthPoint[] {
   const rate = monthlyRate(annualRate)
@@ -90,7 +90,7 @@ export function differentiatedSchedule(amount: number, annualRate: number, month
   return buildSchedule(amount, months, (_remaining, interest) => principalPart + interest, annualRate)
 }
 
-// Ежемесячный взнос, чтобы дойти от `saved` до `target` за `months` месяцев, без процентов на накопления:
+// Ежемесячное пополнение, чтобы дойти от `saved` до `target` за `months` месяцев, без процентов на накопления:
 // ставку цели пользователь не вводит. Если месяцев не осталось — вся недостающая сумма сразу.
 export function requiredMonthlySaving(target: number, saved: number, months: number): number {
   const gap = Math.max(0, target - saved)

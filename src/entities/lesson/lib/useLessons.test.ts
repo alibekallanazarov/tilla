@@ -24,6 +24,16 @@ describe('lessons content', () => {
     }
   })
 
+  // Один термин для одного понятия (AGENTS.md, «Тексты»): деньги, которые добавляют к цели или вкладу, —
+  // «пополнение» (toʻldirish), а сумма на чёрный день — «подушка безопасности» (moliyaviy zaxira).
+  test('uses the app terms for contributions and the emergency fund', () => {
+    const emergency = getLessons('ru').find((lesson) => lesson.id === 'emergency')
+
+    expect(JSON.stringify(getLessons('ru'))).not.toMatch(/взнос/iu)
+    expect(JSON.stringify(getLessons('uz'))).not.toMatch(/badal/iu)
+    expect(JSON.stringify(emergency)).not.toMatch(/запас/iu)
+  })
+
   test('uses official Uzbek apostrophes', () => {
     // oʻ/gʻ (U+02BB) и tutuq belgisi (U+02BC) стоят между буквами; ASCII-кавычки там запрещены.
     expect(JSON.stringify(getLessons('uz'))).not.toMatch(/\p{L}['`‘’]\p{L}/u)
