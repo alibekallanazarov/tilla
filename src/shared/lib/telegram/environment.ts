@@ -37,12 +37,15 @@ export function followSystemColorScheme(): void {
 }
 
 // Имя пользователя Telegram для приветствия. Только для показа: данные не проверены.
+// Имя без букв (точка, эмодзи) не годится для обращения: тогда приветствие обходится без имени.
 export function getTelegramFirstName(): string | undefined {
   if (!isTelegramEnv()) {
     return undefined
   }
 
-  return retrieveLaunchParams().tgWebAppData?.user?.first_name
+  const name = retrieveLaunchParams().tgWebAppData?.user?.first_name.trim()
+
+  return name && /\p{L}/u.test(name) ? name : undefined
 }
 
 // Языковой тег IETF пользователя Telegram, например "ru" или "uz". Только для показа: данные не проверены.

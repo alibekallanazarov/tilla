@@ -91,7 +91,7 @@ const fake = vi.hoisted(() => {
     openLink: sdkMethod(),
     popup: { isOpened: vi.fn(() => false), show: sdkMethod((): Promise<string | undefined> => Promise.resolve('ok')) },
     retrieveAndroidDeviceData: () => ({ performanceClass: 'LOW' }),
-    retrieveLaunchParams: () => ({ tgWebAppData: { user: { first_name: 'Aziz', language_code: 'uz' } } }),
+    retrieveLaunchParams: vi.fn(() => ({ tgWebAppData: { user: { first_name: 'Aziz', language_code: 'uz' } } })),
     settingsButton: button('settings'),
     swipeBehavior: { disableVertical: sdkMethod(), mount: sdkMethod() },
     themeParams: {
@@ -344,6 +344,13 @@ describe('Telegram environment', () => {
     expect(getTelegramLanguageCode()).toBe('uz')
     expect(getTelegramFirstName()).toBe('Aziz')
     expect(isLowPerformanceDevice()).toBe(true)
+  })
+
+  // Обращение по такому имени выглядит как ошибка («Доброе утро, .»), поэтому приветствие обходится без него.
+  test.for([' ', '.', '123', '🙂'])('skips the name %j without letters', (firstName) => {
+    sdk.retrieveLaunchParams.mockReturnValue({ tgWebAppData: { user: { first_name: firstName, language_code: 'uz' } } })
+
+    expect(getTelegramFirstName()).toBeUndefined()
   })
 })
 
