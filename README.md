@@ -22,7 +22,7 @@ Tilla (Тилла) — Telegram Mini App по финансовой грамот�
 - **i18n и даты:** date-fns, i18next, react-i18next
 - **Тесты:** axe-core и Playwright (e2e и доступность), Vitest (unit в Node.js и browser-тесты в Chromium)
 - **Качество кода:** commitlint, ESLint, husky, lint-staged, Prettier, Steiger (проверка FSD)
-- **CI/CD:** GitHub Actions, публикация на Vercel
+- **CI/CD:** GitHub Actions, Vercel
 
 ## Требования
 
