@@ -21,6 +21,7 @@ describe('goalFormSchema', () => {
 
   test('rejects a past deadline and an empty target with i18n keys', () => {
     const result = goalFormSchema.safeParse({ ...valid, deadline: '2020-01', target: '' })
+
     expect(result.success).toBe(false)
     expect(result.error?.issues.map((issue) => issue.message).sort()).toEqual([
       'validation.amount',
@@ -31,11 +32,13 @@ describe('goalFormSchema', () => {
   // Цель с таким сроком стор отбросил бы при следующем чтении.
   test.for(['', '2099-00', '2099-13', '2099-1'])('rejects the deadline "%s" as not chosen', (deadline) => {
     const result = goalFormSchema.safeParse({ ...valid, deadline })
+
     expect(result.error?.issues.map((issue) => issue.message)).toContain('validation.deadlineMissing')
   })
 
   test.for(['', '   '])('asks to enter the title "%s"', (title) => {
     const result = goalFormSchema.safeParse({ ...valid, title })
+
     expect(result.error?.issues.map((issue) => issue.message)).toEqual(['validation.titleMissing'])
   })
 
@@ -79,7 +82,9 @@ describe('goalFormSchema', () => {
 
   test('accepts next month and rejects the current one', () => {
     expect(goalFormSchema.safeParse({ ...valid, deadline: '2027-01' }).success).toBe(true)
+
     const result = goalFormSchema.safeParse({ ...valid, deadline: '2026-12' })
+
     expect(result.error?.issues.map((issue) => issue.message)).toEqual(['validation.deadline'])
   })
 })

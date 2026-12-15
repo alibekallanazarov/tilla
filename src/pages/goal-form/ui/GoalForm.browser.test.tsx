@@ -182,21 +182,21 @@ test('saves a new target for an existing goal and keeps its savings', async () =
   expect(useGoalStore.getState().goals).toStrictEqual([{ ...goal, target: 250 }])
 })
 
-// Проверка «накоплено меньше суммы» только для новой цели: сохранённую можно уменьшить до накопленного,
-// и она станет выполненной.
-test('lets the target of an existing goal drop to its savings', async () => {
+// Проверка «накоплено меньше суммы» только для новой цели: сохранённую можно уменьшить до накопленного и ниже,
+// и она станет выполненной, как после пополнения сверх суммы цели.
+test.for([300, 200])('lets the target of an existing goal drop to %i with 300 saved', async (target) => {
   const onSuccess = vi.fn()
   useGoalStore.getState().addGoal({ deadline: '2099-01', icon: 'phone', saved: 300, target: 500, title: 'Ноутбук' })
   const [goal] = useGoalStore.getState().goals
   const screen = await render(<GoalForm goal={goal} onSuccess={onSuccess} />)
 
-  await screen.getByRole('textbox', { name: 'Сумма цели, сум' }).fill('300')
+  await screen.getByRole('textbox', { name: 'Сумма цели, сум' }).fill(String(target))
   await screen.getByRole('button', { name: 'Сохранить' }).click()
 
   await vi.waitFor(() => {
     expect(onSuccess).toHaveBeenCalledOnce()
   })
-  expect(useGoalStore.getState().goals).toStrictEqual([{ ...goal, target: 300 }])
+  expect(useGoalStore.getState().goals).toStrictEqual([{ ...goal, target }])
 })
 
 // Прошедшего срока нет среди вариантов: поле открывается пустым, и сохранить цель без нового срока нельзя.

@@ -14,12 +14,14 @@ import {
 describe('compoundGrowth', () => {
   test('without interest equals the sum of contributions', () => {
     const points = compoundGrowth({ annualRate: 0, initial: 1000, monthly: 100, years: 2 })
+
     expect(points).toHaveLength(3)
     expect(points.at(-1)).toEqual({ balance: 3400, contributed: 3400, year: 2 })
   })
 
   test('compounds monthly: 100 000 at 12% for 1 year ≈ 112 682.50', () => {
     const points = compoundGrowth({ annualRate: 12, initial: 100_000, monthly: 0, years: 1 })
+
     expect(points.at(-1)?.balance).toBeCloseTo(112_682.5, 1)
   })
 
@@ -28,6 +30,7 @@ describe('compoundGrowth', () => {
     const months = 120
     const expected = 5000 * (((1 + rate) ** months - 1) / rate)
     const points = compoundGrowth({ annualRate: 12, initial: 0, monthly: 5000, years: 10 })
+
     expect(points.at(-1)?.balance).toBeCloseTo(expected, 0)
   })
 })
@@ -43,6 +46,7 @@ describe('loans', () => {
 
   test('annuity schedule fully repays the loan with equal payments', () => {
     const { overpayment, payments } = annuitySchedule(1_000_000, 12, 12)
+
     expect(payments.at(-1)?.remaining).toBe(0)
     expect(payments[0]?.payment).toBeCloseTo(payments[5]?.payment ?? 0, 1)
     expect(overpayment).toBeCloseTo(66_185.46, 0)
@@ -55,6 +59,7 @@ describe('loans', () => {
   test('differentiated payments decrease and cost less than annuity', () => {
     const diff = differentiatedSchedule(1_000_000, 12, 12)
     const annuity = annuitySchedule(1_000_000, 12, 12)
+
     expect(diff.payments[0]?.payment).toBeGreaterThan(diff.payments.at(-1)?.payment ?? Infinity)
     expect(diff.payments.at(-1)?.remaining).toBe(0)
     expect(diff.overpayment).toBeCloseTo(65_000, 0)
@@ -63,6 +68,7 @@ describe('loans', () => {
 
   test('zero-rate differentiated loan costs nothing extra', () => {
     const { overpayment, payments } = differentiatedSchedule(1200, 0, 12)
+
     expect(payments.every((p) => p.payment === 100)).toBe(true)
     expect(overpayment).toBe(0)
   })
