@@ -18,6 +18,7 @@ test('shows the startup error and tells Telegram it is ready when the app fails 
   // Необработанную ошибку React по умолчанию сообщает через reportError: так и остаётся.
   vi.stubGlobal('reportError', vi.fn())
   vi.spyOn(console, 'error').mockImplementation(() => undefined)
+  vi.spyOn(console, 'warn').mockImplementation(() => undefined)
 
   await import('./main')
 

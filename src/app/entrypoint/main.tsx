@@ -66,16 +66,20 @@ async function bootstrap(root: HTMLElement) {
   // render() только ставит отрисовку в очередь: запуск ждёт эффекта после первой отрисовки, чтобы ready() ниже
   // вызывался, когда экран уже в DOM. Ошибка, которую не поймала граница ошибок, убирает экран: на его месте
   // показывается текст ошибки, а запуск, если он ещё идёт, завершается ошибкой, как при сбое до рендера.
-  // reportError — то, что React по умолчанию делает в production (в разработке он ещё выводит предупреждение
-  // с именем компонента).
+  // Свой обработчик заменяет обработчик React по умолчанию, поэтому повторяет его: reportError, а в разработке
+  // ещё предупреждение о компоненте с ошибкой (здесь — стек компонентов из errorInfo).
   await new Promise<void>((resolve, reject) => {
-    const onUncaughtError = (error: unknown) => {
-      showError(root)
-      reject(new Error('React could not render the app', { cause: error }))
-      reportError(error)
-    }
+    createRoot(root, {
+      onUncaughtError: (error, { componentStack }) => {
+        showError(root)
+        reject(new Error('React could not render the app', { cause: error }))
+        reportError(error)
 
-    createRoot(root, { onUncaughtError }).render(
+        if (import.meta.env.DEV) {
+          console.warn('The app was removed after an uncaught error in:%s', componentStack)
+        }
+      },
+    }).render(
       <StrictMode>
         <Providers />
         <OnRendered onRendered={resolve} />

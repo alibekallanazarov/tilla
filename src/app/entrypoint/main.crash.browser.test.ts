@@ -30,6 +30,7 @@ test('shows the error text when the app crashes after startup', async () => {
   document.body.append(root)
   vi.stubGlobal('reportError', vi.fn())
   vi.spyOn(console, 'error').mockImplementation(() => undefined)
+  vi.spyOn(console, 'warn').mockImplementation(() => undefined)
   await import('./main')
   await expect.element(root).toHaveTextContent('Экран')
 
@@ -41,4 +42,6 @@ test('shows the error text when the app crashes after startup', async () => {
       'Ilovani ochib boʻlmadi. Qayta urinib koʻring. / Не удалось открыть приложение. Попробуйте ещё раз.',
     )
   expect(reportError).toHaveBeenCalledWith(new Error('crashed'))
+  // В разработке, как обработчик React по умолчанию, предупреждение называет компонент, в котором упал экран.
+  expect(console.warn).toHaveBeenCalledWith(expect.any(String), expect.stringContaining('at Providers'))
 })
