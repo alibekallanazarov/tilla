@@ -66,7 +66,7 @@ test('keeps the amount field clear of the withdraw button at 320px', async () =>
 test('shows an error for an empty amount and changes nothing', async () => {
   const screen = await render(<ContributionScreen />)
 
-  await screen.getByRole('button', { name: 'Добавить сумму' }).click()
+  await screen.getByRole('button', { name: 'Пополнить' }).click()
 
   await expect
     .element(screen.getByRole('textbox', { name: 'Другая сумма' }))
@@ -137,6 +137,8 @@ test('undo restores the savings and removes the expense', async () => {
   const screen = await render(<ContributionScreen />)
 
   await screen.getByRole('button', { name: '+100 тыс.' }).click()
+  // Пополнение называется одним словом во всём приложении (AGENTS.md, «Тексты»), и в тосте тоже.
+  await expect.element(screen.getByText('Цель пополнена на', { exact: false })).toBeVisible()
   await screen.getByRole('button', { name: 'Отменить' }).click()
 
   await expect.poll(savedOf).toBe(1_000_000)
@@ -153,7 +155,7 @@ test('keeps only the last action undoable', async () => {
   await expect.poll(savedOf).toBe(0)
 
   await expect.element(screen.getByText('Снято', { exact: false })).toBeVisible()
-  await expect.element(screen.getByText('Добавлено', { exact: false })).not.toBeInTheDocument()
+  await expect.element(screen.getByText('Цель пополнена на', { exact: false })).not.toBeInTheDocument()
   await screen.getByRole('button', { name: 'Отменить' }).click()
 
   await expect.poll(savedOf).toBe(1_500_000)

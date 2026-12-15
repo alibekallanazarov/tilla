@@ -199,6 +199,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
           // ниже 4,5:1 (WCAG 1.4.3), поэтому контраст здесь не проверяется.
           .disableRules(['color-contrast'])
           .analyze()
+
         expect(results.violations).toEqual([])
       })
     }

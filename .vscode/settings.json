@@ -13,8 +13,17 @@
   "editor.formatOnPaste": true,
   // Файл форматируется при каждом сохранении.
   "editor.formatOnSave": true,
-  // Ошибки ESLint показываются во всех языках проекта: по умолчанию расширение не проверяет YAML.
-  "eslint.validate": ["javascript", "json", "jsonc", "typescript", "typescriptreact", "yaml"],
+  // Ошибки ESLint показываются во всех языках проекта: по умолчанию расширение не проверяет YAML, а workflow GitHub
+  // Actions расширение GitHub Actions открывает в своём языке github-actions-workflow, а не yaml.
+  "eslint.validate": [
+    "github-actions-workflow",
+    "javascript",
+    "json",
+    "jsonc",
+    "typescript",
+    "typescriptreact",
+    "yaml"
+  ],
   "files.associations": {
     // CSS открывается в режиме Tailwind CSS (рекомендация Tailwind CSS IntelliSense): встроенная проверка CSS
     // не знает директив Tailwind (@apply, @theme, @utility и т. п.) и помечает их как «Unknown at rule».

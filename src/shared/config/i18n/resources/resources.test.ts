@@ -23,7 +23,7 @@ function keysOf(value: unknown, prefix = ''): string[] {
   return Object.entries(value).flatMap(([key, nested]) => keysOf(nested, prefix ? `${prefix}.${key}` : key))
 }
 
-// Плюральные формы каждого ключа: { 'goals.months': ['few', 'many', 'one', 'other'] }.
+// Плюральные формы каждого ключа: { 'common.months': ['few', 'many', 'one', 'other'] }.
 function pluralForms(value: unknown, prefix = ''): Record<string, string[]> {
   if (typeof value !== 'object' || value === null) {
     const [, base = '', form] = /^(.*)_(zero|one|two|few|many|other)$/.exec(prefix) ?? []
@@ -82,6 +82,21 @@ describe('dictionaries', () => {
   test('use the app terms for contributions', () => {
     expect(JSON.stringify(ru)).not.toMatch(/взнос/iu)
     expect(JSON.stringify(uz)).not.toMatch(/badal/iu)
+  })
+
+  // Термин переводится одним словом: строка с термином на русском содержит его перевод и на узбекском.
+  test.for([
+    ['ориентир', 'moʻljal'],
+    ['подушк', 'zaxira'],
+    ['пополн', 'toʻldir'],
+  ] as const)('translate «%s» with one Uzbek term («%s»)', ([ruTerm, uzTerm]) => {
+    const uzTexts = new Map(entriesOf(uz))
+    const mismatches = entriesOf(ru)
+      .filter(([, text]) => text.toLowerCase().includes(ruTerm))
+      .filter(([key]) => !uzTexts.get(key)?.toLowerCase().includes(uzTerm))
+      .map(([key]) => key)
+
+    expect(mismatches).toStrictEqual([])
   })
 
   test('use official Uzbek apostrophes (ʻ, ʼ) instead of ASCII quotes', () => {

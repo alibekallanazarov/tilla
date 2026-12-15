@@ -19,14 +19,18 @@ async function renderSettings() {
   return render(<RouterProvider router={router} />)
 }
 
+test('shows the theme choice inside Telegram', async () => {
+  vi.mocked(isTelegramEnv).mockReturnValue(true)
+  const screen = await renderSettings()
+
+  await expect.element(screen.getByRole('radiogroup', { name: 'Тема' })).toBeVisible()
+})
+
 // Вне Telegram выбирать не из чего: там всегда палитра приложения.
-test.for([
-  { isTelegram: false, shown: 0 },
-  { isTelegram: true, shown: 1 },
-])('shows the theme choice only inside Telegram (inside: $isTelegram)', async ({ isTelegram, shown }) => {
-  vi.mocked(isTelegramEnv).mockReturnValue(isTelegram)
+test('hides the theme choice outside Telegram', async () => {
+  vi.mocked(isTelegramEnv).mockReturnValue(false)
   const screen = await renderSettings()
 
   await expect.element(screen.getByRole('heading', { level: 1, name: 'Настройки' })).toBeVisible()
-  expect(screen.getByRole('radiogroup', { name: 'Тема' }).all()).toHaveLength(shown)
+  await expect.element(screen.getByRole('radiogroup', { name: 'Тема' })).not.toBeInTheDocument()
 })

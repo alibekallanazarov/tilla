@@ -123,7 +123,9 @@ test('deletes the transaction once when the button is pressed twice', async () =
   const undo = screen.getByRole('button', { name: 'Отменить' })
   await expect.element(undo.first()).toBeVisible()
   expect(undo.elements()).toHaveLength(1)
+
   await undo.click()
+
   await expect.poll(() => useTransactionStore.getState().transactions).toHaveLength(1)
   // Бюджет виден и между двумя шагами назад: проверяется экран, на котором переходы закончились.
   await expect.element(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Budget')
@@ -148,6 +150,7 @@ test('leaves the screen once when saving and deleting at the same time', async (
   const undo = screen.getByRole('button', { name: 'Отменить' })
   await expect.element(undo.first()).toBeVisible()
   expect(undo.elements()).toHaveLength(1)
+
   await undo.click()
 
   await expect.poll(() => useTransactionStore.getState().transactions.map((tx) => tx.amount)).toStrictEqual([75_000])

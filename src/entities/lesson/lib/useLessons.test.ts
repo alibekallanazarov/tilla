@@ -2,6 +2,19 @@ import { describe, expect, test } from 'vitest'
 
 import { getLessons } from './useLessons'
 
+// Строки уроков по пути: [['0.sections.1.text', '…'], …].
+function textsOf(value: unknown, path = ''): [string, string][] {
+  if (typeof value === 'string') {
+    return [[path, value]]
+  }
+
+  if (typeof value !== 'object' || value === null) {
+    return []
+  }
+
+  return Object.entries(value).flatMap(([key, nested]) => textsOf(nested, path ? `${path}.${key}` : key))
+}
+
 describe('lessons content', () => {
   test('has the same structure and correct answers in both languages', () => {
     const [uz, ru] = [getLessons('uz'), getLessons('ru')]
@@ -32,6 +45,22 @@ describe('lessons content', () => {
     expect(JSON.stringify(getLessons('ru'))).not.toMatch(/взнос/iu)
     expect(JSON.stringify(getLessons('uz'))).not.toMatch(/badal/iu)
     expect(JSON.stringify(emergency)).not.toMatch(/запас/iu)
+  })
+
+  // Термин переводится одним словом, как в словарях интерфейса (resources.test.ts): текст урока с термином
+  // на русском содержит его перевод и на узбекском. Уроки устроены одинаково, поэтому тексты сравниваются по пути.
+  test.for([
+    ['ориентир', 'moʻljal'],
+    ['подушк', 'zaxira'],
+    ['пополн', 'toʻldir'],
+  ] as const)('translates «%s» with one Uzbek term («%s»)', ([ruTerm, uzTerm]) => {
+    const uzTexts = new Map(textsOf(getLessons('uz')))
+    const mismatches = textsOf(getLessons('ru'))
+      .filter(([, text]) => text.toLowerCase().includes(ruTerm))
+      .filter(([path]) => !uzTexts.get(path)?.toLowerCase().includes(uzTerm))
+      .map(([path]) => path)
+
+    expect(mismatches).toStrictEqual([])
   })
 
   test('uses official Uzbek apostrophes', () => {

@@ -16,7 +16,9 @@ import {
 export const THEMES = ['app', 'telegram'] as const
 export type Theme = (typeof THEMES)[number]
 
-// Сколько запуск ждёт данных вьюпорта от клиента, как и чтения хранилища (storage.ts).
+// Сколько запуск ждёт ответа клиента на запрос данных вьюпорта, как и чтения хранилища (storage.ts).
+// viewport.mount() передаёт timeout каждому из последовательных запросов (безопасные области, на мобильных ещё
+// размеры): молчащий клиент прерывает ожидание через 3 секунды, а медленный, но отвечающий может задержать дольше.
 const VIEWPORT_TIMEOUT_MS = 3000
 
 let isTelegram: boolean | undefined
@@ -43,7 +45,7 @@ export function getTelegramFirstName(): string | undefined {
   return retrieveLaunchParams().tgWebAppData?.user?.first_name
 }
 
-// Языковой тег IETF пользователя Telegram, например "uz" или "ru". Только для показа: данные не проверены.
+// Языковой тег IETF пользователя Telegram, например "ru" или "uz". Только для показа: данные не проверены.
 export function getTelegramLanguageCode(): string | undefined {
   if (!isTelegramEnv()) {
     return undefined

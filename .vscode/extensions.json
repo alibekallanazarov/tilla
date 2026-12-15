@@ -12,6 +12,10 @@
     "editorconfig.editorconfig",
     // Форматирует по prettier.config.js.
     "esbenp.prettier-vscode",
+    // Подсказывает и проверяет workflow GitHub Actions (выражения, входы действий), показывает запуски CI.
+    "github.vscode-github-actions",
+    // Запускает и отлаживает e2e-тесты Playwright из редактора.
+    "ms-playwright.playwright",
     // Подсказывает, проверяет (в том числе по схемам DTD и XSD) и форматирует XML.
     "redhat.vscode-xml",
     // Подсказывает и проверяет YAML по JSON-схемам; форматирует YAML по-прежнему Prettier.

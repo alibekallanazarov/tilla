@@ -15,8 +15,8 @@ export const router = createRouter({
   // поэтому компонент не перерисовывается, если выбранные данные не изменились.
   defaultStructuralSharing: true,
   // defaultViewTransition из шаблона не включён: появление экрана анимирует RootLayout
-  // (motion-safe:animate-screen-in). Вариант motion-safe из HeroUI учитывает и prefers-reduced-motion,
-  // и data-reduce-motion слабых Android-устройств, а анимация document.startViewTransition() по умолчанию
+  // (motion-safe:animate-screen-in). Вариант motion-safe из HeroUI учитывает и data-reduce-motion
+  // слабых Android-устройств, и prefers-reduced-motion, а анимация document.startViewTransition() по умолчанию
   // data-reduce-motion не учитывает.
   // История в памяти: у мини-приложения нет адресной строки, а Telegram передаёт параметры запуска в hash,
   // поэтому роутер не должен управлять адресом. Серверные перенаправления на index.html тоже не нужны.

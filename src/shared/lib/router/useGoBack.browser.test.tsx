@@ -79,8 +79,10 @@ test('goes back only once while the previous screen is loading', async () => {
   back.click()
 
   await expect.element(screen.getByRole('heading', { name: 'Budget' })).toBeVisible()
+
   // Следующий возврат после перехода снова работает.
   await screen.getByRole('button', { name: 'Back' }).click()
+
   await expect.element(screen.getByRole('heading', { name: 'Home' })).toBeVisible()
 })
 
@@ -88,9 +90,11 @@ test('replaces the first screen with the fallback route', async () => {
   const screen = await renderRouter(['/settings'])
 
   await screen.getByRole('button', { name: 'Back' }).click()
+
   await expect.element(screen.getByRole('heading', { name: 'Budget' })).toBeVisible()
 
   // Экран заменён, а не добавлен в историю: «Назад» ведёт на его запасной маршрут, а не обратно в настройки.
   await screen.getByRole('button', { name: 'Back' }).click()
+
   await expect.element(screen.getByRole('heading', { name: 'Home' })).toBeVisible()
 })

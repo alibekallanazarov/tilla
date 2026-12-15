@@ -9,22 +9,36 @@ function HomeScreen() {
   return <h1>Home</h1>
 }
 
-test('leads from an unknown address to the home screen', async () => {
+// NotFoundPage показывается в корне для неизвестного адреса, как в приложении (src/app/router/router.ts).
+async function renderUnknownPath() {
   const rootRoute = createRootRoute()
+  const indexRoute = createRoute({ component: HomeScreen, getParentRoute: () => rootRoute, path: '/' })
   const router = createRouter({
     defaultNotFoundComponent: NotFoundPage,
     history: createMemoryHistory({ initialEntries: ['/missing'] }),
     notFoundMode: 'root',
-    routeTree: rootRoute.addChildren([
-      createRoute({ component: HomeScreen, getParentRoute: () => rootRoute, path: '/' }),
-    ]),
+    routeTree: rootRoute.addChildren([indexRoute]),
   })
-  const screen = await render(<RouterProvider router={router} />)
+
+  return render(<RouterProvider router={router} />)
+}
+
+test('goes to the home screen by the link', async () => {
+  const screen = await renderUnknownPath()
 
   await expect.element(screen.getByRole('heading', { level: 1, name: 'Страница не найдена' })).toBeVisible()
+  await screen.getByRole('link', { name: 'На главную' }).click()
+
+  await expect.element(screen.getByRole('heading', { name: 'Home' })).toBeVisible()
+})
+
+test('goes to the home screen from the keyboard', async () => {
+  const screen = await renderUnknownPath()
+  const homeLink = screen.getByRole('link', { name: 'На главную' })
+  await expect.element(homeLink).toBeVisible()
 
   await userEvent.tab()
-  await expect.element(screen.getByRole('link', { name: 'На главную' })).toHaveFocus()
+  await expect.element(homeLink).toHaveFocus()
   await userEvent.keyboard('{Enter}')
 
   await expect.element(screen.getByRole('heading', { name: 'Home' })).toBeVisible()

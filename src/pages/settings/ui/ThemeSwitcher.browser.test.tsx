@@ -14,6 +14,7 @@ test('starts with the app theme and switches to Telegram', async () => {
   const screen = await render(<ThemeSwitcher />)
 
   await expect.element(screen.getByRole('radio', { name: 'Тилла' })).toBeChecked()
+
   await screen.getByText('Telegram').click()
 
   await expect.element(screen.getByRole('radio', { name: 'Telegram' })).toBeChecked()

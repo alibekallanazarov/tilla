@@ -16,7 +16,6 @@ interface ResetDataButtonProps {
 export function ResetDataButton({ onReset }: Readonly<ResetDataButtonProps>) {
   const { t } = useTranslation()
   const [isDialogOpen, setIsDialogOpen] = useState(false)
-  const textId = useId()
 
   const reset = (): void => {
     resetUserData()
@@ -42,6 +41,8 @@ export function ResetDataButton({ onReset }: Readonly<ResetDataButtonProps>) {
       reset()
     }
   }
+
+  const textId = useId()
 
   return (
     <>

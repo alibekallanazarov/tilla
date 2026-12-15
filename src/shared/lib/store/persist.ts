@@ -156,8 +156,10 @@ export function safePersist<State, Persisted>({
       // Повтор прежней записи затёр бы то, что сейчас прочитается.
       failedWrites.delete(name)
 
-      return (_state, error) => {
-        if (error === undefined) {
+      // persist передаёт состояние после успешного чтения и undefined вместе с причиной после сбоя
+      // (zustand/middleware). Сбой узнаётся по состоянию: причина отказа сама может быть undefined.
+      return (state, error) => {
+        if (state !== undefined) {
           return
         }
 

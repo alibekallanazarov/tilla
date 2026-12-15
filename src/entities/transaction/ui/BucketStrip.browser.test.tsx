@@ -73,5 +73,5 @@ test('asks for income when the month has none', async () => {
   await expect
     .element(screen.getByText('Добавьте доход за этот месяц, чтобы сравнить расходы с правилом 50/30/20.'))
     .toBeVisible()
-  expect(screen.getByRole('definition').elements()).toStrictEqual([])
+  await expect.element(screen.getByRole('definition')).not.toBeInTheDocument()
 })

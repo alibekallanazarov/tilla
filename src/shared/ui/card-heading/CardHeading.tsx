@@ -1,15 +1,14 @@
 import type { PropsWithChildren } from 'react'
 
-import { Card } from '@heroui/react'
+import { Typography } from '@heroui/react'
 
-// Card.Title в виде <h2>: карточки — это разделы под <h1> экрана.
+// Заголовок карточки — <h2>: карточки — это разделы под <h1> экрана. Не Card.Title: он всегда <h3>, а render
+// по документации HeroUI должен отдавать тот же элемент (docs/guides/composition.md, «Custom DOM Element»).
+// Размер — как у заголовка карточки, без уменьшенного межбуквенного интервала крупных заголовков.
 export function CardHeading({ children }: Readonly<PropsWithChildren>) {
   return (
-    <Card.Title
-      className="text-base font-semibold"
-      render={({ children: content, ...props }) => <h2 {...props}>{content}</h2>}
-    >
+    <Typography.Heading className="text-base tracking-normal" level={2}>
       {children}
-    </Card.Title>
+    </Typography.Heading>
   )
 }

@@ -36,13 +36,13 @@ test('does not undo from a toast that is already closing', async () => {
   const screen = await render(<Toast.Provider />)
   const onUndo = vi.fn()
 
-  const toastId = showUndoToast('Добавлено 500 000 сум', 'Отменить', onUndo)
+  const toastId = showUndoToast('Цель пополнена на 500 000 сум', 'Отменить', onUndo)
   const undo = screen.getByRole('button', { name: 'Отменить' })
   await expect.element(undo).toBeVisible()
   const button = undo.element()
   toast.close(toastId)
   press(button)
 
-  await expect.element(screen.getByText('Добавлено 500 000 сум')).not.toBeInTheDocument()
+  await expect.element(screen.getByText('Цель пополнена на 500 000 сум')).not.toBeInTheDocument()
   expect(onUndo).not.toHaveBeenCalled()
 })

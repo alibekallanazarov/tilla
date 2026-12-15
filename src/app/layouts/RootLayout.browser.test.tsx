@@ -242,8 +242,8 @@ test('keeps keyboard focus among the toasts while others remain', async () => {
   })
   const screen = await renderApp()
 
-  showUndoToast('Добавлено 100 000 сум', 'Отменить', vi.fn())
-  showUndoToast('Добавлено 500 000 сум', 'Отменить', vi.fn())
+  showUndoToast('Цель пополнена на 100 000 сум', 'Отменить', vi.fn())
+  showUndoToast('Цель пополнена на 500 000 сум', 'Отменить', vi.fn())
   const undo = screen.getByRole('button', { name: 'Отменить' }).first()
   await expect.element(undo).toBeVisible()
   // Фокус с клавиатуры: только для него HeroUI переводит фокус на соседний тост.
@@ -308,7 +308,7 @@ test('keeps the end of the screen above a toast', async () => {
   await screen.getByRole('link', { exact: false, name: 'Подушка' }).click()
   await screen.getByRole('button', { name: '+100 тыс.' }).click()
   const remove = screen.getByRole('button', { name: 'Удалить цель' })
-  await expectAboveToast('Добавлено', remove.element())
+  await expectAboveToast('Цель пополнена', remove.element())
 
   await remove.click()
 

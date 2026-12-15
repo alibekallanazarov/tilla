@@ -121,11 +121,17 @@ test.describe('core flows (browser mode, Uzbek by default)', () => {
     const tabs = page.getByRole('navigation', { name: 'Boʻlimlar' })
 
     await expect(page.getByRole('heading', { level: 1, name: 'Tilla' })).toBeVisible()
+
     await tabs.getByRole('link', { name: 'Byudjet' }).click()
+
     await expect(tabs.getByRole('link', { name: 'Byudjet' })).toHaveAttribute('aria-current', 'page')
+
     await tabs.getByRole('link', { name: 'Hisoblar' }).click()
+
     await expect(page.getByRole('heading', { level: 1, name: 'Hisoblar' })).toBeVisible()
+
     await page.getByRole('tab', { name: 'Kredit' }).click()
+
     await expect(page.getByText('Qarz yuki')).toBeVisible()
     // Выбор калькулятора не меняет активную вкладку.
     await expect(tabs.getByRole('link', { name: 'Hisoblar' })).toHaveAttribute('aria-current', 'page')
@@ -299,8 +305,11 @@ test.describe('core flows (browser mode, Uzbek by default)', () => {
     const currentMonth = await title.textContent()
 
     await page.getByRole('button', { name: 'Oldingi oy' }).click()
+
     await expect(title).not.toHaveText(currentMonth ?? '')
+
     await next.click()
+
     await expect(title).toHaveText(currentMonth ?? '')
     await expect(next).toBeDisabled()
   })

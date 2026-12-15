@@ -131,7 +131,9 @@ test('takes back the goal reward on deletion and returns it on undo', async () =
   await screen.getByRole('button', { name: 'Удалить цель' }).click()
 
   await expect.poll(() => useProgressStore.getState().xp).toBe(0)
+
   await screen.getByRole('button', { name: 'Отменить' }).click()
+
   await expect.poll(() => useProgressStore.getState().xp).toBe(XP.goalCreated)
 })
 

@@ -47,9 +47,6 @@ export function DatePickerField({
 }: Readonly<DatePickerFieldProps>) {
   const { t } = useTranslation()
   const fmt = useFormatters()
-  const labelId = useId()
-  const errorId = useId()
-  const error = useValidationMessage(errorMessage)
 
   const maxValue = toCalendarDate(max)
   const selected = toCalendarDate(value)
@@ -74,6 +71,8 @@ export function DatePickerField({
     },
   }))
 
+  const errorId = useId()
+  const error = useValidationMessage(errorMessage)
   const partSelect = (part: DatePart, options: readonly number[], text: (option: number) => string = String) => (
     <Select
       // Ошибка связана с каждым списком: описание группы скринридеры при переходе в неё обычно не читают.
@@ -108,6 +107,8 @@ export function DatePickerField({
       </Select.Popover>
     </Select>
   )
+
+  const labelId = useId()
 
   return (
     // Три списка — одно поле: подпись связана с группой через aria-labelledby, ошибка — с каждым списком.

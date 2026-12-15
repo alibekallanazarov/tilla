@@ -1,8 +1,6 @@
-import { useEffect } from 'react'
-
 import { TriangleExclamation } from '@gravity-ui/icons'
 import { Button } from '@heroui/react'
-import { useRouter, type ErrorComponentProps } from '@tanstack/react-router'
+import { useRouter } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
 
 import { EmptyState } from '~/shared/ui/empty-state'
@@ -10,17 +8,10 @@ import { EmptyState } from '~/shared/ui/empty-state'
 // Страница ошибки загрузки или рендера маршрута
 // (https://tanstack.com/router/latest/docs/framework/react/guide/data-loading#handling-errors).
 // Показывается в корне, как NotFoundPage, поэтому и разметка как у неё.
-export function ErrorPage({ error }: Readonly<ErrorComponentProps>) {
+// Текста ошибки на экране нет: пользователю он ничего не скажет и может раскрыть детали. Разработчику его выводит
+// в консоль React: ошибку ловит граница ошибок роутера, а onCaughtError в createRoot по умолчанию — console.error.
+export function ErrorPage() {
   const { t } = useTranslation()
-
-  // Текст ошибки нужен разработчику; пользователю он ничего не скажет и может раскрыть детали,
-  // поэтому на экране его нет.
-  useEffect(() => {
-    if (import.meta.env.DEV) {
-      console.error(error)
-    }
-  }, [error])
-
   const router = useRouter()
 
   return (

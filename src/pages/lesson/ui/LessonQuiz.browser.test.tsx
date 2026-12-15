@@ -166,5 +166,6 @@ test('moves focus to each new question from the keyboard', async () => {
 
   await screen.getByRole('button', { name: first?.options[0] }).click()
   await screen.getByRole('button', { name: 'Следующий вопрос' }).click()
+
   await expect.element(screen.getByRole('heading', { level: 2, name: second?.question })).toHaveFocus()
 })

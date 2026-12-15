@@ -4,8 +4,9 @@
 # (https://docs.github.com/actions/reference/security/secure-use#using-third-party-actions); их обновляет Dependabot
 # (.github/dependabot.yml).
 
-# Новый коммит в pull request отменяет устаревший запуск. Идущий запуск в main не отменяется, чтобы публикация
-# не прерывалась; ждёт в группе только последний запуск, более новый отменяет ожидающий.
+# Новый запуск вне main (коммит в pull request, ручной запуск из другой ветки) отменяет устаревший запуск в той же
+# ветке. Идущий запуск в main не отменяется, чтобы публикация не прерывалась; ждёт в группе только последний
+# запуск, более новый отменяет ожидающий.
 concurrency:
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
   group: ${{ github.workflow }}-${{ github.ref }}

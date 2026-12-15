@@ -48,8 +48,10 @@ test('keeps the caret in the middle of the amount and saves the edited sum', asy
 
   await expect.element(amount).toHaveValue('100 000')
   expect(input.selectionStart).toBe(1)
+
   await screen.getByText('Кафе').click()
   await screen.getByRole('button', { name: 'Сохранить' }).click()
+
   await vi.waitFor(() => {
     expect(onSuccess).toHaveBeenCalledOnce()
   })
@@ -145,6 +147,7 @@ test('confirms with undo only an edit that moves the operation to another month'
   await screen.getByRole('button', { name: 'Сохранить' }).click()
 
   await expect.poll(() => useTransactionStore.getState().transactions[0]?.date).toBe('2026-02-15')
+
   await screen.getByRole('button', { name: 'Отменить' }).click()
 
   await expect.poll(() => useTransactionStore.getState().transactions).toStrictEqual([transaction])

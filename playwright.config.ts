@@ -36,7 +36,7 @@ export default defineConfig({
     locale: 'uz-UZ',
     // Анимации завершаются мгновенно (приложение учитывает prefers-reduced-motion): тестам не нужны ожидания.
     reducedMotion: 'reduce',
-    // Трассировка записывается только при повторе упавшего теста.
+    // Трассировка записывается только при первом повторе упавшего теста.
     trace: 'on-first-retry',
   },
   // Тесты идут по production-сборке: Playwright сам собирает приложение и запускает pnpm run preview.

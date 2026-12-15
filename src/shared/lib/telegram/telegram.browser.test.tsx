@@ -408,10 +408,13 @@ describe('Telegram buttons', () => {
       isVisible: true,
       text: 'Save',
     })
+
     clickListeners.get('main')?.()
+
     expect(onClick).toHaveBeenCalledOnce()
 
     await screen.unmount()
+
     expect(sdk.mainButton.setParams).toHaveBeenLastCalledWith({ isVisible: false })
   })
 
@@ -448,13 +451,16 @@ describe('Telegram buttons', () => {
     const screen = await render(<BackButtonUser onBack={onBack} />)
 
     expect(sdk.backButton.show).toHaveBeenCalled()
+
     clickListeners.get('back')?.()
+
     expect(onBack).toHaveBeenCalledOnce()
 
     // В StrictMode эффект уже вызывался дважды: считается только скрытие после смены обработчика.
-    sdk.backButton.hide.ifAvailable.mockClear()
+    const hideCalls = sdk.backButton.hide.ifAvailable.mock.calls.length
     await screen.rerender(<BackButtonUser onBack={null} />)
-    expect(sdk.backButton.hide.ifAvailable).toHaveBeenCalledOnce()
+
+    expect(sdk.backButton.hide.ifAvailable).toHaveBeenCalledTimes(hideCalls + 1)
   })
 
   test('wires the Settings button', async () => {

@@ -49,7 +49,7 @@ const heroUiFieldClasses = String.raw`/(^|\s)(description|error-message|field-er
 // и к вложенным настройкам); остальные комментарии описывают настройки из шаблона.
 export default defineConfig([
   // Дополнение: ESLint, в отличие от Prettier, не читает .gitignore сам, поэтому те же файлы исключены здесь
-  // (в том числе dist из шаблона Vite, отчёты покрытия Vitest и отчёты Playwright).
+  // (в том числе dist из шаблона Vite, отчёты покрытия Vitest, отчёты и артефакты Playwright).
   includeIgnoreFile(path.join(import.meta.dirname, '.gitignore')),
   // Дополнение: генерируемое дерево маршрутов, каталоги скиллов (скрипты скопированных скиллов HeroUI не правятся;
   // в собственном скилле audit только Markdown, его проверяет Prettier) и lockfile (его формат задаёт pnpm)
@@ -259,6 +259,11 @@ export default defineConfig([
           object: 'vi',
           property: 'unstubAllGlobals',
         },
+        // Сброс отдельного мока: тот же сброс перед каждым тестом. Историю до действия заменяет число вызовов,
+        // запомненное перед ним.
+        { message: 'Историю вызовов моков очищает mockReset в vite.config.ts.', property: 'mockClear' },
+        { message: 'Реализации моков сбрасывает mockReset в vite.config.ts.', property: 'mockReset' },
+        { message: 'Шпионы восстанавливает restoreMocks в vite.config.ts.', property: 'mockRestore' },
       ],
     },
   },

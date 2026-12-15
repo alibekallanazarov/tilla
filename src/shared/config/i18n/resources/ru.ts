@@ -101,8 +101,8 @@ export const ru = {
   },
   goals: {
     add: 'Создать цель',
-    addAria: 'Добавить сумму',
-    added: 'Добавлено {{amount}}',
+    addAria: 'Пополнить',
+    added: 'Цель пополнена на {{amount}}',
     addReserve: 'Создать подушку безопасности',
     contribute: 'Пополнить',
     contributeHint: 'Пополнение запишется в расходы месяца как сбережения.',

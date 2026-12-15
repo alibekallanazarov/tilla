@@ -8,8 +8,8 @@ interface EmptyStateProps {
   action?: ReactNode
   // Компонент иконки из Gravity UI.
   icon: ComponentType<SVGProps<SVGSVGElement>>
-  // Сообщение об ошибке: скринридер сразу зачитывает заголовок и текст. Действие остаётся вне alert:
-  // эта роль только для текста (https://developer.mozilla.org/en-US/docs/Web/Accessibility/ARIA/Reference/Roles/alert_role).
+  // Сообщение об ошибке: скринридер сразу зачитывает заголовок и текст. Действие остаётся вне alert: эта роль
+  // только для текста (https://developer.mozilla.org/en-US/docs/Web/Accessibility/ARIA/Reference/Roles/alert_role).
   isAlert?: boolean
   // Пустое состояние занимает весь экран (ошибка, «не найдено»): его заголовок становится заголовком страницы.
   isPageTitle?: boolean

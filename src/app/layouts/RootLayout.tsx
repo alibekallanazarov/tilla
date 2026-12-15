@@ -1,7 +1,7 @@
 import { useEffect, useRef, useSyncExternalStore, type PropsWithChildren } from 'react'
 
 import { Alert, Button, I18nProvider, Toast, toast } from '@heroui/react'
-import { Outlet, useMatches, useNavigate, type ErrorComponentProps } from '@tanstack/react-router'
+import { Outlet, useMatches, useNavigate } from '@tanstack/react-router'
 import { TanStackRouterDevtools } from '@tanstack/react-router-devtools'
 import { useTranslation } from 'react-i18next'
 
@@ -36,7 +36,7 @@ const hasVisibleToasts = (): boolean => toastQueue.visibleToasts.length > 0
 
 // errorComponent корневого маршрута отрисовывается вместо RootLayout целиком, поэтому страница ошибки обёрнута
 // в ту же обёртку и тот же контейнер экрана: она выглядит так же, как страница 404 внутри RootLayout.
-export function RootErrorLayout(props: Readonly<ErrorComponentProps>) {
+export function RootErrorLayout() {
   // Панели вкладок на странице ошибки нет, поэтому уйти с неё позволяет кнопка «Назад» Telegram.
   const goBack = useGoBack('/')
   useBackButton(goBack)
@@ -44,7 +44,7 @@ export function RootErrorLayout(props: Readonly<ErrorComponentProps>) {
   return (
     <RootShell>
       <main className={classNames(SCREEN_CLASS_NAME, NESTED_SCREEN_CLASS_NAME)}>
-        <ErrorPage {...props} />
+        <ErrorPage />
       </main>
     </RootShell>
   )

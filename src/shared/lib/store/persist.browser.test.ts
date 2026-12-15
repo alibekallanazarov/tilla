@@ -101,6 +101,20 @@ describe('safePersist', () => {
     expect(getStorageFailure()).toBe('read')
   })
 
+  // Сбой узнаётся по отсутствию состояния, а не по причине: отказ без причины (reject(undefined)) иначе
+  // сошёл бы за успех, и стор молча перестал бы сохранять без предупреждения.
+  test('warns about a read failure that has no reason', async () => {
+    vi.spyOn(keyValueStorage, 'getItem').mockRejectedValueOnce(undefined)
+    vi.spyOn(console, 'error').mockImplementation(() => undefined)
+    onTestFinished(() => {
+      useItemsStore.persist.clearStorage()
+    })
+
+    await useItemsStore.persist.rehydrate()
+
+    expect(getStorageFailure()).toBe('read')
+  })
+
   // Ответ на раннюю запись пришёл позже: в хранилище целое состояние, важен исход последней записи.
   test('keeps the outcome of the latest write', async () => {
     await useItemsStore.persist.rehydrate()

@@ -26,6 +26,7 @@ export function ScreenHeader({ actions, hasBack = true, leading, subtitle, title
   return (
     <header className="flex flex-col gap-1 px-1 pb-2">
       {hasBack && !isTelegramEnv() ? (
+        // ghost, а не tertiary: кнопка заменяет нативную «Назад» Telegram и не относится к действиям экрана.
         <Button className="-ms-3 self-start" onPress={handleBack} size="lg" variant="ghost">
           <ChevronLeft aria-hidden />
           {t('common.back')}

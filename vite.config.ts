@@ -23,7 +23,7 @@ const CONTENT_SECURITY_POLICY = [
   "connect-src 'self'",
   "default-src 'self'",
   "form-action 'none'",
-  "img-src 'self' data:",
+  "img-src 'self'",
   "object-src 'none'",
   "script-src 'self'",
   "style-src 'self' 'unsafe-inline'",
@@ -63,7 +63,8 @@ export default defineConfig({
               name: 'react-vendor',
               // Более высокий приоритет назначает совпавшим модулям группу React раньше общей vendor-группы.
               priority: 20,
-              // Совпадение ограничено пакетами react и react-dom, без пакетов с похожим префиксом.
+              // Совпадение ограничено пакетами react и react-dom, без пакетов с похожим префиксом. Их зависимости
+              // (scheduler) попадают в группу вместе с ними: includeDependenciesRecursively по умолчанию true.
               test: /node_modules[\\/]react(?:-dom)?(?:[\\/]|$)/,
             },
             // Общий vendor-чанк — зависимости из node_modules, нужные при первой загрузке страницы.

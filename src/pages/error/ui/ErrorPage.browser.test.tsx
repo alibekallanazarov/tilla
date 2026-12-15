@@ -25,7 +25,7 @@ async function renderFailingRoute() {
   return render(<RouterProvider router={router} />)
 }
 
-// Страница ошибки в режиме разработки выводит ошибку в консоль; в выводе тестов она не нужна.
+// Пойманную ошибку React выводит в консоль; в выводе тестов она не нужна.
 beforeEach(() => {
   vi.spyOn(console, 'error').mockImplementation(() => undefined)
 })
@@ -60,19 +60,11 @@ test('announces the error without the retry button', async () => {
   await expect.element(alert.getByRole('button')).not.toBeInTheDocument()
 })
 
-test('logs the error in development and does not show its message', async () => {
+// Текст ошибки нужен разработчику: страница его не показывает, а в консоль его выводит React (onCaughtError).
+test('logs the error to the console and does not show its message', async () => {
   const screen = await renderFailingRoute()
 
   await expect.element(screen.getByRole('heading', { level: 1 })).toBeVisible()
-  expect(console.error).toHaveBeenCalledWith(error)
   await expect.element(screen.getByText('Failed to load')).not.toBeInTheDocument()
-})
-
-test('does not log the error in production', async () => {
-  vi.stubEnv('DEV', false)
-  const screen = await renderFailingRoute()
-
-  await expect.element(screen.getByRole('heading', { level: 1 })).toBeVisible()
-  expect(console.error).not.toHaveBeenCalledWith(error)
-  await expect.element(screen.getByText('Failed to load')).not.toBeInTheDocument()
+  expect(vi.mocked(console.error).mock.calls.flat()).toContain(error)
 })
