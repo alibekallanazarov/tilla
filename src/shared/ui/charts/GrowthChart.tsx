@@ -14,7 +14,10 @@ const NICE_STEPS = [1, 1.2, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10] as const
 
 // Диаграмма с накоплением: вложенные деньги (accent) и начисленные проценты (success) по годам.
 export function GrowthChart({ formatAxis, label, points }: Readonly<GrowthChartProps>) {
-  const max = niceCeil(Math.max(1, ...points.map((p) => p.balance)))
+  const top = Math.max(0, ...points.map((p) => p.balance))
+  // Без денег верх оси условный (1): его половина 0,5 подписалась бы как «1», поэтому подписан только 0.
+  const isEmpty = top === 0
+  const max = niceCeil(Math.max(1, top))
   const lastYear = points.at(-1)?.year ?? 1
 
   const x = (year: number): number => (year / Math.max(1, lastYear)) * PLOT_SIZE
@@ -42,7 +45,7 @@ export function GrowthChart({ formatAxis, label, points }: Readonly<GrowthChartP
       {/* -my-1.5 — половина строки: середина подписи встаёт на свою линию. */}
       <div className="-my-1.5 flex flex-col justify-between text-end leading-none">
         {ticks.map((tick) => (
-          <span key={tick}>{formatAxis(tick)}</span>
+          <span key={tick}>{isEmpty && tick > 0 ? '' : formatAxis(tick)}</span>
         ))}
       </div>
       <svg

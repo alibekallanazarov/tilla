@@ -18,5 +18,6 @@ test('tells Telegram the app is ready only after the first screen is rendered', 
   await import('./main')
 
   expect(markAppReady).toHaveBeenCalledOnce()
-  expect(headingAtReady).toBeTruthy()
+  // Заголовок главного экрана, а не экрана ошибки: вне Telegram имени нет, язык по умолчанию узбекский.
+  expect(headingAtReady).toBe('Tilla')
 })

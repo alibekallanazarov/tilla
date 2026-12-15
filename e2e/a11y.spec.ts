@@ -1,5 +1,7 @@
 import AxeBuilder from '@axe-core/playwright'
-import { expect, test, type Page } from '@playwright/test'
+import type { Page } from '@playwright/test'
+
+import { expect, test } from './fixtures.ts'
 
 // Автоматические проверки WCAG 2.2 A/AA на каждом экране.
 // История в памяти не читает адрес, поэтому экраны открываются переходами с главного экрана.

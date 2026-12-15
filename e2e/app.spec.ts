@@ -1,6 +1,7 @@
-import { expect, test, type Page } from '@playwright/test'
+import type { Page } from '@playwright/test'
 
 import { uz } from '../src/shared/config/i18n/resources/uz.ts'
+import { expect, EXPECTS_PAGE_ERRORS, test } from './fixtures.ts'
 
 // Ключ i18n на экране означает отсутствующий или пустой перевод. Разделы берутся из самого словаря.
 const SECTIONS = Object.keys(uz).filter((key) => typeof uz[key as keyof typeof uz] === 'object')
@@ -80,19 +81,24 @@ test.describe('core flows (browser mode, Uzbek by default)', () => {
   })
 
   // Чанк первого экрана грузится при запуске вместе с данными: его сбой (нет сети) показывает экран ошибки
-  // с повтором, а не текст ошибки запуска, после которого помогает только перезапуск приложения.
-  test('shows the error screen with retry when the first screen fails to load', async ({ page }) => {
-    let isOffline = true
-    await page.route(/\/assets\/routes-[\w-]+\.js$/, (route) => (isOffline ? route.abort() : route.continue()))
+  // с повтором, а не текст ошибки запуска, после которого помогает только перезапуск приложения. Сбой загрузки
+  // браузер и роутер пишут в консоль: здесь эти ошибки ожидаемы.
+  test(
+    'shows the error screen with retry when the first screen fails to load',
+    { annotation: EXPECTS_PAGE_ERRORS },
+    async ({ page }) => {
+      let isOffline = true
+      await page.route(/\/assets\/routes-[\w-]+\.js$/, (route) => (isOffline ? route.abort() : route.continue()))
 
-    await page.goto('/')
-    const retry = page.getByRole('button', { name: 'Qayta urinish' })
-    await expect(retry).toBeVisible()
+      await page.goto('/')
+      const retry = page.getByRole('button', { name: 'Qayta urinish' })
+      await expect(retry).toBeVisible()
 
-    isOffline = false
-    await retry.click()
-    await expect(page.getByRole('heading', { level: 1, name: 'Tilla' })).toBeVisible()
-  })
+      isOffline = false
+      await retry.click()
+      await expect(page.getByRole('heading', { level: 1, name: 'Tilla' })).toBeVisible()
+    },
+  )
 
   // WCAG 2.4.11: элемент в фокусе не прячется под панелью вкладок, страница прокручивается с учётом её высоты.
   test('keeps the focused field above the tab bar', async ({ page }) => {

@@ -276,6 +276,27 @@ export default defineConfig([
     },
   },
   {
+    // Дополнение: в e2e-тестах ошибки страницы ловит автоматическая фикстура из e2e/fixtures.ts; с test из
+    // @playwright/test тест прошёл бы при ошибках в консоли.
+    files: ['e2e/**/*.spec.ts'],
+    rules: {
+      // Значение правила заменяет общее, поэтому запрет импортов без node: повторён.
+      'no-restricted-imports': [
+        'error',
+        {
+          paths: [
+            ...nodeProtocolImports,
+            {
+              importNames: ['expect', 'test'],
+              message: "В e2e-тестах expect и test импортируются из './fixtures.ts': фикстура ловит ошибки страницы.",
+              name: '@playwright/test',
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
     // Дополнение: unit-тесты выполняются в Node.js без DOM, а tsc проверяет их с типами DOM из tsconfig.app.json,
     // поэтому обращение к браузерным объектам ловится здесь, а не падением теста при запуске.
     files: ['**/*.test.{ts,tsx}'],

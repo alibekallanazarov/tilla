@@ -6,20 +6,23 @@
 @import 'tailwindcss';
 @import '@heroui/styles/base' layer(base);
 @import '@heroui/styles/themes/default' layer(theme);
+/* Общие компоненты — первыми, как в @heroui/styles/dist/components/index.css: иначе их стили с той же */
+/* специфичностью перекрыли бы стили компонентов, которые из них собраны (кнопка закрытия AlertDialog). */
+@import '@heroui/styles/components/close-button.css' layer(components);
+@import '@heroui/styles/components/description.css' layer(components);
+@import '@heroui/styles/components/error-message.css' layer(components);
+@import '@heroui/styles/components/field-error.css' layer(components);
+@import '@heroui/styles/components/label.css' layer(components);
+/* Остальные компоненты — по алфавиту. */
 @import '@heroui/styles/components/alert.css' layer(components);
 @import '@heroui/styles/components/alert-dialog.css' layer(components);
 @import '@heroui/styles/components/button.css' layer(components);
 @import '@heroui/styles/components/card.css' layer(components);
 @import '@heroui/styles/components/chip.css' layer(components);
-@import '@heroui/styles/components/close-button.css' layer(components);
-@import '@heroui/styles/components/description.css' layer(components);
 @import '@heroui/styles/components/empty-state.css' layer(components);
-@import '@heroui/styles/components/error-message.css' layer(components);
-@import '@heroui/styles/components/field-error.css' layer(components);
 @import '@heroui/styles/components/header.css' layer(components);
 @import '@heroui/styles/components/input.css' layer(components);
 @import '@heroui/styles/components/input-group.css' layer(components);
-@import '@heroui/styles/components/label.css' layer(components);
 @import '@heroui/styles/components/link.css' layer(components);
 @import '@heroui/styles/components/list-box.css' layer(components);
 @import '@heroui/styles/components/list-box-item.css' layer(components);

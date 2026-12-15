@@ -124,8 +124,13 @@ export function RootLayout() {
           <Alert className="mb-3" status="warning">
             <Alert.Indicator />
             <Alert.Content>
-              <Alert.Title>{t(`errors.${storageFailure}FailedTitle`)}</Alert.Title>
-              <Alert.Description>{t(`errors.${storageFailure}FailedText`)}</Alert.Description>
+              {/* У Alert HeroUI нет роли: без role="alert" появившееся предупреждение не озвучивается
+                  (WCAG 4.1.3). Роль только у текста, кнопка вне её, как в EmptyState. Раскладка повторяет
+                  Alert.Content: иначе описание (span) встало бы в строку со своей высотой. */}
+              <div className="flex flex-col items-start" role="alert">
+                <Alert.Title>{t(`errors.${storageFailure}FailedTitle`)}</Alert.Title>
+                <Alert.Description>{t(`errors.${storageFailure}FailedText`)}</Alert.Description>
+              </div>
               <Button
                 className="mt-2 self-start"
                 onPress={() => {

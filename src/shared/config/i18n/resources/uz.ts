@@ -296,6 +296,7 @@ export const uz = {
     deadlineMissing: 'Oyni tanlang',
     iconMissing: 'Belgini tanlang',
     invalid: 'Qiymatni tekshiring',
+    savedBelowTarget: 'Maqsad summasidan kam summani kiriting',
     titleMissing: 'Nomini kiriting',
     withdraw: 'Yigʻilgan summadan oshmaydigan summani kiriting',
   },

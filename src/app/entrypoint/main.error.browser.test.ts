@@ -21,9 +21,11 @@ test('shows the startup error and tells Telegram it is ready when the app fails 
 
   await import('./main')
 
-  expect(root).toHaveTextContent(
-    'Ilovani ochib boʻlmadi. Qayta urinib koʻring. / Не удалось открыть приложение. Попробуйте ещё раз.',
-  )
+  await expect
+    .element(root)
+    .toHaveTextContent(
+      'Ilovani ochib boʻlmadi. Qayta urinib koʻring. / Не удалось открыть приложение. Попробуйте ещё раз.',
+    )
   expect(reportError).toHaveBeenCalledWith(new Error('render failed'))
   expect(markAppReady).toHaveBeenCalledOnce()
 })

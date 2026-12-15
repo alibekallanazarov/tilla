@@ -376,7 +376,10 @@ test('warns that saved data could not be loaded', async () => {
   const screen = await renderApp()
 
   await expect.element(screen.getByRole('heading', { level: 1 })).toBeVisible()
-  await expect.element(screen.getByText('Не удалось загрузить данные')).toBeVisible()
+  // Предупреждение озвучивается (WCAG 4.1.3): у Alert HeroUI нет роли. Кнопка вне alert, роль только у текста.
+  const alert = screen.getByRole('alert')
+  await expect.element(alert).toMatchTextContent('Не удалось загрузить данные')
+  await expect.element(alert.getByRole('button')).not.toBeInTheDocument()
   await expect.element(screen.getByRole('button', { name: 'Повторить' })).toBeVisible()
 })
 
@@ -392,7 +395,7 @@ test('warns that changes were not saved and saves them on retry', async () => {
 
   useGoalStore.getState().addGoal({ deadline: '2099-01', icon: 'gift', saved: 0, target: 100, title: 'Подарок' })
 
-  await expect.element(screen.getByText('Не удалось сохранить данные')).toBeVisible()
+  await expect.element(screen.getByRole('alert')).toMatchTextContent('Не удалось сохранить данные')
   expect(localStorage.getItem('tilla-goals') ?? '').not.toContain('Подарок')
 
   await screen.getByRole('button', { name: 'Повторить' }).click()

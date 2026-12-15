@@ -294,6 +294,7 @@ export const ru = {
     deadlineMissing: 'Выберите месяц',
     iconMissing: 'Выберите иконку',
     invalid: 'Проверьте значение',
+    savedBelowTarget: 'Введите сумму меньше суммы цели',
     titleMissing: 'Введите название',
     withdraw: 'Введите сумму не больше накопленной',
   },

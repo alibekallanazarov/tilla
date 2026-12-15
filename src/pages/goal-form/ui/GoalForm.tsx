@@ -63,7 +63,7 @@ export function GoalForm({ goal, icon, onSuccess }: Readonly<GoalFormProps>) {
     deadlineYears.set(year, [...(deadlineYears.get(year) ?? []), month])
   }
 
-  const { control, formState, handleSubmit } = useForm<GoalFormInput, unknown, GoalFormOutput>({
+  const { control, formState, getFieldState, handleSubmit, trigger } = useForm<GoalFormInput, unknown, GoalFormOutput>({
     defaultValues: goal
       ? {
           // Прошедшего срока нет среди вариантов: поле открывается пустым и просит новый.
@@ -130,6 +130,18 @@ export function GoalForm({ goal, icon, onSuccess }: Readonly<GoalFormProps>) {
 
   const isNative = useMainButton({ text: submitText }, () => void submit())
 
+  // Ошибка накоплений зависит и от суммы цели, поэтому при её изменении поле накоплений проверяется заново, по тому
+  // же правилу, что и сами поля (mode: 'onTouched'): после ухода из поля суммы цели ошибка может появиться, а при
+  // вводе — только исчезнуть. deps react-hook-form проверял бы накопления на каждом символе, и ошибка мигала бы,
+  // пока сумма цели набирается.
+  const revalidateSaved = (isLeaving: boolean) => {
+    const { invalid, isTouched } = getFieldState('saved', formState)
+
+    if (invalid || (isLeaving && isTouched)) {
+      void trigger('saved')
+    }
+  }
+
   // Без примера суммы в плейсхолдере: число в пустом поле читается как уже введённое значение.
   const amountField = (name: 'saved' | 'target', label: string, placeholder?: string) => (
     <Controller
@@ -140,9 +152,19 @@ export function GoalForm({ goal, icon, onSuccess }: Readonly<GoalFormProps>) {
           fullWidth
           isInvalid={fieldState.invalid}
           name={field.name}
-          onBlur={field.onBlur}
+          onBlur={() => {
+            field.onBlur()
+
+            if (name === 'target') {
+              revalidateSaved(true)
+            }
+          }}
           onChange={(value) => {
             field.onChange(formatAmountInput(value))
+
+            if (name === 'target') {
+              revalidateSaved(false)
+            }
           }}
           value={field.value}
           variant="secondary"
@@ -241,6 +263,8 @@ export function GoalForm({ goal, icon, onSuccess }: Readonly<GoalFormProps>) {
               onChange={(key) => {
                 field.onChange(key === null ? '' : String(key))
               }}
+              // Пустое поле (прошедший срок) иначе показало бы строку React Aria, а узбекской у него нет.
+              placeholder={t('common.month')}
               value={field.value}
               variant="secondary"
             >

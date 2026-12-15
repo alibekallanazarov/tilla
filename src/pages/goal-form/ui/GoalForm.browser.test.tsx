@@ -30,6 +30,68 @@ test('creates the goal once when submitted twice', async () => {
   expect(useProgressStore.getState().xp).toBe(XP.goalCreated)
 })
 
+// Иначе цель создалась бы выполненной, а подсказка просила бы откладывать 0 сум в месяц.
+test('does not create a goal that is already saved up', async () => {
+  const onSuccess = vi.fn()
+  const screen = await render(<GoalForm icon="travel" onSuccess={onSuccess} />)
+  await screen.getByRole('textbox', { name: 'Сумма цели, сум' }).fill('1000000')
+  const saved = screen.getByRole('textbox', { name: 'Уже накоплено, сум' })
+  await saved.fill('1000000')
+
+  await screen.getByRole('button', { name: 'Создать цель' }).click()
+
+  await expect.element(saved).toHaveAccessibleDescription('Введите сумму меньше суммы цели')
+  await expect.element(saved).toHaveFocus()
+  expect(onSuccess).not.toHaveBeenCalled()
+  expect(useGoalStore.getState().goals).toHaveLength(0)
+})
+
+// Ошибка накоплений зависит и от суммы цели: после её увеличения устаревшая ошибка не остаётся.
+test('clears the savings error when the target grows above them', async () => {
+  const screen = await render(<GoalForm icon="travel" onSuccess={vi.fn()} />)
+  const target = screen.getByRole('textbox', { name: 'Сумма цели, сум' })
+  await target.fill('1000000')
+  const saved = screen.getByRole('textbox', { name: 'Уже накоплено, сум' })
+  await saved.fill('1500000')
+  await userEvent.tab()
+  await expect.element(saved).toHaveAccessibleDescription('Введите сумму меньше суммы цели')
+
+  await target.fill('2000000')
+
+  await expect.element(saved).not.toHaveAttribute('aria-invalid', 'true')
+})
+
+// Как и у остальных полей, ошибка появляется после ухода из поля, а не на первых цифрах новой суммы цели.
+test('shows the savings error only after leaving the target', async () => {
+  const screen = await render(<GoalForm icon="travel" onSuccess={vi.fn()} />)
+  const target = screen.getByRole('textbox', { name: 'Сумма цели, сум' })
+  await target.fill('5000000')
+  const saved = screen.getByRole('textbox', { name: 'Уже накоплено, сум' })
+  await saved.fill('1500000')
+  await userEvent.tab()
+
+  await target.clear()
+  await userEvent.type(target, '2')
+
+  await expect.element(saved).not.toHaveAttribute('aria-invalid', 'true')
+  await userEvent.tab()
+  await expect.element(saved).toHaveAccessibleDescription('Введите сумму меньше суммы цели')
+})
+
+// Накопления введены раньше суммы цели: их сравнение с ней видно после ухода из поля суммы цели.
+test('shows the savings error when the target entered after them is smaller', async () => {
+  const screen = await render(<GoalForm icon="travel" onSuccess={vi.fn()} />)
+  const saved = screen.getByRole('textbox', { name: 'Уже накоплено, сум' })
+  await saved.fill('1500000')
+  await userEvent.tab()
+  const target = screen.getByRole('textbox', { name: 'Сумма цели, сум' })
+
+  await target.fill('1000000')
+  await userEvent.tab()
+
+  await expect.element(saved).toHaveAccessibleDescription('Введите сумму меньше суммы цели')
+})
+
 test('creates a goal from the keyboard and awards XP for it', async () => {
   vi.setSystemTime(new Date(2026, 11, 7))
   const onSuccess = vi.fn()
@@ -120,6 +182,23 @@ test('saves a new target for an existing goal and keeps its savings', async () =
   expect(useGoalStore.getState().goals).toStrictEqual([{ ...goal, target: 250 }])
 })
 
+// Проверка «накоплено меньше суммы» только для новой цели: сохранённую можно уменьшить до накопленного,
+// и она станет выполненной.
+test('lets the target of an existing goal drop to its savings', async () => {
+  const onSuccess = vi.fn()
+  useGoalStore.getState().addGoal({ deadline: '2099-01', icon: 'phone', saved: 300, target: 500, title: 'Ноутбук' })
+  const [goal] = useGoalStore.getState().goals
+  const screen = await render(<GoalForm goal={goal} onSuccess={onSuccess} />)
+
+  await screen.getByRole('textbox', { name: 'Сумма цели, сум' }).fill('300')
+  await screen.getByRole('button', { name: 'Сохранить' }).click()
+
+  await vi.waitFor(() => {
+    expect(onSuccess).toHaveBeenCalledOnce()
+  })
+  expect(useGoalStore.getState().goals).toStrictEqual([{ ...goal, target: 300 }])
+})
+
 // Прошедшего срока нет среди вариантов: поле открывается пустым, и сохранить цель без нового срока нельзя.
 test('asks for a new deadline when the saved one has passed', async () => {
   vi.setSystemTime(new Date(2027, 2, 10))
@@ -128,6 +207,8 @@ test('asks for a new deadline when the saved one has passed', async () => {
   const [goal] = useGoalStore.getState().goals
   const screen = await render(<GoalForm goal={goal} onSuccess={onSuccess} />)
   const deadline = screen.getByRole('button', { exact: false, name: 'Срок' })
+  // Пустое поле подписано строкой приложения, а не встроенной строкой React Aria: узбекской у него нет.
+  await expect.element(deadline).toHaveTextContent('Месяц')
 
   // В открытом списке не выбран ни один месяц.
   await deadline.click()
