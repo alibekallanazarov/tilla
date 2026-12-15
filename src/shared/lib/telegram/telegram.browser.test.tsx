@@ -137,6 +137,9 @@ function SettingsButtonUser({ onClick }: Readonly<{ onClick: () => void }>) {
   return <p>{isAvailable ? 'Native settings' : 'Own settings'}</p>
 }
 
+// Акцент палитры приложения (`--accent` и `--accent-foreground` в src/app/styles/index.css) в #RRGGBB.
+const APP_ACCENT = { background: '#f8d659', text: '#0f0b00' }
+
 // Фон палитры приложения (`--background` в src/app/styles/index.css) в #RRGGBB: светлый и тёмный.
 const APP_BACKGROUND = { dark: '#060605', light: '#f5f5f4' }
 
@@ -147,6 +150,11 @@ function clientColors() {
     bottomBar: sdk.miniApp.setBottomBarColor.ifAvailable.mock.lastCall?.[0],
     header: sdk.miniApp.setHeaderColor.ifAvailable.mock.lastCall?.[0],
   }
+}
+
+// Цвета кнопки Main, которые получил клиент.
+function mainButtonColors() {
+  return sdk.mainButton.setParams.ifAvailable.mock.lastCall?.[0]
 }
 
 // Последний подписчик на тему клиента: так SDK сообщает о её смене после запуска.
@@ -186,6 +194,17 @@ describe('Telegram environment', () => {
       bottomBar: APP_BACKGROUND.dark,
       header: APP_BACKGROUND.dark,
     })
+  })
+
+  // Без своего цвета клиент красит кнопку Main в цвет кнопок своей темы, а не в акцент приложения.
+  test('paints the Main button in the accent of the chosen theme', () => {
+    initTelegram()
+
+    setTelegramTheme('app')
+    expect(mainButtonColors()).toEqual({ bgColor: APP_ACCENT.background, textColor: APP_ACCENT.text })
+
+    setTelegramTheme('telegram')
+    expect(mainButtonColors()).toEqual({ bgColor: '#5288c1', textColor: '#ffffff' })
   })
 
   // Цвет шапки в #RRGGBB клиент принимает с Mini Apps 6.9; раньше он понимает только ключ темы и пропустил бы цвет.

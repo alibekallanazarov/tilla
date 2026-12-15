@@ -155,11 +155,11 @@ function detectTelegram(): boolean {
   }
 }
 
-// Цвет фона приложения (`--background`) в виде #RRGGBB: клиент Telegram принимает только его или ключ темы,
+// Цвет палитры приложения (переменная CSS) в виде #RRGGBB: клиент Telegram принимает только его или ключ темы,
 // а палитра задана в oklch. Холст переводит любой цвет CSS в sRGB. Цвет, который WebView не разобрал,
 // оставляет пиксель прозрачным: тогда цвета клиента не меняются.
-function readAppBackground(): `#${string}` | undefined {
-  const value = getComputedStyle(document.documentElement).getPropertyValue('--background').trim()
+function readAppColor(variable: string): `#${string}` | undefined {
+  const value = getComputedStyle(document.documentElement).getPropertyValue(variable).trim()
   const context = document.createElement('canvas').getContext('2d')
 
   if (!value || !context) {
@@ -185,6 +185,7 @@ function readAppBackground(): `#${string}` | undefined {
 // учитывается, только когда у неё есть фон.
 // Тема Telegram (`data-telegram`, app/styles/index.css) включается по выбору и только когда пришли цвета,
 // у которых в CSS нет запасного значения: без любого из них фон или кнопки стали бы прозрачными.
+// Кнопка Main — в цвет акцента выбранной темы.
 // Шапка, фон и нижняя панель клиента — в цвет фона экрана: вторичный цвет фона темы Telegram или фон
 // палитры приложения. Цвет шапки в #RRGGBB клиент принимает с Mini Apps 6.9 (проверка supports('rgb')
 // по документации SDK); раньше шапка получает ближайший к фону палитры ключ темы, secondary_bg_color.
@@ -211,8 +212,18 @@ function syncTheme(): void {
 
   document.documentElement.toggleAttribute('data-telegram', isTelegramTheme)
 
-  // Цвет фона читается после смены атрибутов: getComputedStyle возвращает уже новый.
-  const background = isTelegramTheme ? themeParams.secondaryBgColor() : readAppBackground()
+  // Цвета палитры читаются после смены атрибутов: getComputedStyle возвращает уже новые.
+  // Кнопка Main — в цвет акцента, как главное действие вне Telegram (PrimaryAction): без своего цвета клиент
+  // красит её в button_color своей темы, и в палитре приложения она была бы чужого цвета. В теме Telegram
+  // акцент и есть button_color.
+  const buttonColor = isTelegramTheme ? themeParams.buttonColor() : readAppColor('--accent')
+  const buttonTextColor = isTelegramTheme ? themeParams.buttonTextColor() : readAppColor('--accent-foreground')
+
+  if (buttonColor && buttonTextColor) {
+    mainButton.setParams.ifAvailable({ bgColor: buttonColor, textColor: buttonTextColor })
+  }
+
+  const background = isTelegramTheme ? themeParams.secondaryBgColor() : readAppColor('--background')
 
   if (!background) {
     return
