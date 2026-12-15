@@ -100,8 +100,13 @@ jobs:
         with:
           name: dist
           path: dist
-      # Каталог dist раскладывается по Build Output API Vercel: config.json с версией формата и статические файлы
-      # в static/. Публикация уже собранного каталога (--prebuilt) не запускает сборку на Vercel.
+      # Каталог dist раскладывается по Build Output API Vercel: config.json и статические файлы в static/.
+      # Публикация уже собранного каталога (--prebuilt) не запускает сборку на Vercel.
+      # В config.json — маршрут с заголовком кэша для assets/ и версия формата. У файлов assets/ хеш в имени, поэтому
+      # браузер хранит их год без перепроверки (immutable); favicon.svg и index.html остаются с заголовком Vercel
+      # по умолчанию (max-age=0, must-revalidate), и новая сборка видна сразу. continue: true продолжает маршрутизацию
+      # после совпадения, и файл отдаётся как обычно (https://vercel.com/docs/project-configuration/vercel-json#routes).
+      # Ключи JSON — по алфавиту, как в остальных JSON проекта.
       - env:
           # Команда Vercel (Team ID), проект (Project ID) и токен доступа — секреты окружения production.
           VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
@@ -113,7 +118,18 @@ jobs:
         run: |
           mkdir -p .vercel/output
           mv dist .vercel/output/static
-          echo '{"version":3}' > .vercel/output/config.json
+          cat > .vercel/output/config.json <<'EOF'
+          {
+            "routes": [
+              {
+                "continue": true,
+                "headers": { "Cache-Control": "public, max-age=31536000, immutable" },
+                "src": "/assets/(.*)"
+              }
+            ],
+            "version": 3
+          }
+          EOF
           pnpm dlx vercel@68.6.0 deploy --prebuilt --prod
 
   # E2E-тесты Playwright по production-сборке и проверка доступности (axe, WCAG 2.2 AA).
