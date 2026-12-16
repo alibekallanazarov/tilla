@@ -41,7 +41,8 @@ export function LessonQuestion({ onAnswer, question, questionIndex, selected, to
   }, [])
 
   // После ответа варианты становятся disabled, нажатый тоже: без этого фокус упал бы на <body> (WCAG 2.4.3).
-  // Он переходит на пояснение: оно идёт следующим по порядку чтения.
+  // Он переходит на пояснение: оно идёт следующим по порядку чтения. Скринридер читает его при переходе фокуса,
+  // поэтому у пояснения role="status", а не role="alert": иначе оно прозвучало бы дважды (AGENTS.md).
   const feedbackRef = useRef<HTMLDivElement>(null)
   useEffect(() => {
     if (selected !== null) {

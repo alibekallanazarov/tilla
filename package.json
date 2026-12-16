@@ -66,6 +66,7 @@
     "@tailwindcss/vite": "^4.3.5",
     "@tanstack/eslint-plugin-router": "^1.163.0",
     "@tanstack/router-cli": "^1.168.2",
+    "@tanstack/router-core": "^1.172.0",
     "@tanstack/router-plugin": "^1.170.1",
     "@types/node": "^26.6.11",
     "@types/react": "^19.3.3",

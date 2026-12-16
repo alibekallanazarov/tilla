@@ -10,6 +10,10 @@ permissions:
     # второй — для TanStack Query, которого в проекте нет.
     skills:
       - react-router
+  # Пакет в devDependencies только ради скилла: react-router требует router-core (requires), а pnpm связывает
+  # скиллы лишь прямых зависимостей. Вложенные скиллы (navigation, search-params…) лежат внутри router-core.
+  '@tanstack/router-core':
+    skills: true
   '@tanstack/router-plugin':
     skills: true
 # Каталоги, в которые pnpm связывает скиллы, разрешённые зависимостям.
