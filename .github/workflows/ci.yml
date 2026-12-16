@@ -1,6 +1,6 @@
 # Конвейер GitHub Actions (https://docs.github.com/actions). Ключи упорядочены по алфавиту (yml/sort-keys
-# в eslint.config.js); шаги выполняются в порядке объявления. Действия закреплены по SHA коммита, тег версии —
-# в комментарии: только так версия действия неизменна
+# в tooling/eslint/json-yaml.js); шаги выполняются в порядке объявления. Действия закреплены по SHA коммита,
+# тег версии — в комментарии: только так версия действия неизменна
 # (https://docs.github.com/actions/reference/security/secure-use#using-third-party-actions); их обновляет Dependabot
 # (.github/dependabot.yml).
 

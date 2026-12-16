@@ -47,6 +47,11 @@ describe('lessons content', () => {
     expect(JSON.stringify(emergency)).not.toMatch(/запас/iu)
   })
 
+  // Без непонятных сокращений (AGENTS.md, «Тексты»): банк называется полностью, как в узбекском «Markaziy bank».
+  test('names the Central Bank in full', () => {
+    expect(JSON.stringify(getLessons('ru'))).not.toMatch(/ЦБ/u)
+  })
+
   // Термин переводится одним словом, как в словарях интерфейса (resources.test.ts): текст урока с термином
   // на русском содержит его перевод и на узбекском. Уроки устроены одинаково, поэтому тексты сравниваются по пути.
   test.for([
@@ -71,6 +76,7 @@ describe('lessons content', () => {
   // ʻ (U+02BB) — только знак букв oʻ и gʻ; после других букв нужен tutuq belgisi ʼ (U+02BC), и наоборот.
   test('puts ʻ only after o and g, and ʼ not after them', () => {
     const text = JSON.stringify(getLessons('uz'))
+
     expect(text).not.toMatch(/(?<![og])ʻ/iu)
     expect(text).not.toMatch(/[og]ʼ/iu)
   })

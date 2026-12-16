@@ -84,6 +84,11 @@ describe('dictionaries', () => {
     expect(JSON.stringify(uz)).not.toMatch(/badal/iu)
   })
 
+  // Без непонятных сокращений (AGENTS.md, «Тексты»): банк называется полностью, как в узбекском «Markaziy bank».
+  test('name the Central Bank in full', () => {
+    expect(JSON.stringify(ru)).not.toMatch(/ЦБ/u)
+  })
+
   // Термин переводится одним словом: строка с термином на русском содержит его перевод и на узбекском.
   test.for([
     ['ориентир', 'moʻljal'],
@@ -107,6 +112,7 @@ describe('dictionaries', () => {
   // ʻ (U+02BB) — только знак букв oʻ и gʻ; после других букв нужен tutuq belgisi ʼ (U+02BC), и наоборот.
   test('put ʻ only after o and g, and ʼ not after them', () => {
     const text = JSON.stringify(uz)
+
     expect(text).not.toMatch(/(?<![og])ʻ/iu)
     expect(text).not.toMatch(/[og]ʼ/iu)
   })

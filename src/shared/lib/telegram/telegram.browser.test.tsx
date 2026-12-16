@@ -201,9 +201,11 @@ describe('Telegram environment', () => {
     initTelegram()
 
     setTelegramTheme('app')
+
     expect(mainButtonColors()).toEqual({ bgColor: APP_ACCENT.background, textColor: APP_ACCENT.text })
 
     setTelegramTheme('telegram')
+
     expect(mainButtonColors()).toEqual({ bgColor: '#5288c1', textColor: '#ffffff' })
   })
 
@@ -225,10 +227,12 @@ describe('Telegram environment', () => {
     initTelegram()
 
     setTelegramTheme('telegram')
+
     expect(document.documentElement).toHaveAttribute('data-telegram')
     expect(clientColors()).toEqual({ background: '#f2f2f7', bottomBar: '#f2f2f7', header: 'secondary_bg_color' })
 
     setTelegramTheme('app')
+
     expect(document.documentElement).not.toHaveAttribute('data-telegram')
     expect(clientColors().header).toBe(APP_BACKGROUND.dark)
   })
@@ -326,6 +330,7 @@ describe('Telegram environment', () => {
     sdk.themeParams.textColor.mockReturnValue(undefined)
     initTelegram()
     setTelegramTheme('telegram')
+
     expect(document.documentElement).not.toHaveAttribute('data-telegram')
 
     sdk.themeParams.textColor.mockReturnValue('#f5f5f5')
@@ -456,7 +461,9 @@ describe('Telegram buttons', () => {
       isVisible: true,
       text: 'Result',
     })
+
     clickListeners.get('main')?.()
+
     expect(onClick).toHaveBeenCalledOnce()
   })
 
@@ -494,7 +501,9 @@ describe('Telegram buttons', () => {
     const screen = await render(<SettingsButtonUser onClick={onClick} />)
 
     await expect.element(screen.getByText('Native settings')).toBeVisible()
+
     clickListeners.get('settings')?.()
+
     expect(onClick).toHaveBeenCalledOnce()
   })
 })
@@ -502,9 +511,14 @@ describe('Telegram buttons', () => {
 describe('Telegram storage', () => {
   test('persists through DeviceStorage inside Telegram', async () => {
     await keyValueStorage.setItem('key', 'value')
+
+    // Чтение откатилось бы на localStorage, поэтому запись проверяется и по вызову SDK.
+    expect(sdk.deviceStorage.setItem).toHaveBeenCalledWith('key', 'value')
+    expect(localStorage.getItem('key')).toBeNull()
     await expect(keyValueStorage.getItem('key')).resolves.toBe('value')
 
     await keyValueStorage.removeItem('key')
+
     await expect(keyValueStorage.getItem('key')).resolves.toBeNull()
   })
 
@@ -559,20 +573,15 @@ describe('Telegram storage', () => {
   // Запрос после таймаута не отменён: safePersist узнаёт его исход и снимает предупреждение, если запись прошла.
   test('passes on the late request with the timeout error', async () => {
     vi.useFakeTimers()
-    let answer: () => void = () => undefined
-    sdk.deviceStorage.setItem.mockReturnValueOnce(
-      new Promise<void>((resolve) => {
-        answer = resolve
-      }),
-    )
+    const request = new Promise<void>(() => undefined)
+    sdk.deviceStorage.setItem.mockReturnValueOnce(request)
 
     const failure = Promise.resolve(keyValueStorage.setItem('key', 'value')).catch((error: unknown) => error)
     await vi.advanceTimersByTimeAsync(3000)
     const error = await failure
-    answer()
 
     expect(error).toBeInstanceOf(StorageTimeoutError)
-    await expect((error as StorageTimeoutError).request).resolves.toBeUndefined()
+    expect((error as StorageTimeoutError).request).toBe(request)
   })
 
   // Удаление никто не ждёт: отказ клиента не должен стать необработанной ошибкой. Отказ записи получает

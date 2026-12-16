@@ -43,7 +43,9 @@ describe('progress store', () => {
   test('never takes XP below zero', () => {
     const { addXp } = useProgressStore.getState()
     addXp(5)
+
     addXp(-XP.goalCreated)
+
     expect(useProgressStore.getState().xp).toBe(0)
   })
 })

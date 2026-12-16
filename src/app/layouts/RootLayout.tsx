@@ -1,6 +1,6 @@
 import { useEffect, useRef, useSyncExternalStore, type PropsWithChildren } from 'react'
 
-import { Alert, Button, I18nProvider, Toast, toast } from '@heroui/react'
+import { Alert, Button, I18nProvider, Toast, toastQueue } from '@heroui/react'
 import { Outlet, useMatches, useNavigate } from '@tanstack/react-router'
 import { TanStackRouterDevtools } from '@tanstack/react-router-devtools'
 import { useTranslation } from 'react-i18next'
@@ -30,7 +30,10 @@ const SCREEN_PADDING_CLASS_NAME = {
   },
 } as const
 
-const toastQueue = toast.getQueue()
+// Очередь функции toast — ToastQueue HeroUI (документация: toast, «ToastQueue»): subscribe из документации,
+// visibleToasts из её типов. Оба передают вызов очереди React Aria из toast.getQueue(), по которой видимые тосты
+// считает Toast.Provider, поэтому счёт совпадает. Сама toast.getQueue() не используется: она отдаёт очередь
+// React Aria, экспортированную как UNSTABLE_ToastQueue.
 const subscribeToToasts = (onChange: () => void): (() => void) => toastQueue.subscribe(onChange)
 const hasVisibleToasts = (): boolean => toastQueue.visibleToasts.length > 0
 
@@ -65,7 +68,7 @@ export function RootLayout() {
   // 10 секунд перекрывал бы низ формы вместе с главным действием, поэтому там тосты закрываются.
   useEffect(() => {
     if (!isTabRoute) {
-      toast.clear()
+      toastQueue.clear()
     }
   }, [isTabRoute, pathname])
 
@@ -155,10 +158,12 @@ export function RootLayout() {
   )
 }
 
-// Кнопка в тосте исчезает вместе с ним. Если остались другие тосты, HeroUI переводит фокус на ближайший
-// (с клавиатуры); у последнего он фокус снимает, и тот падает на <body> (WCAG 2.4.3). Тогда фокус переходит
-// на заголовок экрана, как при смене экрана. Проверка — после кадра: HeroUI переносит фокус в layout-эффекте
-// уходящего тоста.
+// Кнопка в тосте исчезает вместе с ним. Фокус с клавиатуры HeroUI переводит на ближайший оставшийся тост,
+// а фокус после касания или клика, как и фокус в последнем тосте, снимает, и тот падает на <body>
+// (WCAG 2.4.3). Тогда фокус переходит на заголовок экрана, как при смене экрана. Проверка — после кадра: HeroUI
+// переносит фокус в layout-эффекте уходящего тоста. При prefers-reduced-motion тост уходит без анимации
+// и без этого эффекта: фокус возвращает React Aria на элемент, где он был до тоста, а на <body> он падает,
+// только если того элемента уже нет.
 function focusScreenHeading(): void {
   requestAnimationFrame(() => {
     if (document.activeElement === document.body) {

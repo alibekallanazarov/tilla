@@ -54,10 +54,12 @@ describe('outside Telegram', () => {
     vi.stubGlobal('matchMedia', () => query)
 
     followSystemColorScheme()
+
     expect(document.documentElement.dataset.theme).toBe('dark')
     expect(document.documentElement).not.toHaveAttribute('data-telegram')
 
     query.dispatchEvent(Object.assign(new Event('change'), { matches: false }))
+
     expect(document.documentElement.dataset.theme).toBe('light')
   })
 })

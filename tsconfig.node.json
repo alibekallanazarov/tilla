@@ -42,6 +42,7 @@
     "noUnusedParameters": true
   },
   // Конфигурация Vite проверяется отдельно от браузерного кода.
-  // Дополнение: и e2e-тесты Playwright с их конфигурацией, они тоже выполняются в Node.js.
-  "include": ["e2e", "playwright.config.ts", "vite.config.ts"]
+  // Дополнение: и её блоки из tooling/vite, а также e2e-тесты Playwright с их конфигурацией, они тоже
+  // выполняются в Node.js.
+  "include": ["e2e", "playwright.config.ts", "tooling/vite", "vite.config.ts"]
 }

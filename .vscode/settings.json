@@ -1,4 +1,9 @@
 {
+  // Блоки по языкам нужны: пользовательские настройки [language] в VS Code приоритетнее общего editor.defaultFormatter.
+  "[javascript]": { "editor.defaultFormatter": "esbenp.prettier-vscode" },
+  "[javascriptreact]": { "editor.defaultFormatter": "esbenp.prettier-vscode" },
+  "[typescript]": { "editor.defaultFormatter": "esbenp.prettier-vscode" },
+  "[typescriptreact]": { "editor.defaultFormatter": "esbenp.prettier-vscode" },
   // Prettier не форматирует XML, поэтому XML форматирует расширение Red Hat.
   "[xml]": {
     "editor.defaultFormatter": "redhat.vscode-xml"

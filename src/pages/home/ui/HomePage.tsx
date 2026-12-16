@@ -55,6 +55,7 @@ export function HomePage() {
   const monthKey = monthKeyOf(todayIso())
   const summary = useMemo(() => summarizeMonth(transactions, monthKey), [transactions, monthKey])
   const avgExpenses = useMemo(() => averageMonthlyExpenses(transactions, monthKey), [transactions, monthKey])
+
   // Подушка — только цели с иконкой подушки: накопления на машину или праздник уже на что-то отложены,
   // и с ними совет создать подушку пропал бы, хотя её нет.
   const reserveGoals = goals.filter((g) => g.icon === 'reserve')
@@ -63,16 +64,20 @@ export function HomePage() {
   // null — месяцев не посчитать: накопления есть, а расходов, кроме сбережений, ещё нет.
   const rawFundMonths = emergencyFundMonths(reserveSaved, avgExpenses)
   const fundMonths = rawFundMonths === null ? null : roundDecimal(rawFundMonths)
+
   // Расходы без записанного дохода — ещё не перерасход: первый расход не должен открывать приложение в красном.
   const hasIncome = summary.income > 0
   const isOverspent = hasIncome && summary.balance < 0
   const hasOnlyExpenses = !hasIncome && summary.expenses > 0
+
   const xp = useProgressStore((s) => s.xp)
   const level = getLevel(xp)
+
   const lessons = useLessons()
   const lessonScores = useProgressStore((s) => s.lessonScores)
   // Следующий — первый урок без зачётного результата, как на экране уроков.
   const nextLesson = lessons.find((l) => !isLessonPassed(lessonScores[l.id] ?? 0, l.quiz.length))
+
   const hasTransactions = transactions.length > 0
   const insights = buildInsights(summary, fundMonths, hasTransactions)
 

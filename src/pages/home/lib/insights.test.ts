@@ -42,6 +42,7 @@ describe('buildInsights', () => {
       1,
       true,
     ).map((i) => i.kind)
+
     expect(kinds).toEqual(['overspend', 'celebrations', 'lowFund'])
   })
 

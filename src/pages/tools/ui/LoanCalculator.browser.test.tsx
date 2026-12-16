@@ -72,11 +72,11 @@ test('announces the term in full words', async () => {
 test('warns when the payment takes more than half of the income', async () => {
   const screen = await render(<LoanCalculator />)
 
-  await expect.element(screen.getByText('Норма ЦБ: не больше 50', { exact: false })).toBeVisible()
+  await expect.element(screen.getByText('Норма Центрального банка: не больше 50', { exact: false })).toBeVisible()
 
   await screen.getByRole('textbox', { name: 'Ваш доход в месяц, сум' }).fill('4000000')
 
-  await expect.element(screen.getByText('Это выше нормы ЦБ', { exact: false })).toBeVisible()
+  await expect.element(screen.getByText('Это выше нормы Центрального банка', { exact: false })).toBeVisible()
 })
 
 // На максимальном сроке совет «увеличьте срок» невыполним: остаётся уменьшить сумму (или выбрать аннуитет).
@@ -107,7 +107,7 @@ test.for([
 
   await screen.getByRole('textbox', { name: 'Ваш доход в месяц, сум' }).fill(income)
 
-  await expect.element(screen.getByText('Норма ЦБ: не больше 50', { exact: false })).toBeVisible()
+  await expect.element(screen.getByText('Норма Центрального банка: не больше 50', { exact: false })).toBeVisible()
   await expect.element(screen.getByText('Первый убывающий платёж занимает', { exact: false })).toBeVisible()
 })
 
@@ -115,6 +115,6 @@ test.for([
 test('does not warn about the differentiated payment within the norm', async () => {
   const screen = await render(<LoanCalculator />)
 
-  await expect.element(screen.getByText('Норма ЦБ: не больше 50', { exact: false })).toBeVisible()
+  await expect.element(screen.getByText('Норма Центрального банка: не больше 50', { exact: false })).toBeVisible()
   await expect.element(screen.getByText('Первый убывающий платёж занимает', { exact: false })).not.toBeInTheDocument()
 })

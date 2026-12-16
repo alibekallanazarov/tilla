@@ -60,8 +60,9 @@ test.describe('core flows (browser mode, Uzbek by default)', () => {
     }
   })
 
-  // E2E идут на production-сборке с CSP (vite.config.ts): нарушение значит, что код делает то, что политика
-  // запрещает. Например, Zod без настройки jitless (src/app/entrypoint/zodConfig.ts) пробует new Function.
+  // E2E идут на production-сборке с CSP (tooling/vite/content-security-policy.ts): нарушение значит, что код
+  // делает то, что политика запрещает. Например, Zod без настройки jitless (src/app/entrypoint/zodConfig.ts)
+  // пробует new Function.
   test('runs without Content Security Policy violations', async ({ page }) => {
     const violations: string[] = []
     await page.exposeFunction('reportViolation', (directive: string) => violations.push(directive))

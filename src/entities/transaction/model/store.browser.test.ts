@@ -30,12 +30,14 @@ describe('transaction store', () => {
     const otherId = useTransactionStore.getState().addTransaction({ ...LUNCH, note: 'Kofe' })
 
     useTransactionStore.getState().updateTransaction(id, { ...LUNCH, amount: 50_000 })
+
     expect(useTransactionStore.getState().transactions).toStrictEqual([
       { ...LUNCH, id: otherId, note: 'Kofe' },
       { ...LUNCH, amount: 50_000, id },
     ])
 
     useTransactionStore.getState().removeTransaction(id)
+
     expect(useTransactionStore.getState().transactions.map((t) => t.id)).toStrictEqual([otherId])
   })
 

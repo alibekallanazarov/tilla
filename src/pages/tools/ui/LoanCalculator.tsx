@@ -136,6 +136,8 @@ export function LoanCalculator() {
             value={dsti}
             valueLabel={fmt.percent(dsti)}
           />
+          {/* Вывод меняется с каждым шагом слайдера: role="status" озвучивает его, не перебивая скринридер,
+              как перебивал бы role="alert" (AGENTS.md, «Сообщения по событию»). */}
           <p className={classNames('text-sm', isDstiOk ? 'text-muted' : 'text-danger')} role="status">
             {t(dstiMessageKey(isDstiOk, isMaxTerm), { share: fmt.percent(dsti) })}
             {isDiffDstiHigh ? (

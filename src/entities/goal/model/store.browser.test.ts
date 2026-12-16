@@ -27,10 +27,12 @@ describe('goal store', () => {
 
     useGoalStore.getState().contribute(firstId, 5)
     useGoalStore.getState().updateGoal(firstId, { deadline: '2028-01', icon: 'gift', target: 150, title: 'Sovgʻa' })
+
     expect(useGoalStore.getState().goals[0]).toMatchObject({ saved: 15, target: 150, title: 'Sovgʻa' })
     expect(useGoalStore.getState().goals[1]).toStrictEqual(second)
 
     useGoalStore.getState().removeGoal(firstId)
+
     expect(useGoalStore.getState().goals).toStrictEqual([second])
   })
 
