@@ -14,18 +14,18 @@ export const lessonsUz: Record<LessonId, LessonContent> = {
         question: '50/30/20 qoidasi daromadning qancha qismini jamgʻarishni tavsiya qiladi?',
       },
       {
-        correctIndex: 1,
+        correctIndex: 2,
         explanation:
           'Oldindan maʼlum boʻlgan katta xarajatni maqsadga aylantirish va uni har oy toʻldirib borish qulayroq.',
-        options: ['Rejalashtirish shart emas', 'Alohida maqsad ochib, oldindan yigʻish', 'Nasiyaga olish'],
+        options: ['Rejalashtirish shart emas', 'Nasiyaga olish', 'Alohida maqsad ochib, oldindan yigʻish'],
         question: 'Yarim yildan keyin toʻy. Bu xarajatni qanday rejalashtirish kerak?',
       },
       {
-        correctIndex: 1,
+        correctIndex: 0,
         explanation: 'Jamgʻarma qolgan puldan emas, birinchi boʻlib ajratiladi.',
         options: [
-          'Avvalo oʻzingizga sarflash',
           'Daromad tushishi bilan jamgʻarmani ajratish',
+          'Avvalo oʻzingizga sarflash',
           'Hisoblarni toʻlamaslik',
         ],
         question: '«Avval oʻzingizga toʻlang» nimani anglatadi?',
@@ -64,9 +64,9 @@ export const lessonsUz: Record<LessonId, LessonContent> = {
     keyTakeaway: 'Muntazam toʻldirish va vaqt eng daromadli investitsiyani izlashdan koʻra koʻproq natija beradi.',
     quiz: [
       {
-        correctIndex: 1,
+        correctIndex: 2,
         explanation: 'Bu kapitallashuv deyiladi: foizlarga ham foiz hisoblanadi.',
-        options: ['Stavkasi yuqori', 'Foiz ilgari olingan foizlarga ham hisoblanadi', 'Yilda bir marta hisoblanadi'],
+        options: ['Stavkasi yuqori', 'Yilda bir marta hisoblanadi', 'Foiz ilgari olingan foizlarga ham hisoblanadi'],
         question: 'Murakkab foiz oddiy foizdan nimasi bilan farq qiladi?',
       },
       {
@@ -116,17 +116,17 @@ export const lessonsUz: Record<LessonId, LessonContent> = {
         question: 'Markaziy bank meʼyoriga koʻra kredit toʻlovlari daromadning qancha qismidan oshmasligi kerak?',
       },
       {
-        correctIndex: 1,
+        correctIndex: 0,
         explanation: 'U kredit tarixiga tushadi va qarz yukini oshiradi.',
-        options: ['Ortiqcha toʻlovsiz boʻlsa, yoʻq', 'Ha, bu ham majburiyat'],
+        options: ['Ha, bu ham majburiyat', 'Ortiqcha toʻlovsiz boʻlsa, yoʻq'],
         question: 'Doʻkondagi nasiya qarz hisoblanadimi?',
       },
       {
-        correctIndex: 1,
+        correctIndex: 2,
         explanation:
           'Kredit olishga taqiq bepul. Uni bekor qilmaguningizcha banklar va mikromoliya tashkilotlari ' +
           'nomingizga kredit bermaydi.',
-        options: ['Hech qanday', 'my.gov.uz orqali kredit olishga taqiq qoʻyish', 'Telefon raqamini almashtirish'],
+        options: ['Hech qanday', 'Telefon raqamini almashtirish', 'my.gov.uz orqali kredit olishga taqiq qoʻyish'],
         question: 'Firibgarlar nomingizga kredit olishidan qanday himoyalanish mumkin?',
       },
     ],
@@ -172,15 +172,15 @@ export const lessonsUz: Record<LessonId, LessonContent> = {
         question: 'Moliyaviy zaxira odatda qancha boʻlishi tavsiya etiladi?',
       },
       {
-        correctIndex: 1,
+        correctIndex: 2,
         explanation: 'Kafolat har bir bankda bitta omonatchi uchun 200 mln soʻmgacha amal qiladi.',
-        options: ['50 mln soʻmgacha', '200 mln soʻmgacha', 'Cheklovsiz istalgan summani'],
+        options: ['50 mln soʻmgacha', '100 mln soʻmgacha', '200 mln soʻmgacha', 'Cheklovsiz istalgan summani'],
         question: '2025-yilgi qonunga koʻra davlat bitta bankda qancha omonatni kafolatlaydi?',
       },
       {
-        correctIndex: 1,
+        correctIndex: 0,
         explanation: 'Shunda har bir qism 200 mln soʻmlik kafolat chegarasidan oshmaydi.',
-        options: ['Hammasini bitta bankda', 'Ikki bankka boʻlib qoʻyish', 'Uyda naqd pulda'],
+        options: ['Ikki bankka boʻlib qoʻyish', 'Hammasini bitta bankda', 'Uyda naqd pulda'],
         question: 'Sizda 350 mln soʻm jamgʻarma bor. Uni qanday saqlash ishonchliroq?',
       },
     ],
@@ -224,9 +224,9 @@ export const lessonsUz: Record<LessonId, LessonContent> = {
         question: 'Omonat yillik 7% beradi, inflyatsiya ham 7%. Pulning xarid qobiliyati nima boʻladi?',
       },
       {
-        correctIndex: 1,
+        correctIndex: 2,
         explanation: 'Birlamchi manbalar: stat.uz va cbu.uz.',
-        options: ['Ijtimoiy tarmoqlarda', 'Statistika qoʻmitasi va Markaziy bank saytlarida', 'Faqat banklarda'],
+        options: ['Ijtimoiy tarmoqlarda', 'Faqat banklarda', 'Statistika qoʻmitasi va Markaziy bank saytlarida'],
         question: 'Oʻzbekistonda inflyatsiya boʻyicha rasmiy maʼlumotlar qayerda eʼlon qilinadi?',
       },
       {
@@ -264,18 +264,18 @@ export const lessonsUz: Record<LessonId, LessonContent> = {
     keyTakeaway: 'Muntazam, turli vositalarga va faqat yaqin yillarda kerak boʻlmaydigan pulni investitsiya qiling.',
     quiz: [
       {
-        correctIndex: 1,
+        correctIndex: 2,
         explanation: 'Yuqori daromad kafolati va yangi ishtirokchilarni jalb qilgani uchun haq toʻlash piramidaga xos.',
-        options: ['Omadli imkoniyat', 'Moliyaviy piramida belgilari', 'Oddiy omonat'],
+        options: ['Omadli imkoniyat', 'Oddiy omonat', 'Moliyaviy piramida belgilari'],
         question:
           'Sizga oyiga 10% xavfsiz daromad va har bir taklif qilingan odam uchun bonus vaʼda qilinmoqda. Bu nima?',
       },
       {
-        correctIndex: 1,
+        correctIndex: 0,
         explanation: 'U bitta aktivdagi muvaffaqiyatsizlikning butun portfelga taʼsirini kamaytiradi.',
         options: [
-          'Bitta istiqbolli aksiyani sotib olish',
           'Mablagʻni turli aktivlar oʻrtasida taqsimlash',
+          'Bitta istiqbolli aksiyani sotib olish',
           'Tez-tez savdo qilish',
         ],
         question: 'Diversifikatsiya nima?',
@@ -323,10 +323,10 @@ export const lessonsUz: Record<LessonId, LessonContent> = {
           'Bank nomidan qoʻngʻiroq qilib, operatsiyani bekor qilish uchun SMS-kodni soʻrashmoqda. Nima qilasiz?',
       },
       {
-        correctIndex: 1,
+        correctIndex: 2,
         explanation:
           'Akkaunt buzilgan boʻlishi mumkin. Iltimosni boshqa yoʻl bilan, yaxshisi qoʻngʻiroq qilib tekshiring.',
-        options: ['Darhol oʻtkazish', 'Unga telefon qilib aniqlash', 'Kartangiz maʼlumotlarini yuborish'],
+        options: ['Darhol oʻtkazish', 'Kartangiz maʼlumotlarini yuborish', 'Unga telefon qilib aniqlash'],
         question: 'Telegramda tanishingiz kartaga shoshilinch qarz soʻramoqda. Qanday yoʻl tutasiz?',
       },
       {

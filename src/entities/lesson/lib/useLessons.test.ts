@@ -37,6 +37,21 @@ describe('lessons content', () => {
     }
   })
 
+  // Зачёт — половина верных ответов (isLessonPassed в entities/progress). Если половина верных ответов урока
+  // стоит на одной позиции, его проходит тот, кто всегда выбирает один и тот же по счёту вариант. Позиции
+  // в обоих языках одинаковые (тест выше), поэтому проверяется русская версия.
+  test('does not let one answer position pass a lesson', () => {
+    const passedByOnePosition = getLessons('ru')
+      .filter(({ quiz }) => {
+        const positions = quiz.map((question) => question.correctIndex)
+
+        return positions.some((position) => positions.filter((p) => p === position).length * 2 >= quiz.length)
+      })
+      .map((lesson) => lesson.id)
+
+    expect(passedByOnePosition).toStrictEqual([])
+  })
+
   // Один термин для одного понятия (AGENTS.md, «Тексты»): деньги, которые добавляют к цели или вкладу, —
   // «пополнение» (toʻldirish), а сумма на чёрный день — «подушка безопасности» (moliyaviy zaxira).
   test('uses the app terms for contributions and the emergency fund', () => {
