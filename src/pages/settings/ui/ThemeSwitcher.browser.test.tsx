@@ -29,9 +29,9 @@ test('switches the theme from the keyboard', async () => {
   // Tab переводит фокус на выбранный вариант, стрелка выбирает соседний (шаблон радиогруппы WAI-ARIA APG).
   await userEvent.tab()
   await expect.element(app).toHaveFocus()
+
   await userEvent.keyboard('{ArrowRight}')
   await expect.element(telegram).toHaveFocus()
-
   await expect.element(screen.getByRole('radiogroup', { name: 'Тема' })).toBeVisible()
   await expect.element(telegram).toBeChecked()
   expect(useThemeStore.getState().theme).toBe('telegram')

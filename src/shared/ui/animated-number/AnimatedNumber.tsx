@@ -42,7 +42,7 @@ export function AnimatedNumber({ durationMs = 700, format, value }: Readonly<Ani
     return () => {
       cancelAnimationFrame(frame)
     }
-  }, [value, durationMs])
+  }, [durationMs, value])
 
   return <span className="tabular-nums">{format(display)}</span>
 }

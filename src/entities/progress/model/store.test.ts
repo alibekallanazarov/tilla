@@ -22,6 +22,7 @@ describe('progress store', () => {
 
   test('grants lesson XP only on improvement', () => {
     const { completeLesson } = useProgressStore.getState()
+
     expect(completeLesson('budget', 2, 3)).toBe(XP.lessonCompleted)
     expect(completeLesson('budget', 2, 3)).toBe(0)
     expect(completeLesson('budget', 3, 3)).toBe(XP.perfectQuiz)
@@ -33,6 +34,7 @@ describe('progress store', () => {
 
   test('grants the lesson reward with the first passing score, not for a failed quiz', () => {
     const { completeLesson } = useProgressStore.getState()
+
     expect(completeLesson('budget', 0, 3)).toBe(0)
     expect(completeLesson('budget', 1, 3)).toBe(0)
     expect(completeLesson('budget', 2, 3)).toBe(XP.lessonCompleted)

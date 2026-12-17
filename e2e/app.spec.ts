@@ -175,6 +175,7 @@ test.describe('core flows (browser mode, Uzbek by default)', () => {
     await page.getByRole('link', { name: 'Operatsiya qoʻshish' }).click()
     // Дата — три списка (день, месяц, год); открывается список годов.
     await page.getByRole('button', { name: /Yil/ }).click()
+
     const year = new Date().getFullYear()
     // Самая поздняя дата — сегодня, поэтому список годов заканчивается текущим.
     await expect(page.getByRole('option', { name: String(year) })).toBeVisible()
@@ -297,8 +298,8 @@ test.describe('core flows (browser mode, Uzbek by default)', () => {
 
     await page.getByRole('button', { name: 'Maqsadni oʻchirish' }).click()
     await expect(page.getByText('Hozircha maqsadlar yoʻq')).toBeVisible()
-    await undoIn(page, 'Maqsad oʻchirildi')
 
+    await undoIn(page, 'Maqsad oʻchirildi')
     await expect(page.getByRole('link', { name: /Toʻy/ })).toBeVisible()
   })
 

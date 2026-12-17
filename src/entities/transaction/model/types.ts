@@ -2,7 +2,7 @@ import { z } from 'zod'
 
 import { CATEGORY_IDS } from './categoryIds'
 
-export const TRANSACTION_TYPES = ['income', 'expense'] as const
+export const TRANSACTION_TYPES = ['expense', 'income'] as const
 
 export const transactionSchema = z.object({
   // Целые сумы: тийины в повседневных расчётах не используются.

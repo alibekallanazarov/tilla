@@ -27,7 +27,6 @@ test('counts only passed lessons as completed', async () => {
 
   await expect.element(screen.getByText('Пройдено 1 из 7 уроков')).toBeVisible()
   const emergencyLesson = screen.getByRole('link', { exact: false, name: 'Подушка безопасности' })
-
   await expect.element(emergencyLesson).toMatchTextContent('0 из 3')
 })
 

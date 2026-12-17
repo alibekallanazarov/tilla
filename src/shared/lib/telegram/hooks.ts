@@ -54,7 +54,7 @@ export function useMainButton(options: MainButtonOptions | null, onClick: () => 
       off()
       mainButton.setParams({ isVisible: false })
     }
-  }, [isNative, hasButton])
+  }, [hasButton, isNative])
 
   useEffect(() => {
     if (!isNative || text === undefined) {
@@ -63,7 +63,7 @@ export function useMainButton(options: MainButtonOptions | null, onClick: () => 
 
     // Клиенты до Bot API 7.10 игнорируют параметр эффекта блеска.
     mainButton.setParams({ hasShineEffect, isVisible: true, text })
-  }, [isNative, text, hasShineEffect])
+  }, [hasShineEffect, isNative, text])
 
   return isNative && hasButton
 }

@@ -74,6 +74,7 @@ test('shows the savings error only after leaving the target', async () => {
   await userEvent.type(target, '2')
 
   await expect.element(saved).not.toHaveAttribute('aria-invalid', 'true')
+
   await userEvent.tab()
   await expect.element(saved).toHaveAccessibleDescription('Введите сумму меньше суммы цели')
 })

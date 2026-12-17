@@ -23,7 +23,6 @@ test('lets a component style override the shared component it is built from', as
   )
 
   const closeButton = screen.getByRole('button', { name: 'Закрыть' })
-
   await expect.element(closeButton).toHaveStyle({ position: 'absolute' })
 })
 

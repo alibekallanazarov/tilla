@@ -31,6 +31,7 @@ test('shows the error text when the app crashes after startup', async () => {
   vi.stubGlobal('reportError', vi.fn())
   vi.spyOn(console, 'error').mockImplementation(() => undefined)
   vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+
   await import('./main')
   await expect.element(root).toHaveTextContent('Экран')
 

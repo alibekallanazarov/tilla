@@ -29,8 +29,8 @@ export function LoanCalculator() {
   const { amount, income, months, rate } = useCalculatorStore((s) => s.loan)
   const update = useCalculatorStore((s) => s.update)
 
-  const annuity = useMemo(() => annuitySchedule(amount, rate, months), [amount, rate, months])
-  const diff = useMemo(() => differentiatedSchedule(amount, rate, months), [amount, rate, months])
+  const annuity = useMemo(() => annuitySchedule(amount, rate, months), [amount, months, rate])
+  const diff = useMemo(() => differentiatedSchedule(amount, rate, months), [amount, months, rate])
   const firstAnnuity = annuity.payments[0]?.payment ?? 0
   const interestShare = firstAnnuity > 0 ? (annuity.payments[0]?.interest ?? 0) / firstAnnuity : 0
   const firstDifferentiated = diff.payments[0]?.payment ?? 0

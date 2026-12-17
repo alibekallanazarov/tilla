@@ -307,6 +307,7 @@ test('keeps the end of the screen above a toast', async () => {
   await screen.getByRole('link', { name: 'Цели' }).click()
   await screen.getByRole('link', { exact: false, name: 'Подушка' }).click()
   await screen.getByRole('button', { name: '+100 тыс.' }).click()
+
   const remove = screen.getByRole('button', { name: 'Удалить цель' })
   await expectAboveToast('Цель пополнена', remove.element())
 

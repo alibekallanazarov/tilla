@@ -61,7 +61,6 @@ test('asks to save the whole rest at once when the deadline is this month', asyn
   const screen = await renderDetailsPage(addGoal({ deadline: '2026-12' }))
 
   const pace = screen.getByText('Срок подошёл.', { exact: false })
-
   await expect.element(pace).toBeVisible()
   expect(pace.element().textContent.replaceAll(/\s/gu, ' ')).toBe('Срок подошёл. Осталось накопить 600 000 сум')
 })
@@ -71,7 +70,6 @@ test('asks for a monthly amount until the deadline', async () => {
   const screen = await renderDetailsPage(addGoal({ deadline: '2027-06' }))
 
   const pace = screen.getByText('Откладывайте', { exact: false })
-
   await expect.element(pace).toBeVisible()
   expect(pace.element().textContent.replaceAll(/\s/gu, ' ')).toBe(
     'Откладывайте 100 000 сум в месяц. До срока 6 месяцев.',

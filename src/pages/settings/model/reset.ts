@@ -13,7 +13,7 @@ export function resetUserData(): void {
   const { locale } = useLanguageStore.getState()
   const { theme } = useThemeStore.getState()
 
-  for (const store of [useTransactionStore, useGoalStore, useProgressStore, useLanguageStore, useThemeStore]) {
+  for (const store of [useGoalStore, useLanguageStore, useProgressStore, useThemeStore, useTransactionStore]) {
     store.persist.clearStorage()
   }
 

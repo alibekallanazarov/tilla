@@ -53,8 +53,8 @@ export function HomePage() {
   const goals = useGoalStore((s) => s.goals)
 
   const monthKey = monthKeyOf(todayIso())
-  const summary = useMemo(() => summarizeMonth(transactions, monthKey), [transactions, monthKey])
-  const avgExpenses = useMemo(() => averageMonthlyExpenses(transactions, monthKey), [transactions, monthKey])
+  const summary = useMemo(() => summarizeMonth(transactions, monthKey), [monthKey, transactions])
+  const avgExpenses = useMemo(() => averageMonthlyExpenses(transactions, monthKey), [monthKey, transactions])
 
   // Подушка — только цели с иконкой подушки: накопления на машину или праздник уже на что-то отложены,
   // и с ними совет создать подушку пропал бы, хотя её нет.

@@ -22,7 +22,7 @@ export function CompoundCalculator() {
 
   const points = useMemo(
     () => compoundGrowth({ annualRate: rate, initial, monthly, years: period }),
-    [initial, monthly, rate, period],
+    [initial, monthly, period, rate],
   )
   const last = points.at(-1) ?? { balance: 0, contributed: 0 }
   const doubling = ruleOf72(rate)

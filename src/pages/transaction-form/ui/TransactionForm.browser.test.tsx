@@ -117,6 +117,7 @@ test('edits a saved operation in place, without granting XP again', async () => 
   await expect.element(amount).toHaveValue('380 000')
   await expect.element(amount).not.toHaveFocus()
   await expect.element(screen.getByRole('radio', { name: /Кафе/ })).toBeChecked()
+
   await amount.fill('420000')
   await screen.getByRole('button', { name: 'Сохранить' }).click()
 
@@ -213,6 +214,7 @@ test('says that a savings operation does not change goals', async () => {
   const hint = 'Эта операция не пополнит цель. Пополните цель на её экране.'
 
   await expect.element(screen.getByText(hint)).not.toBeInTheDocument()
+
   await screen.getByText('Сбережения').click()
 
   await expect.element(categories).toHaveAccessibleDescription(hint)
@@ -223,6 +225,7 @@ test('shows no amount error before the first save, even after the focused amount
   const amount = screen.getByRole('textbox', { name: 'Сумма, сум' })
 
   await expect.element(amount).toHaveFocus()
+
   await screen.getByText('Доход').click()
 
   await expect.element(amount).toBeValid()

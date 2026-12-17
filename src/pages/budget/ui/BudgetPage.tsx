@@ -36,13 +36,13 @@ export function BudgetPage() {
     select: ({ month }) => (month !== undefined && month < currentMonth ? month : currentMonth),
   })
 
-  const summary = useMemo(() => summarizeMonth(transactions, monthKey), [transactions, monthKey])
+  const summary = useMemo(() => summarizeMonth(transactions, monthKey), [monthKey, transactions])
   const days = useMemo(
     () =>
       groupByDay(
         transactions.filter((tx) => monthKeyOf(tx.date) === monthKey).sort((a, b) => b.date.localeCompare(a.date)),
       ),
-    [transactions, monthKey],
+    [monthKey, transactions],
   )
 
   const dayIdPrefix = useId()

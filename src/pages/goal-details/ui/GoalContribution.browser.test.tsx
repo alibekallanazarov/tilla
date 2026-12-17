@@ -59,7 +59,6 @@ test('keeps the amount field clear of the withdraw button at 320px', async () =>
 
   const field = screen.getByRole('textbox', { name: 'Другая сумма' }).element()
   const withdraw = screen.getByRole('button', { name: 'Снять сумму' }).element()
-
   expect(field.getBoundingClientRect().right).toBeLessThanOrEqual(withdraw.getBoundingClientRect().left)
 })
 

@@ -106,6 +106,5 @@ test('shows the allowed range', async () => {
   const screen = await renderField()
 
   const field = screen.getByRole('textbox', { name: 'Сумма, сум' })
-
   await expect.element(field).toHaveAccessibleDescription('10 000 – 1 000 000')
 })

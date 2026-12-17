@@ -42,9 +42,9 @@ test('switches the language from the keyboard', async () => {
   // Tab переводит фокус на выбранный вариант, стрелка выбирает соседний (шаблон радиогруппы WAI-ARIA APG).
   await userEvent.tab()
   await expect.element(russian).toHaveFocus()
+
   await userEvent.keyboard('{ArrowLeft}')
   await expect.element(uzbek).toHaveFocus()
-
   await expect.element(uzbek).toBeChecked()
   expect(useLanguageStore.getState().locale).toBe('uz')
 })

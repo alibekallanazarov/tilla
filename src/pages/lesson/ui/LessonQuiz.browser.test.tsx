@@ -60,6 +60,7 @@ test('ignores the second press of a double press on «Result»', async () => {
 
   waitForStepPause()
   await screen.getByRole('button', { name: 'Следующий урок' }).click()
+
   expect(onOpenLesson).toHaveBeenCalledOnce()
 })
 
@@ -81,6 +82,7 @@ test('walks through reading, quiz and result, granting XP for a perfect score', 
   }
 
   await expect.element(screen.getByText(`+${String(XP.lessonCompleted + XP.perfectQuiz)} XP`)).toBeVisible()
+
   waitForStepPause()
   await screen.getByRole('button', { name: 'Следующий урок' }).click()
 
@@ -88,6 +90,7 @@ test('walks through reading, quiz and result, granting XP for a perfect score', 
   expect(useProgressStore.getState().lessonScores[lesson?.id ?? '']).toBe(quiz.length)
 
   await screen.getByRole('button', { name: 'К урокам' }).click()
+
   expect(onDone).toHaveBeenCalledOnce()
 })
 

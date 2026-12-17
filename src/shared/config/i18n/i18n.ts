@@ -26,7 +26,7 @@ export function initI18n(telegramLanguageCode: string | undefined): typeof i18n 
     interpolation: { escapeValue: false },
     lng: effectiveLocale(),
     resources,
-    supportedLngs: ['uz', 'ru'],
+    supportedLngs: ['ru', 'uz'],
   })
 
   useLanguageStore.subscribe(() => {

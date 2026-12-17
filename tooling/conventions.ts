@@ -52,7 +52,7 @@ const ownDocs = files.filter((file) => {
   return file.endsWith('.md') && (skill === undefined || OWN_SKILLS.has(skill))
 })
 
-// Размер инструкций агента: CLAUDE.md и AGENTS.md — до 200 строк, SKILL.md — до 500 (документация Claude Code:
+// Размер инструкций агента: AGENTS.md и CLAUDE.md — до 200 строк, SKILL.md — до 500 (документация Claude Code:
 // memory, skills). Длинные инструкции занимают контекст, и агент хуже их соблюдает.
 const limitOf = (file: string): number | undefined => {
   if (file.endsWith('SKILL.md')) {
@@ -70,9 +70,9 @@ const checkInstructionSize = (): void => {
   }
 }
 
-// Ссылки в документации: путь в обратных кавычках, который начинается с отслеживаемого элемента корня (src/,
-// tooling/, AGENTS.md…), существует, а pnpm run называет скрипт из package.json. Шаблоны и заполнители (<имя>, *, …,
-// {}) не проверяются, как и разделы о файлах другого проекта, которых здесь нет намеренно.
+// Ссылки в документации: путь в обратных кавычках, который начинается с отслеживаемого элемента корня (AGENTS.md,
+// src/, tooling/…), существует, а pnpm run называет скрипт из package.json. Шаблоны и заполнители (<имя>, *, …, {}) не
+// проверяются, как и разделы о файлах другого проекта, которых здесь нет намеренно.
 const FOREIGN_SECTIONS = new Set(['## Отличия от шаблона'])
 // Файлы и каталоги из списка выше: файл, который git игнорирует (локальный или созданный установкой), ссылкой не
 // считается, иначе проверка зависела бы от машины. Новый файл, ещё не добавленный в git, считается: без коммита его
@@ -88,6 +88,7 @@ const checkLine = (at: string, line: string): void => {
       report('links', at, `нет файла или каталога ${target}`)
     }
   }
+
   for (const [, script = ''] of line.matchAll(/pnpm run ([\w:-]+)/g)) {
     if (!(script in pkg.scripts)) {
       report('links', at, `нет скрипта ${script} в package.json`)
@@ -129,6 +130,7 @@ const checkGitlabImages = (node: string | undefined): void => {
     const nodeImage = /image: node:(\d+)/.exec(line)?.[1]
     const runtime = /pnpm runtime set node (\d+)/.exec(line)?.[1]
     const playwrightImage = /mcr\.microsoft\.com\/playwright:v([\d.]+)-/.exec(line)?.[1]
+
     if (nodeImage !== undefined) {
       compare(at, 'образ Node.js', nodeImage, node)
     }
@@ -150,6 +152,7 @@ const checkVersions = (): void => {
   if (existsSync('.gitlab-ci.yml')) {
     checkGitlabImages(node)
   }
+
   const router = readJson('node_modules/@tanstack/react-router/package.json') as {
     dependencies: Record<string, string>
   }
@@ -165,6 +168,7 @@ const checkSkillCopies = (): void => {
       return dir !== undefined && skillOf(file) !== undefined ? [file.slice(dir.length + 1)] : []
     }),
   )
+
   for (const name of names) {
     const [agents = '', claude = ''] = SKILL_DIRS.map((dir) => `${dir}/${name}`)
     if (!existsSync(agents) || !existsSync(claude)) {
@@ -188,6 +192,7 @@ const checkEnv = (): void => {
   const declared = envNames('src/app/declarations/vite/client.d.ts', /readonly (VITE_\w+)/g)
   const example = envNames('.env.example', /^(VITE_\w+)=/gm)
   const readme = envNames('README.md', /^\| `(VITE_\w+)`/gm)
+
   if (example !== declared || readme !== declared) {
     report('env', 'src/app/declarations/vite/client.d.ts', `${declared}; .env.example: ${example}; README: ${readme}`)
   }

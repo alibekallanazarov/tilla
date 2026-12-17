@@ -79,6 +79,7 @@ export function safePersist<State, Persisted>({
     failedWrites.delete(name)
     lastWrite += 1
     const writeId = lastWrite
+
     const onSuccess = () => {
       if (writeId === lastWrite) {
         failedWrites.delete(name)

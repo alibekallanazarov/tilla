@@ -25,6 +25,7 @@ describe('summarizeMonth', () => {
       ],
       '2026-12',
     )
+
     expect(summary).toMatchObject({ balance: 400, expenses: 600, income: 1000 })
     expect(summary.buckets).toEqual({ needs: 300, savings: 100, wants: 200 })
     expect(summary.byCategory[0]).toEqual({ amount: 300, categoryId: 'food' })
