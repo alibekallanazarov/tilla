@@ -145,6 +145,17 @@ test.describe('core flows (browser mode, Uzbek by default)', () => {
     await expect(tabs.getByRole('link', { name: 'Hisoblar' })).toHaveAttribute('aria-current', 'page')
   })
 
+  // Чанк экрана загружается с касания ссылки, а не после нажатия: на телефоне нажатие длится дольше касания,
+  // и к его концу экран уже загружен или загружается.
+  test('loads a screen as soon as its link is touched', async ({ page }) => {
+    await page.goto('/')
+    const chunk = page.waitForResponse(/\/assets\/transaction-form-[\w-]+\.js$/)
+
+    await page.getByRole('link', { name: 'Operatsiya qoʻshish' }).dispatchEvent('touchstart')
+
+    expect((await chunk).ok()).toBe(true)
+  })
+
   test('adds an expense, shows it on the dashboard and keeps it after reload', async ({ page }) => {
     await page.goto('/')
     await page.getByRole('link', { name: 'Operatsiya qoʻshish' }).click()

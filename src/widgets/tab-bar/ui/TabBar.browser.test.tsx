@@ -6,7 +6,7 @@ import {
   Outlet,
   RouterProvider,
 } from '@tanstack/react-router'
-import { expect, test } from 'vitest'
+import { expect, test, vi } from 'vitest'
 import { render } from 'vitest-browser-react'
 import { userEvent } from 'vitest/browser'
 
@@ -19,6 +19,9 @@ const SCREENS = [
   { path: '/tools', title: 'Tools' },
   { path: '/learn', title: 'Learn' },
 ] as const
+
+// Загрузчик маршрута вызывается и при предзагрузке: по нему видно, какие экраны загружены до перехода.
+const loadScreen = vi.fn<(path: string) => void>()
 
 function Layout() {
   return (
@@ -34,7 +37,14 @@ async function renderTabBar(initialEntry: string) {
   const rootRoute = createRootRoute({ component: Layout })
   const routeTree = rootRoute.addChildren(
     SCREENS.map(({ path, title }) =>
-      createRoute({ component: () => <h1>{title}</h1>, getParentRoute: () => rootRoute, path }),
+      createRoute({
+        component: () => <h1>{title}</h1>,
+        getParentRoute: () => rootRoute,
+        loader: () => {
+          loadScreen(path)
+        },
+        path,
+      }),
     ),
   )
   const router = createRouter({ history: createMemoryHistory({ initialEntries: [initialEntry] }), routeTree })
@@ -53,6 +63,15 @@ test('keeps the tab current whatever its search params', async () => {
   const screen = await renderTabBar('/budget?month=2026-01')
 
   await expect.element(screen.getByRole('link', { name: 'Бюджет' })).toHaveAttribute('aria-current', 'page')
+})
+
+// Панель видна на каждом экране вкладки: экраны вкладок загружаются заранее, первое переключение не ждёт загрузки.
+test('loads the other tabs before they are pressed', async () => {
+  await renderTabBar('/')
+
+  await expect
+    .poll(() => loadScreen.mock.calls.flat())
+    .toEqual(expect.arrayContaining(['/budget', '/goals', '/tools', '/learn']))
 })
 
 test('opens tabs by click and from the keyboard', async () => {

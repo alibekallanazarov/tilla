@@ -11,6 +11,9 @@ export const router = createRouter({
   defaultNotFoundComponent: NotFoundPage,
   // Показывается, только если чанк экрана загружается медленно (после задержки defaultPendingMs роутера).
   defaultPendingComponent: RoutePending,
+  // Чанк экрана загружается по намерению перейти, до нажатия: при наведении на ссылку, фокусе и касании.
+  // Иначе до загрузки чанка оставался бы прежний экран. Загрузчиков у маршрутов нет: предзагружаются только компоненты.
+  defaultPreload: 'intent',
   // Селекторы (useLoaderData, useSearch и т. п.) возвращают прежние ссылки на неизменившиеся данные,
   // поэтому компонент не перерисовывается, если выбранные данные не изменились.
   defaultStructuralSharing: true,

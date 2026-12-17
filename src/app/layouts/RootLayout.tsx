@@ -1,7 +1,7 @@
 import { useEffect, useRef, useSyncExternalStore, type PropsWithChildren } from 'react'
 
 import { Alert, Button, I18nProvider, Toast, toastQueue } from '@heroui/react'
-import { Outlet, useMatches, useNavigate } from '@tanstack/react-router'
+import { Outlet, useMatches, useNavigate, useRouter } from '@tanstack/react-router'
 import { TanStackRouterDevtools } from '@tanstack/react-router-devtools'
 import { useTranslation } from 'react-i18next'
 
@@ -97,9 +97,18 @@ export function RootLayout() {
   }, [isPending, pathname])
 
   const navigate = useNavigate()
-  useSettingsButton(() => {
+  const hasSettingsButton = useSettingsButton(() => {
     void navigate({ to: '/settings' })
   })
+
+  // Нативный пункт «Настройки» переходит через navigate, а не Link, и предзагрузка по намерению его не касается:
+  // экран настроек загружается заранее, чтобы пункт открывал его без ожидания чанка.
+  const router = useRouter()
+  useEffect(() => {
+    if (hasSettingsButton) {
+      void router.preloadRoute({ to: '/settings' })
+    }
+  }, [hasSettingsButton, router])
 
   const hasToasts = useSyncExternalStore(subscribeToToasts, hasVisibleToasts)
   const storageFailure = useSyncExternalStore(subscribeToStorageFailure, getStorageFailure)

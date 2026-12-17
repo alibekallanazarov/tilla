@@ -29,7 +29,8 @@ export default defineConfig({
     // - generatedRouteTree: дерево маршрутов генерируется рядом с конфигурацией роутера в src/app/router;
     // - routesDirectory: файловые маршруты лежат в слое app (src/app/routes), а не в src/routes по умолчанию.
     tanstackRouter({
-      // Компоненты маршрутов выносятся в отдельные чанки, которые загружаются при переходе.
+      // Компоненты маршрутов выносятся в отдельные чанки, которые загружаются при переходе или заранее
+      // (предзагрузка в src/app/router/router.ts).
       autoCodeSplitting: true,
     }),
     // Компиляция JSX и Fast Refresh для React.

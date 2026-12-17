@@ -43,6 +43,10 @@ export function TabBar() {
             onClick={() => {
               haptic.selection()
             }}
+            // Панель видна на каждом экране вкладки, и приложение открывается с вкладки, поэтому экраны вкладок
+            // загружаются при отрисовке панели, а не по намерению (defaultPreload в src/app/router): первое
+            // переключение вкладки не ждёт загрузки чанка.
+            preload="render"
             to={to}
           >
             <span className="rounded-full px-4 py-1 transition-colors group-aria-[current=page]:bg-accent-soft">

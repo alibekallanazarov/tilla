@@ -146,6 +146,29 @@ test('opens settings from the native Settings button', async () => {
   await expect.element(screen.getByRole('heading', { level: 1, name: 'Настройки' })).toBeVisible()
 })
 
+// Пункт меню Telegram — не ссылка, и предзагрузка по намерению его не касается: экран настроек загружается заранее.
+test('loads the settings screen before the native Settings button is pressed', async () => {
+  sdk.settingsButton.show.isAvailable.mockReturnValue(true)
+  const loadSettings = vi.fn()
+  const rootRoute = createRootRoute({ component: RootLayout })
+  const homeRoute = createRoute({ component: () => <h1>Главная</h1>, getParentRoute: () => rootRoute, path: '/' })
+  // Путь из приложения: тип preloadRoute проверяется по его маршрутам.
+  const settingsRoute = createRoute({
+    component: () => <h1>Настройки</h1>,
+    getParentRoute: () => rootRoute,
+    loader: loadSettings,
+    path: '/settings',
+  })
+  const router = createRouter({
+    history: createMemoryHistory(),
+    routeTree: rootRoute.addChildren([homeRoute, settingsRoute]),
+  })
+
+  await render(<RouterProvider router={router} />)
+
+  await expect.poll(() => loadSettings).toHaveBeenCalled()
+})
+
 // Медленный экран сначала показывает индикатор загрузки без заголовка: фокус встаёт на h1, когда экран готов.
 test('moves focus to the heading of a screen that loaded slowly', async () => {
   let finishLoading: (value?: unknown) => void = () => undefined
