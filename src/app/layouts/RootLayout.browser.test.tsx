@@ -292,7 +292,7 @@ test('keeps the end of the screen above a toast', async () => {
     toast.clear()
     await page.viewport(414, 896)
   })
-  for (const title of ['Подушка', 'Телефон', 'Машина', 'Жильё', 'Отпуск', 'Учёба']) {
+  for (const title of ['Жильё', 'Машина', 'Отпуск', 'Подушка', 'Телефон', 'Учёба']) {
     useGoalStore.getState().addGoal({ deadline: '2099-01', icon: 'reserve', saved: 0, target: 6_000_000, title })
   }
 
@@ -353,6 +353,7 @@ test.for(LANGUAGES)('keeps every undo toast within the reserved height in %s at 
     'goals.withdrawn',
   ] as const
   const tooHigh: string[] = []
+
   for (const key of keys) {
     const text = i18n.t(key, { amount })
     showUndoToast(text, i18n.t('common.undo'), vi.fn())

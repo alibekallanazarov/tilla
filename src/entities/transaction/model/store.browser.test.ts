@@ -20,6 +20,7 @@ describe('transaction store', () => {
 
   test('puts a new transaction first and returns its id', () => {
     useTransactionStore.getState().addTransaction(LUNCH)
+
     const id = useTransactionStore.getState().addTransaction({ ...LUNCH, amount: 10_000 })
 
     expect(useTransactionStore.getState().transactions.map((t) => [t.id, t.amount])[0]).toStrictEqual([id, 10_000])

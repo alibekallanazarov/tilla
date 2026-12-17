@@ -60,7 +60,7 @@ test('shows the pace of each goal', async () => {
   addGoal({ deadline: '2027-06', saved: 1_000_000, target: 1_000_000, title: 'Готовая' })
   const screen = await renderGoalsPage()
 
-  const links = screen.getByRole('link', { name: /Срочная|Плановая|Готовая/ })
+  const links = screen.getByRole('link', { name: /Готовая|Плановая|Срочная/ })
   await expect.element(links.first()).toBeVisible()
   expect(links.elements().map((link) => link.textContent.replaceAll(/\s/gu, ' '))).toStrictEqual([
     'Срочная400 тыс. из 1 млн сумСрок подошёл, осталось 600 тыс. сум',

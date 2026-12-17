@@ -183,8 +183,8 @@
 /* (HeroUI theming: components.md). Цвета компонентов здесь не меняются: только размеры, радиусы и шрифт. */
 @layer components {
   /* Секции: радиус полей вместо 32px HeroUI, ближе к сгруппированным секциям Telegram. */
-  .card,
-  .alert {
+  .alert,
+  .card {
     border-radius: var(--radius-xl);
   }
 

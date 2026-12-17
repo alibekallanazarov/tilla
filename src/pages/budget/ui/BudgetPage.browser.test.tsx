@@ -42,7 +42,7 @@ test('lists operations of the current month by day, newest day first', async () 
   // Суммы со знаком: доход +, расход −; в суммах неразрывные пробелы.
   expect(
     screen
-      .getByRole('link', { name: /Рынок|Зарплата/ })
+      .getByRole('link', { name: /Зарплата|Рынок/ })
       .elements()
       .map((link) => link.textContent.replaceAll(/\s/gu, ' ')),
   ).toStrictEqual(['РынокПродукты−150 000 сум', 'ЗарплатаЗарплата+5 000 000 сум'])

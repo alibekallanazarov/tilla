@@ -135,6 +135,7 @@ test('marks wrong answers, grants no XP for a failed quiz and lets it be retaken
     await expect
       .element(screen.getByRole('button', { exact: false, name: 'верный ответ' }))
       .toMatchTextContent(question.options[question.correctIndex] ?? '')
+
     await screen.getByRole('button', { name: nextButtonName(index, quiz.length) }).click()
   }
 
