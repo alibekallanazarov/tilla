@@ -1,10 +1,10 @@
 # Дерево маршрутов генерирует TanStack Router в собственном формате; Prettier его не переформатирует.
 **/generatedRouteTree.ts
 # Скиллы HeroUI скопированы из github.com/heroui-inc/heroui/skills и обновляются оттуда, скиллы TanStack Router —
-# ссылки pnpm; они не правятся. Собственный скилл audit форматируется (отрицание сразу после шаблона).
+# ссылки pnpm; они не правятся. Собственный скилл checklist форматируется (отрицание сразу после шаблона).
 .agents/skills/*
-!.agents/skills/audit
+!.agents/skills/checklist
 .claude/skills/*
-!.claude/skills/audit
+!.claude/skills/checklist
 # Lockfile целиком перезаписывает pnpm при каждой установке; его формат задаёт pnpm, а не Prettier.
 pnpm-lock.yaml

@@ -154,7 +154,7 @@ jobs:
           path: playwright-report
           retention-days: 7
 
-  # Линтинг, форматирование и архитектура FSD; проверку типов выполняет build.
+  # Линтинг, форматирование, архитектура FSD и соглашения (tooling/conventions.ts); проверку типов выполняет build.
   lint:
     runs-on: ubuntu-latest
     steps:
@@ -167,6 +167,7 @@ jobs:
       - run: pnpm run lint
       - run: pnpm run format:check
       - run: pnpm run arch:check
+      - run: pnpm run conventions:check
 
   # Unit- и browser-тесты. Упавшие тесты Vitest сам отмечает в pull request и сводке запуска: на GitHub Actions
   # он включает репортер github-actions (https://vitest.dev/guide/reporters#github-actions-reporter).

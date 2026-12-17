@@ -17,7 +17,7 @@ export default defineConfig([
   // (в том числе dist из шаблона Vite, отчёты покрытия Vitest, отчёты и артефакты Playwright).
   includeIgnoreFile(path.join(import.meta.dirname, '.gitignore')),
   // Дополнение: генерируемое дерево маршрутов, каталоги скиллов (скрипты скопированных скиллов HeroUI не правятся;
-  // в собственном скилле audit только Markdown, его проверяет Prettier) и lockfile (его формат задаёт pnpm)
+  // в собственном скилле checklist только Markdown, его проверяет Prettier) и lockfile (его формат задаёт pnpm)
   // исключены, как в .prettierignore.
   globalIgnores(['**/generatedRouteTree.ts', '.agents/skills', '.claude/skills', 'pnpm-lock.yaml']),
   // JS, TS и TSX (tooling/eslint/code.js).

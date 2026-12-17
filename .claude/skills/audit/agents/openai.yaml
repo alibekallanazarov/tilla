@@ -1,4 +1,0 @@
-# Codex не вызывает скилл сам, только по явному запросу ($audit): то же, что disable-model-invocation в SKILL.md
-# для Claude Code (документация Codex: «Build skills», «Optional metadata»).
-policy:
-  allow_implicit_invocation: false
