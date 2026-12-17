@@ -29,6 +29,7 @@ describe('compoundGrowth', () => {
     const rate = 0.01
     const months = 120
     const expected = 5000 * (((1 + rate) ** months - 1) / rate)
+
     const points = compoundGrowth({ annualRate: 12, initial: 0, monthly: 5000, years: 10 })
 
     expect(points.at(-1)?.balance).toBeCloseTo(expected, 0)

@@ -47,6 +47,7 @@ test('suggests where to start when there are no goals', async () => {
   const screen = await renderGoalsPage()
 
   await expect.element(screen.getByRole('heading', { name: 'Целей пока нет' })).toBeVisible()
+
   await screen.getByRole('link', { name: 'Создать подушку безопасности' }).click()
 
   await expect.element(screen.getByRole('heading', { name: 'New goal: reserve' })).toBeVisible()

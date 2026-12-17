@@ -21,6 +21,7 @@ test('saves a valid expense, grants XP and reports success', async () => {
 
   await amount.fill('1250000')
   await expect.element(amount).toHaveValue('1 250 000')
+
   await screen.getByText('Кафе').click()
   await screen.getByRole('button', { name: 'Сохранить' }).click()
 
@@ -184,15 +185,20 @@ test('tabs to the selected category and selects others with arrows', async () =>
 
   await userEvent.tab()
   await expect.element(selected('Продукты')).toHaveFocus()
+
   await userEvent.keyboard('{ArrowLeft}')
   await expect.element(selected('Коммуналка')).toBeChecked()
+
   await userEvent.keyboard('{ArrowDown}')
   await expect.element(selected('Продукты')).toBeChecked()
+
   await userEvent.keyboard('{ArrowUp}{ArrowUp}{ArrowUp}')
   await expect.element(selected('Другое')).toBeChecked()
   await expect.element(selected('Другое')).toHaveFocus()
+
   await userEvent.tab()
   await expect.element(screen.getByRole('textbox', { name: 'Комментарий' })).toHaveFocus()
+
   await userEvent.tab({ shift: true })
 
   await expect.element(selected('Другое')).toHaveFocus()

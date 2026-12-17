@@ -72,12 +72,14 @@ test('walks through reading, quiz and result, granting XP for a perfect score', 
 
   for (const [index, question] of quiz.entries()) {
     await expect.element(screen.getByText(`Вопрос ${String(index + 1)} из ${String(quiz.length)}`)).toBeVisible()
+
     await screen.getByRole('button', { name: question.options[question.correctIndex] }).click()
 
     const explanation = screen.getByRole('status')
     await expect.element(explanation).toMatchTextContent('Верно.')
     // Варианты ответа уже отключены: фокус должен остаться на экране, на пояснении.
     await expect.element(explanation).toHaveFocus()
+
     await screen.getByRole('button', { name: nextButtonName(index, quiz.length) }).click()
   }
 
@@ -112,6 +114,7 @@ test('finishes with a single action when every other lesson is passed', async ()
   // Кнопка называет место, куда ведёт; второй такой кнопки нет (локатор строгий: две кнопки дали бы ошибку).
   const toLessons = screen.getByRole('button', { name: 'К урокам' })
   await expect.element(toLessons).toBeVisible()
+
   await toLessons.click()
 
   expect(onDone).toHaveBeenCalledOnce()
@@ -164,6 +167,7 @@ test('moves focus to each new question from the keyboard', async () => {
   await userEvent.tab()
   await userEvent.tab()
   await expect.element(screen.getByRole('button', { name: 'Пройти тест' })).toHaveFocus()
+
   await userEvent.keyboard('{Enter}')
   await expect.element(screen.getByRole('heading', { level: 2, name: first?.question })).toHaveFocus()
 

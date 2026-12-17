@@ -58,6 +58,7 @@ test('handles a double press of the Main button as one step', async () => {
 
   for (const [index, question] of quiz.entries()) {
     await expect.element(screen.getByText(`Вопрос ${String(index + 1)} из ${String(quiz.length)}`)).toBeVisible()
+
     await screen.getByRole('button', { name: question.options[question.correctIndex] }).click()
     pressMainButtonTwice()
   }

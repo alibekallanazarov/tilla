@@ -103,6 +103,7 @@ test('deletes the goal from the keyboard', async () => {
   await screen.getByRole('textbox', { name: 'Другая сумма' }).click()
   await userEvent.keyboard('{Tab}'.repeat(3))
   await expect.element(screen.getByRole('button', { name: 'Удалить цель' })).toHaveFocus()
+
   await userEvent.keyboard('{Enter}')
 
   await expect.element(screen.getByRole('heading', { name: 'Goals' })).toBeVisible()
@@ -162,6 +163,7 @@ test('returns the goal with a top-up made while leaving the screen', async () =>
   }
 
   await expect.element(screen.getByRole('heading', { name: 'Goals' })).toBeVisible()
+
   await screen.getByRole('button', { name: 'Отменить' }).click()
 
   await expect.poll(() => useGoalStore.getState().goals.map((goal) => goal.saved)).toStrictEqual([500_000])
@@ -173,6 +175,7 @@ test('tells that a missing goal may have been deleted and leads home', async () 
 
   await expect.element(screen.getByRole('heading', { level: 1, name: 'Цель не найдена' })).toBeVisible()
   await expect.element(screen.getByText('Возможно, её удалили.')).toBeVisible()
+
   await screen.getByRole('link', { name: 'На главную' }).click()
 
   await expect.element(screen.getByRole('heading', { name: 'Home' })).toBeVisible()

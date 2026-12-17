@@ -46,6 +46,7 @@ describe('averageMonthlyExpenses', () => {
       ],
       '2026-12',
     )
+
     expect(avg).toBe(200)
   })
 

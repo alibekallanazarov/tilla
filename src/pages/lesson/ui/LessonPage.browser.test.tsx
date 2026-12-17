@@ -21,6 +21,7 @@ test('tells that a missing lesson is not found and leads home', async () => {
   const screen = await render(<RouterProvider router={router} />)
 
   await expect.element(screen.getByRole('heading', { level: 1, name: 'Страница не найдена' })).toBeVisible()
+
   await screen.getByRole('link', { name: 'На главную' }).click()
 
   await expect.element(screen.getByRole('heading', { name: 'Home' })).toBeVisible()

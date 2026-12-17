@@ -176,6 +176,7 @@ test('moves focus to the heading of a screen that loaded slowly', async () => {
 
   await screen.getByRole('link', { name: 'Медленный экран' }).click()
   await expect.element(screen.getByText('Загрузка')).toBeVisible()
+
   finishLoading()
 
   await expect.element(screen.getByRole('heading', { level: 1, name: 'Медленный экран' })).toHaveFocus()
@@ -217,7 +218,7 @@ test('names the toasts region and close button in the app language', async () =>
 })
 
 // Кнопка исчезает вместе с тостом, а с ней и область тостов: фокус не должен упасть на <body>.
-test.for(['Отменить', 'Закрыть'])('moves focus to the screen heading after "%s" in a toast', async (button) => {
+test.for(['Закрыть', 'Отменить'])('moves focus to the screen heading after "%s" in a toast', async (button) => {
   onTestFinished(() => {
     toast.clear()
   })
@@ -227,6 +228,7 @@ test.for(['Отменить', 'Закрыть'])('moves focus to the screen head
   showUndoToast('Операция сохранена', 'Отменить', onUndo)
   const toastButton = screen.getByRole('button', { name: button })
   await expect.element(toastButton).toBeVisible()
+
   toastButton.element().focus()
   await userEvent.keyboard('{Enter}')
 
@@ -246,6 +248,7 @@ test('keeps keyboard focus among the toasts while others remain', async () => {
   showUndoToast('Цель пополнена на 500 000 сум', 'Отменить', vi.fn())
   const undo = screen.getByRole('button', { name: 'Отменить' }).first()
   await expect.element(undo).toBeVisible()
+
   // Фокус с клавиатуры: только для него HeroUI переводит фокус на соседний тост.
   await userEvent.keyboard('{Shift}')
   undo.element().focus()
@@ -297,6 +300,7 @@ test('keeps the end of the screen above a toast', async () => {
   const expectAboveToast = async (text: string, element: Element) => {
     const toastElement = screen.getByRole('alertdialog').filter({ hasText: text })
     await expect.element(toastElement).toBeVisible()
+
     window.scrollTo(0, document.documentElement.scrollHeight)
     // Тост въезжает снизу, поэтому верх считается по месту, где он встанет: низ области тостов минус его высота.
     const region = screen.getByRole('region', { name: 'Уведомления' }).element().getBoundingClientRect()

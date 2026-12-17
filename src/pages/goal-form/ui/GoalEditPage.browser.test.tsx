@@ -44,6 +44,7 @@ test('tells that a missing goal may have been deleted and leads home', async () 
 
   await expect.element(screen.getByRole('heading', { level: 1, name: 'Цель не найдена' })).toBeVisible()
   await expect.element(screen.getByText('Возможно, её удалили.')).toBeVisible()
+
   await screen.getByRole('link', { name: 'На главную' }).click()
 
   await expect.element(screen.getByRole('heading', { name: 'Home' })).toBeVisible()

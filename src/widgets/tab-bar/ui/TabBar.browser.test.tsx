@@ -64,6 +64,7 @@ test('opens tabs by click and from the keyboard', async () => {
 
   await userEvent.tab()
   await expect.element(screen.getByRole('link', { name: 'Расчёты' })).toHaveFocus()
+
   await userEvent.keyboard('{Enter}')
 
   await expect.element(screen.getByRole('heading', { name: 'Tools' })).toBeVisible()

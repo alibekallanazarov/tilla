@@ -87,6 +87,7 @@ test('deletes the transaction from the keyboard', async () => {
   await screen.getByRole('textbox', { name: 'Комментарий' }).click()
   await userEvent.keyboard('{Tab}'.repeat(4))
   await expect.element(remove).toHaveFocus()
+
   await userEvent.keyboard('{Enter}')
 
   await expect.element(screen.getByRole('heading', { name: 'Budget' })).toBeVisible()
@@ -162,6 +163,7 @@ test('tells that a missing transaction may have been deleted and leads home', as
 
   await expect.element(screen.getByRole('heading', { level: 1, name: 'Операция не найдена' })).toBeVisible()
   await expect.element(screen.getByText('Возможно, её удалили.')).toBeVisible()
+
   await screen.getByRole('link', { name: 'На главную' }).click()
 
   await expect.element(screen.getByRole('heading', { name: 'Home' })).toBeVisible()

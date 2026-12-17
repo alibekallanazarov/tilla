@@ -73,6 +73,7 @@ test.describe('core flows (browser mode, Uzbek by default)', () => {
 
     await page.goto('/')
     await expect(page.getByRole('heading', { level: 1, name: 'Tilla' })).toBeVisible()
+
     // Форма операции проверяет поля своей схемой Zod: ошибка поля означает, что проверка прошла.
     await page.getByRole('link', { name: 'Operatsiya qoʻshish' }).click()
     await page.getByRole('button', { name: 'Saqlash' }).click()
@@ -153,6 +154,7 @@ test.describe('core flows (browser mode, Uzbek by default)', () => {
     await page.getByRole('button', { name: 'Saqlash' }).click()
 
     await expect(page.getByText('1 250 000 soʻm', { exact: true })).toBeVisible()
+
     await page.reload()
     await expect(page.getByText('1 250 000 soʻm', { exact: true })).toBeVisible()
   })
@@ -191,6 +193,7 @@ test.describe('core flows (browser mode, Uzbek by default)', () => {
 
     await page.getByRole('link', { name: /1 250 000 soʻm/ }).click()
     await expect(page.getByRole('heading', { level: 1, name: 'Operatsiya' })).toBeVisible()
+
     await page.getByRole('textbox', { name: 'Summa, soʻm' }).fill('900000')
     await page.getByRole('button', { name: 'Saqlash' }).click()
     await expect(page.getByRole('link', { name: /900 000 soʻm/ })).toBeVisible()
@@ -346,6 +349,7 @@ test.describe('core flows (browser mode, Uzbek by default)', () => {
     await page.getByRole('navigation').getByRole('link', { name: 'Darslar' }).click()
     // Сначала нужен экран уроков: иначе первой ссылкой в main оказалась бы ссылка главного экрана.
     await expect(page.getByRole('heading', { level: 1, name: 'Darslar' })).toBeVisible()
+
     await page.getByRole('main').getByRole('link').first().click()
     await page.getByRole('button', { name: 'Testni boshlash' }).click()
 
@@ -355,6 +359,7 @@ test.describe('core flows (browser mode, Uzbek by default)', () => {
     }
 
     await expect(page.getByRole('heading', { level: 2, name: /3 tadan \d/ })).toBeVisible()
+
     await page.getByRole('button', { name: 'Darslarga' }).click()
 
     await expect(page.getByRole('heading', { level: 1, name: 'Darslar' })).toBeVisible()
@@ -376,6 +381,7 @@ test.describe('core flows (browser mode, Uzbek by default)', () => {
 
     await expect(page.getByRole('heading', { level: 1, name: 'Tilla' })).toBeVisible()
     await expect(page.getByText('1 250 000 soʻm', { exact: true })).toBeHidden()
+
     await page.reload()
     // Приложение отрисовывается после чтения хранилища: без ожидания заголовка проверка прошла бы до отрисовки.
     await expect(page.getByRole('heading', { level: 1, name: 'Tilla' })).toBeVisible()

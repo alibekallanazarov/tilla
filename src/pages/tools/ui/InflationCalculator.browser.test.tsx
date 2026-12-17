@@ -39,6 +39,7 @@ test('recalculates the worth when the term is changed from the keyboard', async 
   await userEvent.tab()
   await userEvent.tab()
   await expect.element(screen.getByRole('slider', { name: 'Срок' })).toHaveFocus()
+
   await userEvent.keyboard('{End}')
 
   // 10 млн через 30 лет при инфляции 7 %: 10 000 000 / 1,07³⁰ ≈ 1 313 671.

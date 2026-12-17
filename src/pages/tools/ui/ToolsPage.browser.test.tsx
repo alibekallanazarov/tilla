@@ -66,6 +66,7 @@ test('switches calculators from the keyboard', async () => {
 
   await userEvent.tab()
   await expect.element(screen.getByRole('tab', { name: 'Накопления' })).toHaveFocus()
+
   await userEvent.keyboard('{ArrowRight}')
 
   await expect.element(screen.getByRole('tab', { name: 'Кредит' })).toHaveAttribute('aria-selected', 'true')

@@ -159,6 +159,7 @@ describe('safePersist', () => {
     useItemsStore.persist.clearStorage()
     useItemsStore.getState().add('new')
     expect(calls).toStrictEqual([])
+
     finishRemoval()
 
     await expect.poll(() => calls).toStrictEqual(['remove', 'set'])
@@ -176,6 +177,7 @@ describe('safePersist', () => {
 
     useItemsStore.getState().add('new')
     await expect.poll(getStorageFailure).toBe('write')
+
     answer()
 
     await expect.poll(getStorageFailure).toBeUndefined()
@@ -198,6 +200,7 @@ describe('safePersist', () => {
     add('second')
     add('third')
     expect(setItem).toHaveBeenCalledOnce()
+
     finishWrite()
 
     await expect.poll(() => localStorage.getItem(STORAGE_KEY)).toContain('third')
@@ -225,6 +228,7 @@ describe('safePersist', () => {
     useItemsStore.getState().add('new')
     useItemsStore.persist.clearStorage()
     expect(calls).toStrictEqual([])
+
     finishWrite()
 
     await expect.poll(() => calls).toStrictEqual(['set', 'remove'])
@@ -239,6 +243,7 @@ describe('safePersist', () => {
 
     add('first')
     await expect.poll(getStorageFailure).toBe('write')
+
     add('second')
     retryFailedWrites()
 

@@ -21,6 +21,7 @@ describe('outside Telegram', () => {
   // Вне Telegram подтверждение показывает сам экран (AlertDialog), а без попапа ничего не подтверждено.
   test('has no native confirmation popup', async () => {
     expect(isConfirmPopupAvailable()).toBe(false)
+
     const isConfirmed = confirmAction({
       actionText: 'Delete',
       cancelText: 'Cancel',

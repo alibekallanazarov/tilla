@@ -90,6 +90,7 @@ test('switches the month from the keyboard', async () => {
 
   await userEvent.tab()
   await expect.element(screen.getByRole('button', { name: 'Предыдущий месяц' })).toHaveFocus()
+
   await userEvent.keyboard('{Enter}')
 
   await expect.element(screen.getByRole('heading', { level: 1, name: 'Ноябрь 2026' })).toBeVisible()

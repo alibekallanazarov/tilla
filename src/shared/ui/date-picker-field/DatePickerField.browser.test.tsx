@@ -39,6 +39,7 @@ test.for([
   // Первый выбор достраивает дату от самой поздней.
   await pick(labels.year, '2025')
   await expect.element(screen.getByRole('status')).toHaveTextContent('2025-12-07')
+
   await pick(labels.month, labels.february)
   await pick(labels.day, '28')
   await expect.element(screen.getByRole('status')).toHaveTextContent('2025-02-28')
@@ -46,8 +47,10 @@ test.for([
   // В году самой поздней даты дата позже неё заменяется ею, а более поздних дней нет в списке.
   await pick(labels.year, '2026')
   await expect.element(screen.getByRole('status')).toHaveTextContent('2026-02-28')
+
   await pick(labels.month, labels.december)
   await expect.element(screen.getByRole('status')).toHaveTextContent('2026-12-07')
+
   await screen.getByRole('button', { exact: false, name: labels.day }).click()
   await expect.element(screen.getByRole('option', { name: '7' })).toBeVisible()
   await expect.element(screen.getByRole('option', { name: '8' })).not.toBeInTheDocument()
@@ -59,9 +62,11 @@ test('picks a date from the keyboard', async () => {
 
   await userEvent.tab()
   await expect.element(screen.getByRole('button', { exact: false, name: 'День' })).toHaveFocus()
+
   // Enter открывает список с фокусом на первом дне, стрелка — на втором, Enter выбирает.
   await userEvent.keyboard('{Enter}')
   await expect.element(screen.getByRole('option', { name: '1' })).toHaveFocus()
+
   await userEvent.keyboard('{ArrowDown}{Enter}')
 
   await expect.element(screen.getByRole('status')).toHaveTextContent('2026-12-02')

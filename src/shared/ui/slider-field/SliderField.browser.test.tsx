@@ -36,6 +36,7 @@ test('announces the value in the app language, not the browser one', async () =>
 
   await userEvent.tab()
   await expect.element(slider).toHaveFocus()
+
   await userEvent.keyboard('{ArrowRight}')
 
   await expect.element(slider).toHaveAttribute('aria-valuetext', '27 oy')

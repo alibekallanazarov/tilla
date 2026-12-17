@@ -30,7 +30,7 @@ describe('goalFormSchema', () => {
   })
 
   // Цель с таким сроком стор отбросил бы при следующем чтении.
-  test.for(['', '2099-00', '2099-13', '2099-1'])('rejects the deadline "%s" as not chosen', (deadline) => {
+  test.for(['', '2099-00', '2099-1', '2099-13'])('rejects the deadline "%s" as not chosen', (deadline) => {
     const result = goalFormSchema.safeParse({ ...valid, deadline })
 
     expect(result.error?.issues.map((issue) => issue.message)).toContain('validation.deadlineMissing')

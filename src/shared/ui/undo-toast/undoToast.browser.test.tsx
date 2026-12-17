@@ -20,6 +20,7 @@ test('undoes once when "Undo" is pressed twice', async () => {
   showUndoToast('Цель удалена', 'Отменить', onUndo)
   const undo = screen.getByRole('button', { name: 'Отменить' })
   await expect.element(undo).toBeVisible()
+
   const button = undo.element()
   press(button)
   press(button)
@@ -39,6 +40,7 @@ test('does not undo from a toast that is already closing', async () => {
   const toastId = showUndoToast('Цель пополнена на 500 000 сум', 'Отменить', onUndo)
   const undo = screen.getByRole('button', { name: 'Отменить' })
   await expect.element(undo).toBeVisible()
+
   const button = undo.element()
   toast.close(toastId)
   press(button)

@@ -104,6 +104,7 @@ test('clears the withdraw error after a quick contribution', async () => {
   await field.fill('100000')
   await screen.getByRole('button', { name: 'Снять сумму' }).click()
   await expect.element(field).toHaveAccessibleDescription('Введите сумму не больше накопленной')
+
   await screen.getByRole('button', { name: '+500 тыс.' }).click()
 
   await expect.element(field).not.toHaveAttribute('aria-invalid')
@@ -126,6 +127,7 @@ test('undo returns a withdrawal to the savings and records nothing', async () =>
   await screen.getByRole('textbox', { name: 'Другая сумма' }).fill('300000')
   await screen.getByRole('button', { name: 'Снять сумму' }).click()
   await expect.poll(savedOf).toBe(700_000)
+
   await screen.getByRole('button', { name: 'Отменить' }).click()
 
   await expect.poll(savedOf).toBe(1_000_000)
@@ -138,6 +140,7 @@ test('undo restores the savings and removes the expense', async () => {
   await screen.getByRole('button', { name: '+100 тыс.' }).click()
   // Пополнение называется одним словом во всём приложении (AGENTS.md, «Тексты»), и в тосте тоже.
   await expect.element(screen.getByText('Цель пополнена на', { exact: false })).toBeVisible()
+
   await screen.getByRole('button', { name: 'Отменить' }).click()
 
   await expect.poll(savedOf).toBe(1_000_000)
@@ -155,6 +158,7 @@ test('keeps only the last action undoable', async () => {
 
   await expect.element(screen.getByText('Снято', { exact: false })).toBeVisible()
   await expect.element(screen.getByText('Цель пополнена на', { exact: false })).not.toBeInTheDocument()
+
   await screen.getByRole('button', { name: 'Отменить' }).click()
 
   await expect.poll(savedOf).toBe(1_500_000)
@@ -166,6 +170,7 @@ test('reports the goal as reached only when a top-up crosses the target', async 
 
   await screen.getByRole('button', { name: '+1 млн' }).click()
   await expect.poll(savedOf).toBe(2_000_000)
+
   await screen.getByRole('button', { name: '+100 тыс.' }).click()
   await expect.poll(savedOf).toBe(2_100_000)
 

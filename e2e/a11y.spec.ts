@@ -165,6 +165,7 @@ async function openLesson(page: Page): Promise<void> {
   await openTab(page, 'Darslar')
   // Сначала нужен экран уроков: иначе первой ссылкой в main оказалась бы ссылка главного экрана.
   await expect(page.getByRole('heading', { level: 1, name: 'Darslar' })).toBeVisible()
+
   await page.getByRole('main').getByRole('link').first().click()
 }
 

@@ -43,6 +43,7 @@ test.for([
   await screen.getByRole('button', { name: 'Удалить все данные' }).click()
   const dialog = screen.getByRole('alertdialog', { name: 'Удалить все данные?' })
   await expect.element(dialog).toBeVisible()
+
   await dialog.getByRole('button', { name: answer }).click()
 
   await expect.element(dialog).not.toBeInTheDocument()
@@ -82,10 +83,12 @@ test('keeps the data when the dialog is closed from the keyboard', async () => {
 
   await userEvent.tab()
   await expect.element(button).toHaveFocus()
+
   await userEvent.keyboard('{Enter}')
   const dialog = screen.getByRole('alertdialog')
   await expect.element(dialog).toHaveAccessibleDescription('Операции, цели и прогресс удалятся. Отменить это нельзя.')
   await expect.element(dialog.getByRole('button', { name: 'Отмена' })).toHaveFocus()
+
   await userEvent.keyboard('{Escape}')
 
   await expect.element(screen.getByRole('alertdialog')).not.toBeInTheDocument()

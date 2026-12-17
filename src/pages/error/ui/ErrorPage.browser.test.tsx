@@ -34,6 +34,7 @@ test('shows the error page and reloads the route on retry', async () => {
   const screen = await renderFailingRoute()
 
   await expect.element(screen.getByRole('heading', { level: 1, name: 'Не удалось открыть экран' })).toBeVisible()
+
   await screen.getByRole('button', { name: 'Повторить' }).click()
 
   await expect.element(screen.getByText('Loaded')).toBeVisible()
@@ -46,6 +47,7 @@ test('retries from the keyboard', async () => {
 
   await userEvent.tab()
   await expect.element(retryButton).toHaveFocus()
+
   await userEvent.keyboard('{Enter}')
 
   await expect.element(screen.getByText('Loaded')).toBeVisible()

@@ -102,6 +102,7 @@ test('creates a goal from the keyboard and awards XP for it', async () => {
   await userEvent.tab()
   await userEvent.keyboard('{ArrowRight}')
   await expect.element(screen.getByRole('radio', { name: 'Той и праздники' })).toHaveFocus()
+
   await userEvent.tab()
   await userEvent.keyboard('Свадьба')
   await userEvent.tab()
@@ -134,6 +135,7 @@ test('chooses the deadline month from the keyboard', async () => {
   // Список открывается на выбранном месяце (через 12 месяцев); на полгода раньше — шесть шагов вверх.
   await screen.getByRole('button', { exact: false, name: 'Срок' }).click()
   await expect.element(screen.getByRole('option', { name: 'Декабрь 2027' })).toHaveFocus()
+
   await userEvent.keyboard('{ArrowUp}'.repeat(6))
   await userEvent.keyboard('{Enter}')
   await screen.getByRole('button', { name: 'Создать цель' }).click()
@@ -174,6 +176,7 @@ test('saves a new target for an existing goal and keeps its savings', async () =
   const screen = await render(<GoalForm goal={goal} onSuccess={onSuccess} />)
 
   await expect.element(screen.getByRole('textbox', { name: 'Уже накоплено, сум' })).not.toBeInTheDocument()
+
   await screen.getByRole('textbox', { name: 'Сумма цели, сум' }).fill('250')
   await screen.getByRole('button', { name: 'Сохранить' }).click()
 
@@ -215,6 +218,7 @@ test('asks for a new deadline when the saved one has passed', async () => {
   await deadline.click()
   await expect.element(screen.getByRole('option', { name: 'Апрель 2027' })).toBeVisible()
   await expect.element(screen.getByRole('option', { selected: true })).not.toBeInTheDocument()
+
   await userEvent.keyboard('{Escape}')
 
   await screen.getByRole('button', { name: 'Сохранить' }).click()

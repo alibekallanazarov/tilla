@@ -34,6 +34,7 @@ test('recalculates the payments when the rate is changed from the keyboard', asy
   await screen.getByRole('textbox', { name: 'Сумма кредита, сум' }).click()
   await userEvent.tab()
   await expect.element(screen.getByRole('slider', { name: 'Ставка, годовых' })).toHaveFocus()
+
   await userEvent.keyboard('{Home}')
 
   // Без процентов оба графика делят 50 млн поровну на 24 месяца: 2 083 333.
@@ -50,6 +51,7 @@ test('shows the early repayment hint only when the loan has interest', async () 
   await screen.getByRole('textbox', { name: 'Сумма кредита, сум' }).click()
   await userEvent.tab()
   await expect.element(screen.getByRole('slider', { name: 'Ставка, годовых' })).toHaveFocus()
+
   await userEvent.keyboard('{Home}')
 
   await expect.element(hint).not.toBeInTheDocument()
