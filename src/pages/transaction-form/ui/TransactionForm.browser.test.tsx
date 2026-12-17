@@ -46,7 +46,6 @@ test('keeps the caret in the middle of the amount and saves the edited sum', asy
   input.setSelectionRange(3, 3)
 
   await userEvent.keyboard('{Backspace}')
-
   await expect.element(amount).toHaveValue('100 000')
   expect(input.selectionStart).toBe(1)
 

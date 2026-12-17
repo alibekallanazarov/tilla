@@ -72,10 +72,10 @@ test('shows the savings error only after leaving the target', async () => {
 
   await target.clear()
   await userEvent.type(target, '2')
-
   await expect.element(saved).not.toHaveAttribute('aria-invalid', 'true')
 
   await userEvent.tab()
+
   await expect.element(saved).toHaveAccessibleDescription('Введите сумму меньше суммы цели')
 })
 
@@ -211,6 +211,7 @@ test('asks for a new deadline when the saved one has passed', async () => {
   const [goal] = useGoalStore.getState().goals
   const screen = await render(<GoalForm goal={goal} onSuccess={onSuccess} />)
   const deadline = screen.getByRole('button', { exact: false, name: 'Срок' })
+
   // Пустое поле подписано строкой приложения, а не встроенной строкой React Aria: узбекской у него нет.
   await expect.element(deadline).toHaveTextContent('Месяц')
 
@@ -220,7 +221,6 @@ test('asks for a new deadline when the saved one has passed', async () => {
   await expect.element(screen.getByRole('option', { selected: true })).not.toBeInTheDocument()
 
   await userEvent.keyboard('{Escape}')
-
   await screen.getByRole('button', { name: 'Сохранить' }).click()
 
   await expect.element(deadline).toHaveAccessibleDescription('Выберите месяц')

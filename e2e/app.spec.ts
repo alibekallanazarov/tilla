@@ -53,6 +53,7 @@ test.describe('core flows (browser mode, Uzbek by default)', () => {
       { heading: 'Hisoblar', name: 'Hisoblar' },
       { heading: 'Darslar', name: 'Darslar' },
     ]
+
     for (const tab of tabs) {
       await page.getByRole('navigation').getByRole('link', { name: tab.name }).click()
       await expect(page.getByRole('heading', { level: 1, name: tab.heading })).toBeVisible()
@@ -116,6 +117,7 @@ test.describe('core flows (browser mode, Uzbek by default)', () => {
       const focused = document.activeElement.getBoundingClientRect()
       return Math.max(0, focused.bottom - tabBarElement.getBoundingClientRect().top)
     })()`
+
     await page.getByRole('textbox').first().focus()
     for (let step = 0; step < 6; step += 1) {
       await page.keyboard.press('Tab')
@@ -131,11 +133,9 @@ test.describe('core flows (browser mode, Uzbek by default)', () => {
     await expect(page.getByRole('heading', { level: 1, name: 'Tilla' })).toBeVisible()
 
     await tabs.getByRole('link', { name: 'Byudjet' }).click()
-
     await expect(tabs.getByRole('link', { name: 'Byudjet' })).toHaveAttribute('aria-current', 'page')
 
     await tabs.getByRole('link', { name: 'Hisoblar' }).click()
-
     await expect(page.getByRole('heading', { level: 1, name: 'Hisoblar' })).toBeVisible()
 
     await page.getByRole('tab', { name: 'Kredit' }).click()
@@ -282,6 +282,7 @@ test.describe('core flows (browser mode, Uzbek by default)', () => {
     await page.goto('/')
     await createGoal(page, 'Toʻy', '1000000')
     await page.getByRole('link', { name: /Toʻy/ }).click()
+
     await page.getByRole('button', { name: '+100 ming' }).click()
     await expect(page.getByText('100 000', { exact: true })).toBeVisible()
 
@@ -316,7 +317,6 @@ test.describe('core flows (browser mode, Uzbek by default)', () => {
     const currentMonth = await title.textContent()
 
     await page.getByRole('button', { name: 'Oldingi oy' }).click()
-
     await expect(title).not.toHaveText(currentMonth ?? '')
 
     await next.click()

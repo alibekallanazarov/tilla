@@ -145,6 +145,7 @@ async function createGoal(page: Page, title: string): Promise<void> {
     .click()
   await page.getByRole('textbox', { name: 'Nomi' }).fill(title)
   await page.getByRole('textbox', { name: 'Maqsad summasi, soʻm' }).fill('1000000')
+
   await page.getByRole('button', { name: 'Maqsad yaratish' }).click()
   await expect(page.getByRole('link', { name: title })).toBeVisible()
 }
@@ -179,6 +180,7 @@ async function overspend(page: Page): Promise<void> {
   await page.getByRole('radiogroup', { name: 'Operatsiya turi' }).getByText('Daromad').click()
   await page.getByRole('textbox', { name: 'Summa, soʻm' }).fill('1000000')
   await page.getByRole('button', { name: 'Saqlash' }).click()
+
   await page.getByRole('link', { name: 'Operatsiya qoʻshish' }).click()
   await page.getByRole('textbox', { name: 'Summa, soʻm' }).fill('1250000')
   await page.getByRole('button', { name: 'Saqlash' }).click()

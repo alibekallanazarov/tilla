@@ -122,7 +122,6 @@ test('switches to an earlier month but not past the current one', async () => {
   await expect.element(next).toBeDisabled()
 
   await screen.getByRole('button', { name: 'Предыдущий месяц' }).click()
-
   await expect.element(screen.getByRole('heading', { level: 1, name: 'Ноябрь 2026' })).toBeVisible()
   await expect.element(screen.getByText('Ноябрьский обед')).toBeVisible()
   await expect.element(next).toBeEnabled()
