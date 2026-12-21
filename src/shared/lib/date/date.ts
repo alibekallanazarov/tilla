@@ -1,9 +1,24 @@
-import { addDays, addMonths, differenceInCalendarMonths, endOfMonth, format, parseISO } from 'date-fns'
+import {
+  addDays,
+  addMonths,
+  differenceInCalendarMonths,
+  endOfMonth,
+  format,
+  getDaysInMonth,
+  parseISO,
+  setDate,
+} from 'date-fns'
 import { ru, uz } from 'date-fns/locale'
 
 import type { Locale } from '~/shared/config'
 
 const DATE_FNS_LOCALES = { ru, uz } as const
+// Дата YYYY-MM-DD этого дня месяца (YYYY-MM); день больше длины месяца — его последний день (31 → 28 февраля).
+export function dateInMonth(monthKey: string, day: number): string {
+  const start = monthStart(monthKey)
+
+  return format(setDate(start, Math.min(day, getDaysInMonth(start))), 'yyyy-MM-dd')
+}
 
 // "5-dekabr" / "5 дек."
 const DAY_PATTERNS: Record<Locale, string> = { ru: 'd MMM', uz: 'd-MMMM' }

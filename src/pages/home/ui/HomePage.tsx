@@ -5,6 +5,7 @@ import { buttonVariants, Card, Description, ProgressBar, Typography } from '@her
 import { Link } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
 
+import { DebtSummaryView, summarizeDebts, useDebtStore } from '~/entities/debt'
 import { useGoalStore } from '~/entities/goal'
 import { useLessons } from '~/entities/lesson'
 import { getLevel, isLessonPassed, LEVEL_TITLE_KEYS, useProgressStore } from '~/entities/progress'
@@ -36,8 +37,8 @@ const INSIGHT_MARK: Record<Insight['kind'], { icon: typeof CircleInfo; tone: Ton
   wantsOver: { icon: TriangleExclamation, tone: 'warning' },
 }
 
-// Действие под советом: ссылка в стиле кнопки, по левому краю текста.
-const INSIGHT_ACTION_CLASS_NAME = classNames(buttonVariants({ size: 'lg', variant: 'tertiary' }), 'self-start')
+// Действие под советом и в карточке долгов: ссылка в стиле кнопки, по левому краю текста.
+const SECONDARY_ACTION_CLASS_NAME = classNames(buttonVariants({ size: 'lg', variant: 'tertiary' }), 'self-start')
 
 // Шкала подушки безопасности: от 0 до 6 месяцев, отметка стоит на минимуме (MIN_FUND_MONTHS).
 const FUND_SCALE_MONTHS = 6
@@ -110,17 +111,44 @@ export function HomePage() {
     }
 
     return reserveGoal ? (
-      <Link className={INSIGHT_ACTION_CLASS_NAME} params={{ goalId: reserveGoal.id }} to="/goals/$goalId">
+      <Link className={SECONDARY_ACTION_CLASS_NAME} params={{ goalId: reserveGoal.id }} to="/goals/$goalId">
         {t('goals.contribute')}
       </Link>
     ) : (
-      <Link className={INSIGHT_ACTION_CLASS_NAME} search={{ icon: 'reserve' }} to="/goals/new">
+      <Link className={SECONDARY_ACTION_CLASS_NAME} search={{ icon: 'reserve' }} to="/goals/new">
         {t('goals.add')}
       </Link>
     )
   }
 
   const balanceId = useId()
+
+  const debts = useDebtStore((s) => s.debts)
+  const hasDebts = debts.length > 0
+  const debtsCard = (
+    <Card>
+      <Card.Header>
+        <CardHeading>{t('debts.title')}</CardHeading>
+      </Card.Header>
+      <Card.Content className="gap-3">
+        {hasDebts ? (
+          <>
+            <DebtSummaryView summary={summarizeDebts(debts, summary.income, todayIso())} />
+            <Link className={SECONDARY_ACTION_CLASS_NAME} to="/debts">
+              {t('debts.toDebts')}
+            </Link>
+          </>
+        ) : (
+          <>
+            <p className="text-muted">{t('debts.emptyText')}</p>
+            <Link className={SECONDARY_ACTION_CLASS_NAME} to="/debts/new">
+              {t('debts.add')}
+            </Link>
+          </>
+        )}
+      </Card.Content>
+    </Card>
+  )
 
   return (
     <div className="flex flex-col gap-3">
@@ -182,6 +210,9 @@ export function HomePage() {
         </Link>
       </section>
 
+      {/* Сводка долгов — сразу под балансом: платежи по долгам — обязательная часть расходов месяца. */}
+      {hasDebts ? debtsCard : null}
+
       {/* При первом запуске виден один призыв (совет ниже), а не пустые графики. */}
       {hasTransactions ? (
         <>
@@ -227,6 +258,9 @@ export function HomePage() {
           </Card.Content>
         </Card>
       ) : null}
+
+      {/* Без долгов карточка — вход в них, а не главное: первым остаётся призыв записать операцию в подсказках. */}
+      {hasDebts ? null : debtsCard}
 
       <Card>
         <Card.Header>

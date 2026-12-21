@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'vitest'
 
 import {
+  dateInMonth,
   formatDay,
   formatMonth,
   formatMonthName,
@@ -31,6 +32,16 @@ describe('date helpers', () => {
     expect(formatDay('2026-12-05', 'ru')).toBe('5 дек.')
     expect(formatMonthName(12, 'uz')).toBe('Dekabr')
     expect(formatMonthName(1, 'ru')).toBe('Январь')
+  })
+
+  // День больше длины месяца — последний день месяца.
+  test.for([
+    { day: 5, expected: '2026-12-05', month: '2026-12' },
+    { day: 31, expected: '2027-02-28', month: '2027-02' },
+    { day: 30, expected: '2028-02-29', month: '2028-02' },
+    { day: 31, expected: '2027-04-30', month: '2027-04' },
+  ])('puts day $day of $month on $expected', ({ day, expected, month }) => {
+    expect(dateInMonth(month, day)).toBe(expected)
   })
 
   test('finds the last day of a month, also in a leap year', () => {

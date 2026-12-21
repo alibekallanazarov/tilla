@@ -1,4 +1,5 @@
 export {
+  dateInMonth,
   formatDay,
   formatMonth,
   formatMonthName,

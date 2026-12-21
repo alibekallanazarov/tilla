@@ -2,6 +2,7 @@ import { createMemoryHistory, createRootRoute, createRoute, createRouter, Router
 import { beforeEach, describe, expect, test, vi } from 'vitest'
 import { render } from 'vitest-browser-react'
 
+import { useDebtStore, type Debt } from '~/entities/debt'
 import { useGoalStore } from '~/entities/goal'
 import { getLessons } from '~/entities/lesson'
 import { useProgressStore } from '~/entities/progress'
@@ -11,6 +12,17 @@ import { HomePage } from './HomePage'
 
 function add(transaction: Omit<Transaction, 'date' | 'id' | 'note'>): void {
   useTransactionStore.getState().addTransaction({ ...transaction, date: '2026-12-10', note: '' })
+}
+
+function addDebt(debt: Pick<Debt, 'payment'>): void {
+  useDebtStore
+    .getState()
+    .addDebt({ ...debt, endMonth: '2027-11', lender: 'Банк', paymentDay: 20, rate: 24, type: 'credit' })
+}
+
+// Заголовки карточек в порядке на экране.
+function headingsOf(container: HTMLElement): string[] {
+  return [...container.querySelectorAll('h2')].map((heading) => heading.textContent)
 }
 
 async function renderHomePage() {
@@ -25,8 +37,14 @@ async function renderHomePage() {
   return render(<RouterProvider router={router} />)
 }
 
+// Суммы и проценты с неразрывными пробелами сверяются с обычными.
+function textOf(element: Element | null): string {
+  return element?.textContent.replaceAll(/\s/gu, ' ') ?? ''
+}
+
 beforeEach(() => {
   vi.setSystemTime(new Date(2026, 11, 15, 10))
+  useDebtStore.getState().reset()
   useGoalStore.getState().reset()
   useProgressStore.getState().reset()
   useTransactionStore.getState().reset()
@@ -53,6 +71,71 @@ describe('balance', () => {
     const screen = await renderHomePage()
 
     await expect.element(screen.getByRole('heading', { level: 2, name: 'Перерасход в этом месяце' })).toBeVisible()
+  })
+})
+
+describe('debts', () => {
+  // Без долгов карточка — вход в них после подсказок, а не перед ними.
+  test('offers to add the first debt after the insights', async () => {
+    const screen = await renderHomePage()
+
+    await expect
+      .element(
+        screen.getByText(
+          'Запишите кредиты, рассрочки и другие долги. Здесь будет видно, сколько уходит на них каждый месяц.',
+        ),
+      )
+      .toBeVisible()
+    await expect.element(screen.getByRole('link', { name: 'Добавить долг' })).toBeVisible()
+    expect(headingsOf(screen.container).indexOf('Долги')).toBeGreaterThan(
+      headingsOf(screen.container).indexOf('Подсказки'),
+    )
+  })
+
+  // Остаток — 12 платежей, с декабря по ноябрь; доля 2 млн из 8 млн — 25 %, в пределах нормы.
+  test('sums the debts and compares their share of income with the norm', async () => {
+    add({ amount: 8_000_000, categoryId: 'salary', type: 'income' })
+    addDebt({ payment: 2_000_000 })
+    const screen = await renderHomePage()
+
+    const meter = screen.getByRole('meter', { name: 'Платежи от дохода месяца' })
+    // Процент отделён неразрывным пробелом.
+    await expect.element(meter).toHaveAttribute('aria-valuetext', '25\u00a0%')
+    await expect
+      .element(screen.getByText('Норма Центрального банка: платежи по долгам не больше 50 % дохода.'))
+      .toBeVisible()
+    expect(textOf(screen.getByText('Осталось выплатить').element().parentElement)).toBe(
+      'Осталось выплатить24 000 000 сум',
+    )
+    await expect.element(screen.getByRole('link', { name: 'К долгам' })).toBeVisible()
+    expect(headingsOf(screen.container).indexOf('Долги')).toBeLessThan(
+      headingsOf(screen.container).indexOf('Подсказки'),
+    )
+  })
+
+  // Доля сравнивается такой, какой её видно: 50,04 % на экране — 50 %, в пределах нормы.
+  test.for([
+    { expected: 'Норма Центрального банка: платежи по долгам не больше 50 % дохода.', income: 3_998_000 },
+    {
+      expected: 'Это выше нормы Центрального банка в 50 %. Не берите новых долгов, пока не выплатите эти.',
+      income: 3_900_000,
+    },
+  ])('advises by the share of income $income', async ({ expected, income }) => {
+    add({ amount: income, categoryId: 'salary', type: 'income' })
+    addDebt({ payment: 2_000_000 })
+    const screen = await renderHomePage()
+
+    await expect.element(screen.getByText(expected)).toBeVisible()
+  })
+
+  test('asks for this month income to share the payments', async () => {
+    addDebt({ payment: 2_000_000 })
+    const screen = await renderHomePage()
+
+    await expect
+      .element(screen.getByText('Запишите доход за этот месяц, чтобы увидеть, какую долю дохода занимают платежи.'))
+      .toBeVisible()
+    await expect.element(screen.getByRole('meter')).not.toBeInTheDocument()
   })
 })
 

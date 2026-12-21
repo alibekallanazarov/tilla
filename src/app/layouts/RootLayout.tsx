@@ -65,12 +65,14 @@ export function RootLayout() {
   useBackButton(isTabRoute ? null : goBack)
 
   // Тост с отменой относится к экрану, на котором появился. На открытом после него вложенном экране он
-  // 10 секунд перекрывал бы низ формы вместе с главным действием, поэтому там тосты закрываются.
+  // 10 секунд перекрывал бы низ формы вместе с главным действием, поэтому там тосты закрываются. Исключение —
+  // вложенный список с keepsToasts: на него возвращаются после удаления, и тост с отменой нужен там.
+  const keepsToasts = useMatches({ select: (matches) => matches.at(-1)?.staticData.keepsToasts ?? false })
   useEffect(() => {
-    if (!isTabRoute) {
+    if (!isTabRoute && !keepsToasts) {
       toastQueue.clear()
     }
-  }, [isTabRoute, pathname])
+  }, [isTabRoute, keepsToasts, pathname])
 
   // Фокус был на элементе прошлого экрана (ссылка, кнопка «Сохранить») и вместе с ним упал на <body>
   // (WCAG 2.4.3): он переходит на поле, которое экран фокусирует при открытии ([data-autofocus]), иначе

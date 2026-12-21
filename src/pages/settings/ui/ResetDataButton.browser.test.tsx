@@ -69,7 +69,7 @@ test.for([
       { id: 'ok', text: 'Удалить все данные', type: 'destructive' },
       { text: 'Отмена', type: 'default' },
     ],
-    message: 'Операции, цели и прогресс удалятся. Отменить это нельзя.',
+    message: 'Операции, цели, долги и прогресс удалятся. Отменить это нельзя.',
     title: 'Удалить все данные?',
   })
   expect(useGoalStore.getState().goals).toHaveLength(goalsLeft)
@@ -86,7 +86,9 @@ test('keeps the data when the dialog is closed from the keyboard', async () => {
 
   await userEvent.keyboard('{Enter}')
   const dialog = screen.getByRole('alertdialog')
-  await expect.element(dialog).toHaveAccessibleDescription('Операции, цели и прогресс удалятся. Отменить это нельзя.')
+  await expect
+    .element(dialog)
+    .toHaveAccessibleDescription('Операции, цели, долги и прогресс удалятся. Отменить это нельзя.')
   await expect.element(dialog.getByRole('button', { name: 'Отмена' })).toHaveFocus()
 
   await userEvent.keyboard('{Escape}')

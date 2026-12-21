@@ -70,9 +70,11 @@ describe('lessons content', () => {
   // Термин переводится одним словом, как в словарях интерфейса (resources.test.ts): текст урока с термином
   // на русском содержит его перевод и на узбекском. Уроки устроены одинаково, поэтому тексты сравниваются по пути.
   test.for([
+    ['долг', 'qarz'],
     ['ориентир', 'moʻljal'],
     ['подушк', 'zaxira'],
     ['пополн', 'toʻldir'],
+    ['рассрочк', 'nasiya'],
   ] as const)('translates «%s» with one Uzbek term («%s»)', ([ruTerm, uzTerm]) => {
     const uzTexts = new Map(textsOf(getLessons('uz')))
     const mismatches = textsOf(getLessons('ru'))

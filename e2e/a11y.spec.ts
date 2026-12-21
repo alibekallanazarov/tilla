@@ -58,6 +58,48 @@ const SCREENS: readonly Screen[] = [
       await openTab(page, 'Byudjet')
     },
   },
+  {
+    heading: 'Qarzlar',
+    name: 'debts',
+    // Без долгов карточка на главной ведёт сразу к форме: пустой список виден после удаления долга.
+    open: async (page) => {
+      await createDebt(page, 'Bank')
+      await page.getByRole('link', { name: 'Bank' }).click()
+      await page.getByRole('button', { name: 'Qarzni oʻchirish' }).click()
+    },
+  },
+  { heading: 'Qarzlar', name: 'debts with a debt', open: (page) => createDebt(page, 'Bank') },
+  {
+    heading: 'Yangi qarz',
+    name: 'debt form',
+    open: (page) => page.getByRole('link', { name: 'Qarz qoʻshish' }).click(),
+  },
+  {
+    heading: 'Yangi qarz',
+    name: 'debt form with errors',
+    open: async (page) => {
+      await page.getByRole('link', { name: 'Qarz qoʻshish' }).click()
+      await page.getByRole('button', { name: 'Qarz qoʻshish' }).click()
+      await expect(page.getByRole('textbox', { name: 'Kimga qarzdorsiz' })).toHaveAttribute('aria-invalid', 'true')
+    },
+  },
+  {
+    heading: 'Bank',
+    name: 'debt details',
+    open: async (page) => {
+      await createDebt(page, 'Bank')
+      await page.getByRole('link', { name: 'Bank' }).click()
+    },
+  },
+  {
+    heading: 'Qarzni oʻzgartirish',
+    name: 'debt edit',
+    open: async (page) => {
+      await createDebt(page, 'Bank')
+      await page.getByRole('link', { name: 'Bank' }).click()
+      await page.getByRole('link', { name: 'Qarzni oʻzgartirish' }).click()
+    },
+  },
   { heading: 'Maqsadlar', name: 'goals', open: (page) => openTab(page, 'Maqsadlar') },
   // Карточка цели — ссылка с кольцом прогресса внутри: пустой список её не показывает.
   { heading: 'Maqsadlar', name: 'goals with a goal', open: (page) => createGoal(page, 'Toʻy') },
@@ -132,6 +174,22 @@ const SCREENS: readonly Screen[] = [
 async function answerQuestion(page: Page): Promise<void> {
   await page.getByRole('main').getByRole('button').filter({ hasNotText: 'Orqaga' }).first().click()
   await expect(page.getByRole('main').getByRole('status')).toBeVisible()
+}
+
+// Добавляет долг с карточки «Долги» на главной (форма возвращает на неё) и открывает список долгов.
+async function createDebt(page: Page, lender: string): Promise<void> {
+  await page.getByRole('link', { name: 'Qarz qoʻshish' }).click()
+  await page.getByRole('textbox', { name: 'Kimga qarzdorsiz' }).fill(lender)
+  await page.getByRole('textbox', { name: 'Oylik toʻlov, soʻm' }).fill('2000000')
+  await page.getByRole('button', { name: /Toʻlov kuni/ }).click()
+  await page.getByRole('option', { exact: true, name: '28' }).click()
+  // Только год: последний платёж — в этом же месяце следующего года.
+  await page.getByRole('button', { name: /Yil/ }).click()
+  await page.getByRole('option').nth(1).click()
+
+  await page.getByRole('button', { name: 'Qarz qoʻshish' }).click()
+  await page.getByRole('link', { name: 'Qarzlarga' }).click()
+  await expect(page.getByRole('link', { name: lender })).toBeVisible()
 }
 
 // Создаёт цель с этим названием и возвращается к списку целей.

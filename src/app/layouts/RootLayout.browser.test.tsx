@@ -224,6 +224,49 @@ test('offers the Back button on the error page', async () => {
   expect(sdk.backButton.show).toHaveBeenCalled()
 })
 
+// Тост перекрывал бы низ формы, поэтому на вложенном экране закрывается; на списке с keepsToasts — нет.
+test.for([
+  ['/settings', false],
+  ['/debts', true],
+] as const)('on %s keeps the undo toast: %s', async ([path, isKept]) => {
+  onTestFinished(() => {
+    toast.clear()
+  })
+  const rootRoute = createRootRoute({ component: RootLayout })
+  const router = createRouter({
+    history: createMemoryHistory(),
+    routeTree: rootRoute.addChildren([
+      createRoute({
+        component: () => <h1 tabIndex={-1}>Главная</h1>,
+        getParentRoute: () => rootRoute,
+        path: '/',
+        staticData: { isTab: true },
+      }),
+      createRoute({
+        component: () => <h1 tabIndex={-1}>Настройки</h1>,
+        getParentRoute: () => rootRoute,
+        path: '/settings',
+      }),
+      createRoute({
+        component: () => <h1 tabIndex={-1}>Долги</h1>,
+        getParentRoute: () => rootRoute,
+        path: '/debts',
+        staticData: { keepsToasts: true },
+      }),
+    ]),
+  })
+  const screen = await render(<RouterProvider router={router} />)
+  showUndoToast('Операция сохранена', 'Отменить', vi.fn())
+  await expect.element(screen.getByText('Операция сохранена')).toBeVisible()
+
+  await router.navigate({ to: path })
+
+  await expect.element(screen.getByRole('heading', { level: 1 })).not.toHaveTextContent('Главная')
+  // Эффекты экрана успевают выполниться: тост закрылся бы в них.
+  await new Promise((resolve) => setTimeout(resolve, 500))
+  expect(screen.getByText('Операция сохранена').query() !== null).toBe(isKept)
+})
+
 // У React Aria нет узбекских строк: без своих подписей область тостов называлась бы «1 notification.»,
 // а кнопка закрытия — «Close».
 test('names the toasts region and close button in the app language', async () => {

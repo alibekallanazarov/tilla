@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, test, vi } from 'vitest'
 
+import { useDebtStore } from '~/entities/debt'
 import { useGoalStore } from '~/entities/goal'
 import { useProgressStore } from '~/entities/progress'
 import { useTransactionStore } from '~/entities/transaction'
@@ -17,6 +18,7 @@ function failNextRead(): void {
 }
 
 const DATA_STORES = [
+  { name: 'tilla-debts', store: useDebtStore },
   { name: 'tilla-goals', store: useGoalStore },
   { name: 'tilla-progress', store: useProgressStore },
   { name: 'tilla-transactions', store: useTransactionStore },
@@ -26,10 +28,11 @@ describe('resetUserData', () => {
   // Сторы читают пустое хранилище, как при запуске приложения: после этого они пишут в него.
   beforeEach(async () => {
     await Promise.all(
-      [useGoalStore, useLanguageStore, useProgressStore, useThemeStore, useTransactionStore].map((store) =>
-        store.persist.rehydrate(),
+      [useDebtStore, useGoalStore, useLanguageStore, useProgressStore, useThemeStore, useTransactionStore].map(
+        (store) => store.persist.rehydrate(),
       ),
     )
+    useDebtStore.getState().reset()
     useGoalStore.getState().reset()
     useLanguageStore.setState({ locale: null })
     useThemeStore.setState({ theme: 'app' })
@@ -45,9 +48,19 @@ describe('resetUserData', () => {
       .addTransaction({ amount: 1, categoryId: 'salary', date: '2026-12-01', note: '', type: 'income' })
     useGoalStore.getState().addGoal({ deadline: '2027-01', icon: 'reserve', saved: 0, target: 1, title: 'A' })
     useProgressStore.getState().addXp(10)
+    useDebtStore.getState().addDebt({
+      endMonth: '2027-01',
+      lender: 'B',
+      payment: 1,
+      paymentDay: 1,
+      rate: 0,
+      type: 'credit',
+    })
 
     resetUserData()
 
+    expect(useDebtStore.getState().debts).toEqual([])
+    expect(localStorage.getItem('tilla-debts')).not.toContain('"lender":"B"')
     expect(useTransactionStore.getState().transactions).toEqual([])
     expect(useGoalStore.getState().goals).toEqual([])
     expect(useProgressStore.getState().xp).toBe(0)

@@ -7,7 +7,7 @@ import { useTranslation } from 'react-i18next'
 
 import { useTransactionStore } from '~/entities/transaction'
 
-import { useGoBack } from '~/shared/lib/router'
+import { useGoBack, waitForNavigation } from '~/shared/lib/router'
 import { haptic } from '~/shared/lib/telegram'
 import { EmptyState } from '~/shared/ui/empty-state'
 import { ScreenHeader } from '~/shared/ui/screen-header'
@@ -50,7 +50,7 @@ export function TransactionEditPage() {
   }
 
   // Удаление обратимо, поэтому без вопроса: тост называет результат и даёт вернуть операцию.
-  const handleDelete = (): void => {
+  const handleDelete = async (): Promise<void> => {
     if (isLeaving.current) {
       return
     }
@@ -58,26 +58,31 @@ export function TransactionEditPage() {
     isLeaving.current = true
 
     // Операция удаляется после ухода с экрана: удалённая раньше операция успела бы отрисоваться здесь
-    // как «Операция не найдена». Возврат назад не возвращает промис, поэтому удаление ждёт события роутера.
-    const unsubscribe = router.subscribe('onResolved', () => {
-      unsubscribe()
-      // Операция берётся из стора сейчас, а не из рендера: сохранение, начатое до удаления, завершается
-      // и меняет её, и отмена без этого вернула бы операцию без правки.
-      const { transactions } = useTransactionStore.getState()
-      const index = transactions.findIndex((tx) => tx.id === transaction.id)
-      const current = transactions[index]
+    // как «Операция не найдена». Если уже идёт другой переход (кнопка «Назад» Telegram), экран закрывает он,
+    // и операция остаётся.
+    const left = waitForNavigation(router)
 
-      if (!current) {
-        return
-      }
+    if (!goBack()) {
+      return
+    }
 
-      removeTransaction(current.id)
-      showUndoToast(t('editTransaction.deleted'), t('common.undo'), () => {
-        restoreTransaction(current, index)
-      })
-    })
     haptic.notify('warning')
-    goBack()
+    await left
+
+    // Операция берётся из стора сейчас, а не из рендера: сохранение, начатое до удаления, завершается
+    // и меняет её, и отмена без этого вернула бы операцию без правки.
+    const { transactions } = useTransactionStore.getState()
+    const index = transactions.findIndex((tx) => tx.id === transaction.id)
+    const current = transactions[index]
+
+    if (!current) {
+      return
+    }
+
+    removeTransaction(current.id)
+    showUndoToast(t('editTransaction.deleted'), t('common.undo'), () => {
+      restoreTransaction(current, index)
+    })
   }
 
   return (
@@ -92,7 +97,7 @@ export function TransactionEditPage() {
         }}
         transaction={transaction}
       >
-        <Button fullWidth onPress={handleDelete} size="lg" variant="danger-soft">
+        <Button fullWidth onPress={() => void handleDelete()} size="lg" variant="danger-soft">
           {t('editTransaction.delete')}
         </Button>
       </TransactionForm>

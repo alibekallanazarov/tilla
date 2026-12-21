@@ -1,3 +1,4 @@
+import { useDebtStore } from '~/entities/debt'
 import { useGoalStore } from '~/entities/goal'
 import { useProgressStore } from '~/entities/progress'
 import { useTransactionStore } from '~/entities/transaction'
@@ -13,13 +14,15 @@ export function resetUserData(): void {
   const { locale } = useLanguageStore.getState()
   const { theme } = useThemeStore.getState()
 
-  for (const store of [useGoalStore, useLanguageStore, useProgressStore, useThemeStore, useTransactionStore]) {
+  for (const store of [useDebtStore, useGoalStore, useProgressStore, useTransactionStore]) {
+    store.persist.clearStorage()
+    store.getState().reset()
+  }
+
+  for (const store of [useLanguageStore, useThemeStore]) {
     store.persist.clearStorage()
   }
 
-  useTransactionStore.getState().reset()
-  useGoalStore.getState().reset()
-  useProgressStore.getState().reset()
   useLanguageStore.setState({ locale })
   useThemeStore.setState({ theme })
 }

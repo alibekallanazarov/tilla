@@ -6,6 +6,7 @@ import {
   compoundGrowth,
   differentiatedSchedule,
   emergencyFundMonths,
+  exceedsDstiLimit,
   realValue,
   requiredMonthlySaving,
   ruleOf72,
@@ -89,6 +90,16 @@ describe('loans', () => {
   ] as const)('a term of zero months gives an empty %s schedule', ([, schedule]) => {
     expect(schedule(1_000_000, 12, 0)).toStrictEqual({ overpayment: 0, payments: [], totalPaid: 0 })
   })
+})
+
+// Доля сравнивается такой, какой её видно: 50,4 % на экране — 50 %, это ещё норма.
+test.for([
+  { expected: false, share: 0.5 },
+  { expected: false, share: 0.504 },
+  { expected: true, share: 0.506 },
+  { expected: true, share: 0.51 },
+])('tells whether the share $share exceeds the DSTI limit', ({ expected, share }) => {
+  expect(exceedsDstiLimit(share)).toBe(expected)
 })
 
 describe('requiredMonthlySaving', () => {

@@ -13,12 +13,16 @@ import { Route as IndexRouteImport } from './../routes/index'
 import { Route as BudgetRouteImport } from './../routes/budget'
 import { Route as SettingsRouteImport } from './../routes/settings'
 import { Route as ToolsRouteImport } from './../routes/tools'
+import { Route as DebtsIndexRouteImport } from './../routes/debts/index'
+import { Route as DebtsNewRouteImport } from './../routes/debts/new'
 import { Route as GoalsIndexRouteImport } from './../routes/goals/index'
 import { Route as GoalsNewRouteImport } from './../routes/goals/new'
 import { Route as LearnIndexRouteImport } from './../routes/learn/index'
 import { Route as LearnLessonIdRouteImport } from './../routes/learn/$lessonId'
 import { Route as TransactionsTransactionIdRouteImport } from './../routes/transactions/$transactionId'
 import { Route as TransactionsNewRouteImport } from './../routes/transactions/new'
+import { Route as DebtsDebtIdIndexRouteImport } from './../routes/debts/$debtId/index'
+import { Route as DebtsDebtIdEditRouteImport } from './../routes/debts/$debtId/edit'
 import { Route as GoalsGoalIdIndexRouteImport } from './../routes/goals/$goalId/index'
 import { Route as GoalsGoalIdEditRouteImport } from './../routes/goals/$goalId/edit'
 
@@ -40,6 +44,16 @@ const SettingsRoute = SettingsRouteImport.update({
 const ToolsRoute = ToolsRouteImport.update({
   id: '/tools',
   path: '/tools',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DebtsIndexRoute = DebtsIndexRouteImport.update({
+  id: '/debts/',
+  path: '/debts/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DebtsNewRoute = DebtsNewRouteImport.update({
+  id: '/debts/new',
+  path: '/debts/new',
   getParentRoute: () => rootRouteImport,
 } as any)
 const GoalsIndexRoute = GoalsIndexRouteImport.update({
@@ -73,6 +87,16 @@ const TransactionsNewRoute = TransactionsNewRouteImport.update({
   path: '/transactions/new',
   getParentRoute: () => rootRouteImport,
 } as any)
+const DebtsDebtIdIndexRoute = DebtsDebtIdIndexRouteImport.update({
+  id: '/debts/$debtId/',
+  path: '/debts/$debtId/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DebtsDebtIdEditRoute = DebtsDebtIdEditRouteImport.update({
+  id: '/debts/$debtId/edit',
+  path: '/debts/$debtId/edit',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const GoalsGoalIdIndexRoute = GoalsGoalIdIndexRouteImport.update({
   id: '/goals/$goalId/',
   path: '/goals/$goalId/',
@@ -89,13 +113,17 @@ export interface FileRoutesByFullPath {
   '/budget': typeof BudgetRoute
   '/settings': typeof SettingsRoute
   '/tools': typeof ToolsRoute
+  '/debts/new': typeof DebtsNewRoute
   '/goals/new': typeof GoalsNewRoute
   '/learn/$lessonId': typeof LearnLessonIdRoute
   '/transactions/$transactionId': typeof TransactionsTransactionIdRoute
   '/transactions/new': typeof TransactionsNewRoute
+  '/debts/': typeof DebtsIndexRoute
   '/goals/': typeof GoalsIndexRoute
   '/learn/': typeof LearnIndexRoute
+  '/debts/$debtId/edit': typeof DebtsDebtIdEditRoute
   '/goals/$goalId/edit': typeof GoalsGoalIdEditRoute
+  '/debts/$debtId/': typeof DebtsDebtIdIndexRoute
   '/goals/$goalId/': typeof GoalsGoalIdIndexRoute
 }
 export interface FileRoutesByTo {
@@ -103,13 +131,17 @@ export interface FileRoutesByTo {
   '/budget': typeof BudgetRoute
   '/settings': typeof SettingsRoute
   '/tools': typeof ToolsRoute
+  '/debts/new': typeof DebtsNewRoute
   '/goals/new': typeof GoalsNewRoute
   '/learn/$lessonId': typeof LearnLessonIdRoute
   '/transactions/$transactionId': typeof TransactionsTransactionIdRoute
   '/transactions/new': typeof TransactionsNewRoute
+  '/debts': typeof DebtsIndexRoute
   '/goals': typeof GoalsIndexRoute
   '/learn': typeof LearnIndexRoute
+  '/debts/$debtId/edit': typeof DebtsDebtIdEditRoute
   '/goals/$goalId/edit': typeof GoalsGoalIdEditRoute
+  '/debts/$debtId': typeof DebtsDebtIdIndexRoute
   '/goals/$goalId': typeof GoalsGoalIdIndexRoute
 }
 export interface FileRoutesById {
@@ -118,13 +150,17 @@ export interface FileRoutesById {
   '/budget': typeof BudgetRoute
   '/settings': typeof SettingsRoute
   '/tools': typeof ToolsRoute
+  '/debts/new': typeof DebtsNewRoute
   '/goals/new': typeof GoalsNewRoute
   '/learn/$lessonId': typeof LearnLessonIdRoute
   '/transactions/$transactionId': typeof TransactionsTransactionIdRoute
   '/transactions/new': typeof TransactionsNewRoute
+  '/debts/': typeof DebtsIndexRoute
   '/goals/': typeof GoalsIndexRoute
   '/learn/': typeof LearnIndexRoute
+  '/debts/$debtId/edit': typeof DebtsDebtIdEditRoute
   '/goals/$goalId/edit': typeof GoalsGoalIdEditRoute
+  '/debts/$debtId/': typeof DebtsDebtIdIndexRoute
   '/goals/$goalId/': typeof GoalsGoalIdIndexRoute
 }
 export interface FileRouteTypes {
@@ -134,13 +170,17 @@ export interface FileRouteTypes {
     | '/budget'
     | '/settings'
     | '/tools'
+    | '/debts/new'
     | '/goals/new'
     | '/learn/$lessonId'
     | '/transactions/$transactionId'
     | '/transactions/new'
+    | '/debts/'
     | '/goals/'
     | '/learn/'
+    | '/debts/$debtId/edit'
     | '/goals/$goalId/edit'
+    | '/debts/$debtId/'
     | '/goals/$goalId/'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -148,13 +188,17 @@ export interface FileRouteTypes {
     | '/budget'
     | '/settings'
     | '/tools'
+    | '/debts/new'
     | '/goals/new'
     | '/learn/$lessonId'
     | '/transactions/$transactionId'
     | '/transactions/new'
+    | '/debts'
     | '/goals'
     | '/learn'
+    | '/debts/$debtId/edit'
     | '/goals/$goalId/edit'
+    | '/debts/$debtId'
     | '/goals/$goalId'
   id:
     | '__root__'
@@ -162,13 +206,17 @@ export interface FileRouteTypes {
     | '/budget'
     | '/settings'
     | '/tools'
+    | '/debts/new'
     | '/goals/new'
     | '/learn/$lessonId'
     | '/transactions/$transactionId'
     | '/transactions/new'
+    | '/debts/'
     | '/goals/'
     | '/learn/'
+    | '/debts/$debtId/edit'
     | '/goals/$goalId/edit'
+    | '/debts/$debtId/'
     | '/goals/$goalId/'
   fileRoutesById: FileRoutesById
 }
@@ -177,13 +225,17 @@ export interface RootRouteChildren {
   BudgetRoute: typeof BudgetRoute
   SettingsRoute: typeof SettingsRoute
   ToolsRoute: typeof ToolsRoute
+  DebtsNewRoute: typeof DebtsNewRoute
   GoalsNewRoute: typeof GoalsNewRoute
   LearnLessonIdRoute: typeof LearnLessonIdRoute
   TransactionsTransactionIdRoute: typeof TransactionsTransactionIdRoute
   TransactionsNewRoute: typeof TransactionsNewRoute
+  DebtsIndexRoute: typeof DebtsIndexRoute
   GoalsIndexRoute: typeof GoalsIndexRoute
   LearnIndexRoute: typeof LearnIndexRoute
+  DebtsDebtIdEditRoute: typeof DebtsDebtIdEditRoute
   GoalsGoalIdEditRoute: typeof GoalsGoalIdEditRoute
+  DebtsDebtIdIndexRoute: typeof DebtsDebtIdIndexRoute
   GoalsGoalIdIndexRoute: typeof GoalsGoalIdIndexRoute
 }
 
@@ -215,6 +267,20 @@ declare module '@tanstack/react-router' {
       path: '/tools'
       fullPath: '/tools'
       preLoaderRoute: typeof ToolsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/debts/': {
+      id: '/debts/'
+      path: '/debts'
+      fullPath: '/debts/'
+      preLoaderRoute: typeof DebtsIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/debts/new': {
+      id: '/debts/new'
+      path: '/debts/new'
+      fullPath: '/debts/new'
+      preLoaderRoute: typeof DebtsNewRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/goals/': {
@@ -259,6 +325,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof TransactionsNewRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/debts/$debtId/': {
+      id: '/debts/$debtId/'
+      path: '/debts/$debtId'
+      fullPath: '/debts/$debtId/'
+      preLoaderRoute: typeof DebtsDebtIdIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/debts/$debtId/edit': {
+      id: '/debts/$debtId/edit'
+      path: '/debts/$debtId/edit'
+      fullPath: '/debts/$debtId/edit'
+      preLoaderRoute: typeof DebtsDebtIdEditRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/goals/$goalId/': {
       id: '/goals/$goalId/'
       path: '/goals/$goalId'
@@ -281,13 +361,17 @@ const rootRouteChildren: RootRouteChildren = {
   BudgetRoute: BudgetRoute,
   SettingsRoute: SettingsRoute,
   ToolsRoute: ToolsRoute,
+  DebtsNewRoute: DebtsNewRoute,
   GoalsNewRoute: GoalsNewRoute,
   LearnLessonIdRoute: LearnLessonIdRoute,
   TransactionsTransactionIdRoute: TransactionsTransactionIdRoute,
   TransactionsNewRoute: TransactionsNewRoute,
+  DebtsIndexRoute: DebtsIndexRoute,
   GoalsIndexRoute: GoalsIndexRoute,
   LearnIndexRoute: LearnIndexRoute,
+  DebtsDebtIdEditRoute: DebtsDebtIdEditRoute,
   GoalsGoalIdEditRoute: GoalsGoalIdEditRoute,
+  DebtsDebtIdIndexRoute: DebtsDebtIdIndexRoute,
   GoalsGoalIdIndexRoute: GoalsGoalIdIndexRoute,
 }
 export const routeTree = rootRouteImport

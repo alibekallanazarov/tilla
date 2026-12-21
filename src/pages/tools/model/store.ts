@@ -13,14 +13,15 @@ interface CalculatorState extends CalculatorValues {
 interface CalculatorValues {
   compound: { initial: number; monthly: number; period: number; rate: number }
   inflation: { amount: number; inflation: number; period: number }
-  loan: { amount: number; income: number; months: number; rate: number }
+  // income — доход, введённый в калькулятор; null, пока его не вводили: тогда берётся доход месяца из бюджета.
+  loan: { amount: number; income: null | number; months: number; rate: number }
 }
 
 const INITIAL_STATE: CalculatorValues & { calculator: Calculator } = {
   calculator: 'compound',
   compound: { initial: 5_000_000, monthly: 1_000_000, period: 10, rate: CALCULATOR_DEFAULTS.depositRate },
   inflation: { amount: 10_000_000, inflation: CALCULATOR_DEFAULTS.inflation, period: 10 },
-  loan: { amount: 50_000_000, income: 8_000_000, months: 24, rate: CALCULATOR_DEFAULTS.loanRate },
+  loan: { amount: 50_000_000, income: null, months: 24, rate: CALCULATOR_DEFAULTS.loanRate },
 }
 
 // Открытый калькулятор и введённое в него живут, пока открыто приложение: Tabs отрисовывает только выбранную

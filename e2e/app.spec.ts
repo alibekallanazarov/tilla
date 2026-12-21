@@ -7,6 +7,23 @@ import { expect, EXPECTS_PAGE_ERRORS, test } from './fixtures.ts'
 const SECTIONS = Object.keys(uz).filter((key) => typeof uz[key as keyof typeof uz] === 'object')
 const RAW_I18N_KEY = new RegExp(`\\b(${SECTIONS.join('|')})\\.[a-z][a-zA-Z]+`)
 
+// Добавляет долг с карточки «Долги» на главной и возвращается на главный экран. День платежа 31 — последний день
+// месяца, он ещё не прошёл в любой день; последний платёж — в этом же месяце следующего года (выбран только год).
+// Поэтому платежей при любой дате запуска 13, и осталось выплатить 26 млн.
+async function createDebt(page: Page, lender: string) {
+  await page.getByRole('link', { name: 'Qarz qoʻshish' }).click()
+  await page.getByRole('textbox', { name: 'Kimga qarzdorsiz' }).fill(lender)
+  await page.getByRole('textbox', { name: 'Oylik toʻlov, soʻm' }).fill('2000000')
+  await page.getByRole('button', { name: /Toʻlov kuni/ }).click()
+  await page.getByRole('option', { exact: true, name: '31' }).click()
+  await page.getByRole('button', { name: /Yil/ }).click()
+  await page.getByRole('option').nth(1).click()
+
+  // Форма возвращает на экран, с которого её открыли: на главный.
+  await page.getByRole('button', { name: 'Qarz qoʻshish' }).click()
+  await expect(page.getByRole('heading', { level: 1, name: 'Tilla' })).toBeVisible()
+}
+
 async function createGoal(page: Page, title: string, target: string, saved = '') {
   await page.getByRole('navigation').getByRole('link', { name: 'Maqsadlar' }).click()
   await page.getByRole('link', { name: 'Maqsad yaratish' }).click()
@@ -242,6 +259,41 @@ test.describe('core flows (browser mode, Uzbek by default)', () => {
     await page.getByRole('button', { name: 'Saqlash' }).click()
 
     await expect(page.getByText('/ 2 000 000 soʻm')).toBeVisible()
+  })
+
+  // Список долгов — вложенный экран: тост с отменой остаётся на нём, а «Назад» ведёт на главный экран.
+  test('deletes a debt with undo and goes back home from the list', async ({ page }) => {
+    await page.goto('/')
+    await createDebt(page, 'Bank')
+    await page.getByRole('link', { name: 'Qarzlarga' }).click()
+    await page.getByRole('link', { name: /Bank/ }).click()
+
+    await page.getByRole('button', { name: 'Qarzni oʻchirish' }).click()
+    await expect(page.getByText('Qarz oʻchirildi')).toBeVisible()
+    await page.getByRole('button', { name: 'Bekor qilish' }).click()
+    await expect(page.getByRole('link', { name: /Bank/ })).toBeVisible()
+
+    await page.getByRole('button', { name: 'Orqaga' }).click()
+    await expect(page.getByRole('heading', { level: 1, name: 'Tilla' })).toBeVisible()
+  })
+
+  test('adds a debt and counts it on the home screen and in the loan calculator', async ({ page }) => {
+    await page.goto('/')
+    await createDebt(page, 'Bank')
+    // На главном экране новый долг виден лишь по суммам: тост называет результат.
+    await expect(page.getByText('Qarz qoʻshildi')).toBeVisible()
+    await expect(page.getByText('26 000 000 soʻm', { exact: true })).toBeVisible()
+    await expect(page.getByText('2 000 000 soʻm', { exact: true })).toBeVisible()
+
+    // Долг сохраняется на устройстве: после перезапуска он на месте.
+    await page.reload()
+    await expect(page.getByText('26 000 000 soʻm', { exact: true })).toBeVisible()
+
+    // Дохода в бюджете нет: калькулятор берёт доход по умолчанию, 8 млн. Аннуитет 2 643 555 и долг 2 млн — 58%.
+    await page.getByRole('navigation').getByRole('link', { name: 'Hisoblar' }).click()
+    await page.getByRole('tab', { name: 'Kredit' }).click()
+    await expect(page.getByText('Joriy qarzlar boʻyicha toʻlovlar')).toBeVisible()
+    await expect(page.getByRole('status').filter({ hasText: 'qarzlar daromadning 58% qismini oladi' })).toBeVisible()
   })
 
   // Вне Telegram язык не берётся из браузера: без выбора пользователя приложение открывается на узбекском.

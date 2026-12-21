@@ -91,9 +91,11 @@ describe('dictionaries', () => {
 
   // Термин переводится одним словом: строка с термином на русском содержит его перевод и на узбекском.
   test.for([
+    ['долг', 'qarz'],
     ['ориентир', 'moʻljal'],
     ['подушк', 'zaxira'],
     ['пополн', 'toʻldir'],
+    ['рассрочк', 'nasiya'],
   ] as const)('translate «%s» with one Uzbek term («%s»)', ([ruTerm, uzTerm]) => {
     const uzTexts = new Map(entriesOf(uz))
     const mismatches = entriesOf(ru)

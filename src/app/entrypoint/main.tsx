@@ -6,6 +6,7 @@ import '~/app/styles'
 import { Providers } from '~/app/composition'
 import { router } from '~/app/router'
 
+import { useDebtStore } from '~/entities/debt'
 import { useGoalStore } from '~/entities/goal'
 import { useProgressStore } from '~/entities/progress'
 import { useTransactionStore } from '~/entities/transaction'
@@ -26,7 +27,14 @@ import { OnRendered } from './OnRendered'
 // Простой текст без i18n и React: сломаться могло и то, и другое.
 const ERROR_TEXT = 'Ilovani ochib boʻlmadi. Qayta urinib koʻring. / Не удалось открыть приложение. Попробуйте ещё раз.'
 
-const PERSISTED_STORES = [useGoalStore, useLanguageStore, useProgressStore, useThemeStore, useTransactionStore] as const
+const PERSISTED_STORES = [
+  useDebtStore,
+  useGoalStore,
+  useLanguageStore,
+  useProgressStore,
+  useThemeStore,
+  useTransactionStore,
+] as const
 
 const rootElement = document.getElementById('root')
 
