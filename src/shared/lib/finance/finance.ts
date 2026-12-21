@@ -5,6 +5,8 @@ import { roundPercent } from '~/shared/lib/format'
 
 const MONTHS_IN_YEAR = 12
 const PERCENT = 100
+// Шагов деления отрезка пополам в annuityRate: 64 половины сужают отрезок ниже точности double.
+const RATE_SEARCH_STEPS = 64
 
 const monthlyRate = (annualPercent: number): number => annualPercent / PERCENT / MONTHS_IN_YEAR
 
@@ -56,6 +58,32 @@ export function annuityPayment(amount: number, annualRate: number, months: numbe
   }
 
   return (amount * rate) / (1 - (1 + rate) ** -months)
+}
+
+// Годовая ставка, при которой аннуитетный платёж за `amount` на `months` месяцев равен `payment`: обратная
+// к annuityPayment. Так считается реальная ставка рассрочки: наценка над ценой за наличные — плата за деньги.
+// Если за срок выплачивается не больше `amount`, платы за деньги нет, и ставки тоже: null.
+export function annuityRate(amount: number, payment: number, months: number): null | number {
+  if (amount <= 0 || months <= 0 || payment * months <= amount) {
+    return null
+  }
+
+  // Платёж растёт вместе со ставкой, поэтому ставка ищется делением отрезка пополам. Месячная ставка меньше
+  // payment / amount: аннуитетный платёж больше процентов за первый месяц.
+  let low = 0
+  let high = (payment / amount) * MONTHS_IN_YEAR * PERCENT
+
+  for (let step = 0; step < RATE_SEARCH_STEPS; step++) {
+    const middle = (low + high) / 2
+
+    if (annuityPayment(amount, middle, months) < payment) {
+      low = middle
+    } else {
+      high = middle
+    }
+  }
+
+  return (low + high) / 2
 }
 
 // Аннуитет: равные платежи; в начале срока доля процентов высокая.

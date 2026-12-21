@@ -9,13 +9,16 @@ import type { Calculator } from '../model/defaults'
 import { useCalculatorStore } from '../model/store'
 import { CompoundCalculator } from './CompoundCalculator'
 import { InflationCalculator } from './InflationCalculator'
+import { InstallmentCalculator } from './InstallmentCalculator'
 import { LoanCalculator } from './LoanCalculator'
 
 export function ToolsPage() {
   const { t } = useTranslation()
+  // Рассрочка рядом с кредитом: её ставку сравнивают со ставкой кредита.
   const tabs = [
     { id: 'compound', label: t('tools.compound'), panel: <CompoundCalculator /> },
     { id: 'loan', label: t('tools.loan'), panel: <LoanCalculator /> },
+    { id: 'installment', label: t('tools.installment'), panel: <InstallmentCalculator /> },
     { id: 'inflation', label: t('tools.inflation'), panel: <InflationCalculator /> },
   ] as const satisfies readonly { id: Calculator; label: string; panel: ReactNode }[]
   // Открытый калькулятор хранит стор: после перехода на другую вкладку экран открывается на нём же.

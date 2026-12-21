@@ -137,8 +137,9 @@ const SCREENS: readonly Screen[] = [
     },
   },
   { heading: 'Hisoblar', name: 'tools', open: (page) => openTab(page, 'Hisoblar') },
-  // Калькуляторы на других вкладках размечены иначе: таблица кредита, кольцо инфляции.
+  // Калькуляторы на других вкладках размечены иначе: таблица кредита, итоги рассрочки, кольцо инфляции.
   { heading: 'Hisoblar', name: 'loan calculator', open: (page) => openCalculator(page, 'Kredit') },
+  { heading: 'Hisoblar', name: 'installment calculator', open: (page) => openCalculator(page, 'Nasiya') },
   { heading: 'Hisoblar', name: 'inflation calculator', open: (page) => openCalculator(page, 'Inflyatsiya') },
   { heading: 'Darslar', name: 'learn', open: (page) => openTab(page, 'Darslar') },
   { heading: 'Byudjet va 50/30/20 qoidasi', name: 'lesson', open: openLesson },

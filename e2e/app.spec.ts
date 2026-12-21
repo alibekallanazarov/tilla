@@ -296,6 +296,22 @@ test.describe('core flows (browser mode, Uzbek by default)', () => {
     await expect(page.getByRole('status').filter({ hasText: 'qarzlar daromadning 58% qismini oladi' })).toBeVisible()
   })
 
+  // 3 млн за наличные или 12 платежей по 300 тыс.: наценка 600 тыс., 35,1% годовых. Дохода в бюджете нет:
+  // нагрузка от дохода по умолчанию, 300 тыс. из 8 млн — 4%.
+  test('shows the yearly rate and the debt load of an installment', async ({ page }) => {
+    await page.goto('/')
+    await page.getByRole('navigation').getByRole('link', { name: 'Hisoblar' }).click()
+    await page.getByRole('tab', { name: 'Nasiya' }).click()
+
+    await page.getByRole('textbox', { name: 'Naqd narx, soʻm' }).fill('3000000')
+    await page.getByRole('textbox', { name: 'Oylik toʻlov, soʻm' }).fill('300000')
+
+    await expect(page.getByText('35,1%', { exact: true })).toBeVisible()
+    await expect(page.getByText('600 000 soʻm', { exact: true })).toBeVisible()
+    const status = page.getByRole('status').filter({ hasText: 'Nasiya toʻlovi daromadning 4% qismini oladi' })
+    await expect(status).toBeVisible()
+  })
+
   // Вне Telegram язык не берётся из браузера: без выбора пользователя приложение открывается на узбекском.
   test.describe('with a Russian browser', () => {
     test.use({ locale: 'ru-RU' })

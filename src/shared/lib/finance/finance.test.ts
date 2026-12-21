@@ -2,6 +2,7 @@ import { describe, expect, test } from 'vitest'
 
 import {
   annuityPayment,
+  annuityRate,
   annuitySchedule,
   compoundGrowth,
   differentiatedSchedule,
@@ -89,6 +90,46 @@ describe('loans', () => {
     ['differentiated', differentiatedSchedule],
   ] as const)('a term of zero months gives an empty %s schedule', ([, schedule]) => {
     expect(schedule(1_000_000, 12, 0)).toStrictEqual({ overpayment: 0, payments: [], totalPaid: 0 })
+  })
+})
+
+describe('annuityRate', () => {
+  test('finds the rate of a known annuity payment: 88 848.79 for 1 000 000 over 12 months is 12%', () => {
+    expect(annuityRate(1_000_000, 88_848.79, 12)).toBeCloseTo(12, 4)
+  })
+
+  // За один месяц платёж равен сумме с процентами за месяц: 10% в месяц — 120% годовых.
+  test('finds the rate of a one-month installment', () => {
+    expect(annuityRate(1_000_000, 1_100_000, 1)).toBeCloseTo(120, 6)
+  })
+
+  // Наценка 2,6 млн при цене 1 млн.
+  test('finds a rate above 100% when the markup exceeds the price', () => {
+    expect(annuityRate(1_000_000, 300_000, 12)).toBeCloseTo(342.28, 2)
+  })
+
+  // Сумма в рассрочку не больше цены, или платежей нет: платы за деньги нет.
+  test.for([
+    { amount: 1_200_000, months: 12, payment: 100_000 },
+    { amount: 1_200_000, months: 12, payment: 90_000 },
+    { amount: 1_200_000, months: 1, payment: 1_200_000 },
+    { amount: 1_200_000, months: 0, payment: 100_000 },
+    { amount: 0, months: 12, payment: 100_000 },
+  ])('has no rate for $payment × $months against $amount', ({ amount, months, payment }) => {
+    expect(annuityRate(amount, payment, months)).toBeNull()
+  })
+
+  test.for([
+    { amount: 6_000_000, months: 12, payment: 650_000 },
+    { amount: 1_000_000, months: 1, payment: 1_100_000 },
+    { amount: 1_000_000, months: 12, payment: 300_000 },
+    { amount: 50_000_000, months: 240, payment: 1_010_000 },
+    { amount: 100_000, months: 36, payment: 100_000_000 },
+    { amount: 1_000_000, months: 12, payment: 83_334 },
+  ])('gives back the payment $payment through annuityPayment', ({ amount, months, payment }) => {
+    const rate = annuityRate(amount, payment, months) ?? Number.NaN
+
+    expect(Math.abs(annuityPayment(amount, rate, months) - payment)).toBeLessThan(1)
   })
 })
 

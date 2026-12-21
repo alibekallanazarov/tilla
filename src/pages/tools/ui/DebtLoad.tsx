@@ -1,0 +1,107 @@
+import type { ReactNode } from 'react'
+
+import { ChevronRight } from '@gravity-ui/icons'
+import { Card, Description } from '@heroui/react'
+import { Link } from '@tanstack/react-router'
+import type { ParseKeys } from 'i18next'
+import { useTranslation } from 'react-i18next'
+
+import { useFormatters } from '~/shared/config'
+import { classNames } from '~/shared/lib/class-names'
+import { DSTI_LIMIT, exceedsDstiLimit } from '~/shared/lib/finance'
+import { AmountField } from '~/shared/ui/amount-field'
+import { CardHeading } from '~/shared/ui/card-heading'
+import { TargetMeter } from '~/shared/ui/target-meter'
+
+import { INCOME_MAX, INCOME_MIN, type DebtLoadState } from '../model/useDebtLoad'
+
+// Строка-ссылка выступает за отступ карточки на величину своего, чтобы текст стоял вровень с полями;
+// высота — область нажатия 44px.
+const DEBT_PAYMENTS_LINK_CLASS_NAME = classNames(
+  '-mx-2 grid min-h-11 grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-2',
+  'rounded-xl row-link px-2 py-1 text-sm',
+)
+
+interface DebtLoadMessages {
+  // Записанные долги сами выше нормы ({{share}} — их доля): никакой новый платёж нагрузку в неё не вернёт.
+  debtsHigh: ParseKeys
+  // Совет, когда нагрузку выше нормы делает новый платёж.
+  high: ParseKeys
+  // Доля дохода ({{share}}) на новый платёж вместе с долгами и без них.
+  shareAll: ParseKeys
+  shareNew: ParseKeys
+}
+
+interface DebtLoadProps {
+  // Дополнение к выводу, например о первом убывающем платеже кредита.
+  children?: ReactNode
+  load: DebtLoadState
+  // Ключи i18n вывода от калькулятора: они называют его платёж и то, что в нём можно изменить.
+  messages: DebtLoadMessages
+}
+
+// Долговая нагрузка в калькуляторах кредита и рассрочки: доход, платежи по долгам, доля дохода и вывод.
+export function DebtLoad({ children, load, messages }: Readonly<DebtLoadProps>) {
+  const { t } = useTranslation()
+  const fmt = useFormatters()
+
+  return (
+    <Card className="gap-5">
+      <Card.Header>
+        <CardHeading>{t('tools.dstiTitle')}</CardHeading>
+      </Card.Header>
+      <div className="flex flex-col gap-2">
+        <AmountField
+          // Поле берёт текст из value при монтировании: новый доход из бюджета пересоздаёт его, иначе поле
+          // показывало бы прежнюю сумму, а нагрузка считалась бы по новой.
+          key={load.defaultIncome}
+          label={`${t('tools.income')}, ${t('common.currency')}`}
+          max={INCOME_MAX}
+          min={INCOME_MIN}
+          onChange={load.setIncome}
+          value={load.income}
+        />
+        {/* Откуда взят доход, пока его не вводили: из бюджета или значение по умолчанию. */}
+        {load.incomeSource === 'typed' ? null : (
+          <Description>
+            {t(load.incomeSource === 'budget' ? 'tools.incomeFromBudget' : 'tools.incomeMissing')}
+          </Description>
+        )}
+      </div>
+      {/* Строка ведёт к долгам: из них сложилась сумма, там их меняют. */}
+      {load.hasDebts ? (
+        <Link className={DEBT_PAYMENTS_LINK_CLASS_NAME} to="/debts">
+          <span className="text-muted">{t('tools.debtPayments')}</span>
+          <span className="text-end font-semibold tabular-nums">{fmt.money(load.debtPayments)}</span>
+          <ChevronRight aria-hidden className="size-5 text-muted" />
+        </Link>
+      ) : null}
+      <div className="flex flex-col gap-2">
+        <TargetMeter
+          color={load.isOk ? 'success' : 'danger'}
+          label={t('tools.dstiShare')}
+          output={fmt.percent(load.share)}
+          target={DSTI_LIMIT}
+          value={load.share}
+          valueLabel={fmt.percent(load.share)}
+        />
+        {/* Вывод меняется с каждым шагом слайдера: role="status" озвучивает его, не перебивая скринридер,
+            как перебивал бы role="alert" (AGENTS.md, «Сообщения по событию»). */}
+        <p className={classNames('text-sm', load.isOk ? 'text-muted' : 'text-danger')} role="status">
+          {/* Доля названа вместе с долгами, если они есть: иначе 60 % выглядели бы долей одного нового платежа. */}
+          {t(load.hasDebts ? messages.shareAll : messages.shareNew, { share: fmt.percent(load.share) })}{' '}
+          {exceedsDstiLimit(load.debtsShare)
+            ? t(messages.debtsHigh, { share: fmt.percent(load.debtsShare) })
+            : t(adviceKey(load.isOk, messages))}
+          {children}
+        </p>
+      </div>
+    </Card>
+  )
+}
+
+// Совет называет только то, что можно изменить: при долгах выше нормы новый платёж не поможет, поэтому
+// при них вместо совета — вывод о долгах.
+function adviceKey(isOk: boolean, messages: DebtLoadMessages): ParseKeys {
+  return isOk ? 'tools.dstiOk' : messages.high
+}

@@ -61,6 +61,19 @@ test('keeps entered values after switching calculators', async () => {
   await expect.element(initial).toHaveValue('7 000 000')
 })
 
+// Доход тот же человек вводит один раз: кредит и рассрочка считают нагрузку от него.
+test('shares the typed income between the loan and installment calculators', async () => {
+  const screen = await renderToolsPage()
+  const income = screen.getByRole('textbox', { name: 'Ваш доход в месяц, сум' })
+
+  await screen.getByRole('tab', { name: 'Кредит' }).click()
+  await income.fill('9000000')
+  await screen.getByRole('tab', { name: 'Рассрочка' }).click()
+
+  await expect.element(screen.getByRole('tabpanel')).toHaveAccessibleName('Рассрочка')
+  await expect.element(income).toHaveValue('9 000 000')
+})
+
 test('switches calculators from the keyboard', async () => {
   const screen = await renderToolsPage()
 

@@ -11,4 +11,4 @@ export const CALCULATOR_DEFAULTS = {
   loanRate: 24,
 } as const
 
-export type Calculator = 'compound' | 'inflation' | 'loan'
+export type Calculator = 'compound' | 'inflation' | 'installment' | 'loan'

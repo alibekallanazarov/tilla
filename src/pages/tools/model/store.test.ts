@@ -16,6 +16,7 @@ describe('calculator store', () => {
     expect(after.loan).toEqual({ ...before.loan, amount: 1_000_000 })
     expect(after.compound).toEqual(before.compound)
     expect(after.inflation).toEqual(before.inflation)
+    expect(after.installment).toEqual(before.installment)
   })
 
   test('remembers the opened calculator', () => {
@@ -28,12 +29,14 @@ describe('calculator store', () => {
     const initial = useCalculatorStore.getState()
     useCalculatorStore.getState().open('loan')
     useCalculatorStore.getState().update('compound', { rate: 0 })
+    useCalculatorStore.getState().setIncome(9_000_000)
 
     useCalculatorStore.getState().reset()
 
     expect(useCalculatorStore.getState()).toMatchObject({
       calculator: initial.calculator,
       compound: initial.compound,
+      income: null,
     })
   })
 })

@@ -136,7 +136,8 @@ test.for([
   // 46 % по аннуитету, 55 % по первому убывающему платежу.
   [240, 2_200_000, 'Банк может отказать: выберите аннуитет или уменьшите сумму.'],
 ] as const)('suggests only what can be changed at a %i-month term (income %i)', async ([months, income, advice]) => {
-  useCalculatorStore.getState().update('loan', { income, months })
+  useCalculatorStore.getState().update('loan', { months })
+  useCalculatorStore.getState().setIncome(income)
   const screen = await renderCalculator()
 
   const status = screen.getByRole('status').filter({ hasText: 'платёж занимает' })

@@ -1,4 +1,5 @@
 export {
+  annuityRate,
   annuitySchedule,
   type BucketSplit,
   type BudgetBucket,

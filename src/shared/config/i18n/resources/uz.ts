@@ -309,6 +309,21 @@ export const uz = {
     inflationRate: 'Yillik inflyatsiya',
     inflationTip: 'Pul qadrsizlanmasligi uchun jamgʻarma daromadi inflyatsiyadan past boʻlmasligi kerak.',
     initial: 'Boshlangʻich summa',
+    installment: 'Nasiya',
+    installmentDebtsHigh:
+      'Yozilgan qarzlar allaqachon daromadning {{share}} qismini oladi, bu Markaziy bankning 50% lik meʼyoridan ' +
+      'yuqori. Avval ularni toʻlang.',
+    installmentHigh:
+      'Bu Markaziy bankning 50% lik meʼyoridan yuqori. ' +
+      'Toʻlovga qurbingiz yetmasligi mumkin: kamroq toʻlovli nasiyani tanlang.',
+    installmentHint:
+      'Naqd narx ustiga qoʻyiladigan ustama kredit foizlari kabi nasiya uchun toʻlovdir. ' +
+      'Bu stavkani kredit stavkasi bilan solishtiring.',
+    installmentPayment: 'Oylik toʻlov',
+    installmentRate: 'Nasiya stavkasi, yillik',
+    installmentShareAll: 'Nasiya toʻlovi bilan birga qarzlar daromadning {{share}} qismini oladi.',
+    installmentShareNew: 'Nasiya toʻlovi daromadning {{share}} qismini oladi.',
+    installmentTotal: 'Nasiyadagi summa',
     interest: 'Foizlar',
     interestLegend: 'Foiz daromadi',
     interestShare:
@@ -322,9 +337,14 @@ export const uz = {
     loan: 'Kredit',
     loanAmount: 'Kredit summasi',
     loanRate: 'Stavka, yillik',
+    markup: 'Ustama',
+    markupShare: 'narxning {{share}} qismi',
     monthly: 'Oylik toʻldirish',
     monthlyPayment: 'Oylik toʻlov (annuitet)',
+    noOverpayment: 'Ortiqcha toʻlov yoʻq',
+    noOverpaymentText: 'Nasiyadagi summa naqd narxdan oshmaydi.',
     overpayment: 'Ortiqcha toʻlov',
+    price: 'Naqd narx',
     rate: 'Omonat stavkasi, yillik',
     rule72: '72 qoidasi: {{rate}} stavkada pul taxminan <b>{{years}}</b>da ikki baravar koʻpayadi',
     rule72Zero: '72 qoidasi: {{rate}} stavkada pul koʻpaymaydi',
