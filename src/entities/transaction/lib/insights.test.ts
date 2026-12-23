@@ -56,11 +56,11 @@ describe('buildInsights', () => {
     expect(buildInsights(atLimits, 3, true)).toEqual([{ kind: 'allGood' }])
   })
 
-  // 50,4% и 30,4% видно как «50%» и «30%»: совет «больше нормы» рядом с ними противоречил бы числу.
+  // 50,2% и 30,2% видно как «50%» и «30%»: совет «больше нормы» рядом с ними противоречил бы числу.
   test('does not warn about shares that round to the limits', () => {
     const nearLimits = summary({
       balance: 0,
-      buckets: { needs: 5040, savings: 1920, wants: 3040 },
+      buckets: { needs: 5020, savings: 1960, wants: 3020 },
       expenses: 10_000,
       income: 10_000,
     })
@@ -105,7 +105,20 @@ describe('buildInsights', () => {
   test('does not ask to save less than one sum', () => {
     const tiny = summary({ balance: 1, buckets: { needs: 0, savings: 0, wants: 0 }, expenses: 0, income: 1 })
 
-    expect(buildInsights(tiny, 4, true)).toEqual([{ kind: 'allGood' }])
+    expect(buildInsights(tiny, 4, true)).toEqual([])
+  })
+
+  // Необходимое и желания в пределах, но на совет отложить 20% не хватает остатка. Карточка правила показывает
+  // сбережения «0% / 20%»: «Бюджет укладывается в правило» спорило бы с ней.
+  test('does not call a budget balanced while savings are below the target', () => {
+    const noSavings = summary({
+      balance: 1990,
+      buckets: { needs: 5000, savings: 0, wants: 3010 },
+      expenses: 8010,
+      income: 10_000,
+    })
+
+    expect(buildInsights(noSavings, 4, true)).toEqual([])
   })
 
   test('does not ask to save more than the balance left', () => {

@@ -32,7 +32,7 @@ export function buildInsights(summary: MonthSummary, fundMonths: null | number, 
   }
 
   // При перерасходе главный совет один; доли необходимого и желаний показывает карточка правила выше.
-  // Доля сравнивается такой, какой её видно в совете: 50,4% видно как «50%», и это ещё не больше половины.
+  // Доля сравнивается такой, какой её видно в совете: 50,2% видно как «50%», и это ещё не больше половины.
   if (income > 0 && !isOverspent && roundPercent(buckets.needs / income) > RULE_50_30_20.needs) {
     insights.push({ kind: 'needsOver', share: buckets.needs / income })
   }
@@ -42,14 +42,11 @@ export function buildInsights(summary: MonthSummary, fundMonths: null | number, 
   }
 
   // Остаток месяца ещё не сбережения: совет отложить, пока на это хватает остатка. Если не хватает,
-  // причину уже называют советы о перерасходе, необходимом и желаниях. Доля сравнивается такой, какой её видно
+  // причину обычно называют советы о перерасходе, необходимом и желаниях. Доля сравнивается такой, какой её видно
   // в карточке правила: при «20% / 20%» совет «дойти до 20%» спорил бы с ней.
-  if (
-    income > 0 &&
-    roundPercent(buckets.savings / income) < RULE_50_30_20.savings &&
-    savingsShortfall > 0 &&
-    balance >= savingsShortfall
-  ) {
+  const isSavingsLow = income > 0 && roundPercent(buckets.savings / income) < RULE_50_30_20.savings
+
+  if (isSavingsLow && savingsShortfall > 0 && balance >= savingsShortfall) {
     insights.push({ amount: savingsShortfall, kind: 'savingsLow' })
   }
 
@@ -63,8 +60,9 @@ export function buildInsights(summary: MonthSummary, fundMonths: null | number, 
 
   // Без дохода с правилом сравнить нечего: «всё в порядке» было бы неправдой, а записать доход
   // уже просит карточка правила 50/30/20. Без расходов доли 0 % тоже ещё ничего не говорят,
-  // а записать их просит карточка сбережений.
-  if (insights.length > 0 || income <= 0 || fundMonths === null) {
+  // а записать их просит карточка сбережений. Сбережения ниже ориентира без совета о них (остатка не хватает,
+  // а доли необходимого и желаний лишь округляются до нормы) — тоже не «укладывается в правило».
+  if (insights.length > 0 || income <= 0 || fundMonths === null || isSavingsLow) {
     return insights
   }
 

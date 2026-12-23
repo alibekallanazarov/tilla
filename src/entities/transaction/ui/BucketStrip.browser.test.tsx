@@ -46,7 +46,15 @@ test('shows only shares without details', async () => {
     '30 % / 30 %',
     '20 % / 20 %',
   ])
-  await expect.element(screen.getByText('Жильё, еда, коммуналка, кредиты')).not.toBeInTheDocument()
+  await expect.element(screen.getByText('Жильё, еда', { exact: false })).not.toBeInTheDocument()
+})
+
+// Платёж по любому долгу, и по рассрочке, — категория «Долги» из необходимого: подсказка называет её так же.
+test('names the debts among the needs', async () => {
+  const buckets = { needs: 500_000, savings: 200_000, wants: 300_000 }
+  const screen = await render(<BucketStrip isDetailed summary={summary({ balance: 0, buckets, income: 1_000_000 })} />)
+
+  await expect.element(screen.getByText('Жильё, еда, коммуналка, долги')).toBeVisible()
 })
 
 test('does not take an overspent balance from savings', async () => {

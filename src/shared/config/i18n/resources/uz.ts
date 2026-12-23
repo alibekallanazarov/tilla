@@ -16,7 +16,7 @@ export const uz = {
   },
   appName: 'Tilla',
   buckets: {
-    needs: { hint: 'Uy-joy, oziq-ovqat, kommunal, kreditlar', title: 'Zarur xarajatlar' },
+    needs: { hint: 'Uy-joy, oziq-ovqat, kommunal, qarzlar', title: 'Zarur xarajatlar' },
     noIncome: 'Xarajatlarni 50/30/20 qoidasi bilan solishtirish uchun shu oy daromadini kiriting.',
     savings: { hint: 'Omonatlar va maqsadlarni toʻldirish', title: 'Jamgʻarma' },
     unallocated: { hint: 'Hali sarflanmagan va jamgʻarilmagan', title: 'Qoldiq' },
