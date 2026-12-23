@@ -68,9 +68,13 @@ export function createNumberFormatters(locale: NumberLocale, { currency, units }
   }
 }
 
-// Оставляет только цифры и группирует разряды прямо при вводе: "1250000" → "1 250 000".
+// Оставляет только цифры и группирует разряды прямо при вводе: "1250000" → "1 250 000". Дробная часть вставленной
+// суммы (тийины) отбрасывается: без разделителя "650 000,00" стало бы в 100 раз больше. Перед ней стоит полная
+// тройка цифр, а перед запятой, случайно поставленной внутри набранной суммы ("1 250 0,00"), — нет: такая запятая
+// просто убирается.
 export function formatAmountInput(input: string): string {
   const digits = input
+    .replace(/(\d{3})[.,]\d{1,2}(?=\D*$)/, '$1')
     .replace(/\D/g, '')
     .replace(/^0+(?=\d)/, '')
     .slice(0, MAX_AMOUNT_DIGITS)
@@ -103,7 +107,7 @@ export function formatAmountInputAt(input: string, caret: number): { caret: numb
 
 // Разбирает "1 250 000" в целые сумы; null, если ввод некорректен или сумма не положительная.
 export function parseAmount(input: string): null | number {
-  const normalized = input.replace(/[\s\u00a0]/g, '')
+  const normalized = input.replace(/\s/g, '')
 
   if (!new RegExp(`^\\d{1,${String(MAX_AMOUNT_DIGITS)}}$`).test(normalized)) {
     return null

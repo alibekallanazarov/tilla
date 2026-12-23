@@ -107,6 +107,7 @@ describe('rounding as shown', () => {
 describe('amount input', () => {
   test.for([
     { expected: 1_250_000, input: '1 250 000' },
+    { expected: 1_250_000, input: '1\u00a0250\u00a0000' },
     { expected: null, input: '0' },
     { expected: null, input: '12,5' },
     { expected: null, input: '' },
@@ -122,6 +123,15 @@ describe('amount input', () => {
     { expected: '', input: '' },
     { expected: '0', input: '000' },
     { expected: '123 456 789 012', input: '1234567890123' },
+    // Вставленная сумма с тийинами: без дробной части, а не в 100 раз больше.
+    { expected: '650 000', input: '650 000,00' },
+    { expected: '1 250 000', input: '1,250,000.50 UZS' },
+    // Точка или запятая между разрядами — не дробная часть.
+    { expected: '1 250 000', input: '1.250.000' },
+    // Запятая, случайно поставленная внутри набранной суммы, цифр не отбрасывает.
+    { expected: '1 250 000', input: '1 250 0,00' },
+    { expected: '650 000', input: '650 00.0' },
+    { expected: '500', input: '5,00' },
   ])('formats "$input" while typing as "$expected"', ({ expected, input }) => {
     expect(formatAmountInput(input)).toBe(expected)
   })
@@ -134,6 +144,7 @@ describe('amount input', () => {
     { expected: '1 000|', input: '1000|', name: 'digit typed at the end' },
     { expected: '|5', input: '0|5', name: 'caret inside dropped leading zeros' },
     { expected: '1 25|0', input: '1 2a5|0', name: 'non-digit pasted before the caret' },
+    { expected: '650 000|', input: '650 000,00|', name: 'amount pasted with a fraction' },
     { expected: '|', input: '|', name: 'empty input' },
   ])('keeps the caret after the same digits: $name', ({ expected, input }) => {
     const { caret, value } = formatAmountInputAt(input.replace('|', ''), input.indexOf('|'))
