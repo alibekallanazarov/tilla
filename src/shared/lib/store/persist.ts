@@ -29,9 +29,10 @@ export function getStorageFailure(): StorageFailure | undefined {
   return values.includes('read') ? 'read' : values[0]
 }
 
-// Пишет ещё раз записи, которые не сохранились.
+// Пишет ещё раз записи, которые не сохранились. Обходится копия: localStorage отказывает сразу, неудачный повтор
+// тут же возвращается в failedWrites, и обход самого Map не закончился бы.
 export function retryFailedWrites(): void {
-  for (const write of failedWrites.values()) {
+  for (const write of [...failedWrites.values()]) {
     write()
   }
 }

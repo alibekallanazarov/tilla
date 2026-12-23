@@ -115,26 +115,30 @@ describe('safePersist', () => {
     expect(getStorageFailure()).toBe('read')
   })
 
-  // Ответ на раннюю запись пришёл позже: в хранилище целое состояние, важен исход последней записи.
-  test('keeps the outcome of the latest write', async () => {
+  // Медленная первая запись сохранилась уже после отказа второй: последние изменения не записаны, и предупреждение
+  // остаётся.
+  test('keeps the warning when only an outdated write saves after all', async () => {
     await useItemsStore.persist.rehydrate()
     vi.spyOn(console, 'error').mockImplementation(() => undefined)
-    // Первая запись отклоняется в следующей задаче, уже после успеха второй.
-    vi.spyOn(keyValueStorage, 'setItem').mockReturnValueOnce(
-      new Promise((_resolve, reject) => {
-        setTimeout(() => {
-          reject(new Error('Client error'))
-        })
-      }),
-    )
+    let answer: () => void = () => undefined
+    const request = new Promise<void>((resolve) => {
+      answer = resolve
+    })
+    const setItem = vi
+      .spyOn(keyValueStorage, 'setItem')
+      .mockRejectedValueOnce(new StorageTimeoutError(request))
+      .mockRejectedValueOnce(new Error('Client error'))
     const { add } = useItemsStore.getState()
 
     add('first')
+    await expect.poll(getStorageFailure).toBe('write')
     add('second')
-    await new Promise((resolve) => setTimeout(resolve, 10))
+    await expect.poll(() => setItem.mock.settledResults.length).toBe(2)
 
-    expect(getStorageFailure()).toBeUndefined()
-    expect(localStorage.getItem(STORAGE_KEY)).toContain('second')
+    answer()
+    await new Promise((resolve) => setTimeout(resolve))
+
+    expect(getStorageFailure()).toBe('write')
   })
 
   // DeviceStorage не обещает выполнять запросы по порядку: запись после сброса ждёт удаления,
@@ -249,5 +253,24 @@ describe('safePersist', () => {
 
     await expect.poll(getStorageFailure).toBeUndefined()
     expect(localStorage.getItem(STORAGE_KEY)).toContain('second')
+  })
+
+  // localStorage переполнен: он отказывает сразу, и неудачный повтор снова ждёт следующего нажатия. Отказов
+  // ограниченное число, чтобы повторы без остановки завалили проверку, а не подвесили её.
+  test('writes once per retry when localStorage keeps failing', async () => {
+    await useItemsStore.persist.rehydrate()
+    vi.spyOn(console, 'error').mockImplementation(() => undefined)
+    const setItem = vi.spyOn(keyValueStorage, 'setItem')
+    for (let attempt = 0; attempt < 10; attempt += 1) {
+      setItem.mockImplementationOnce(() => {
+        throw new DOMException('Quota exceeded', 'QuotaExceededError')
+      })
+    }
+
+    useItemsStore.getState().add('new')
+    retryFailedWrites()
+
+    expect(setItem).toHaveBeenCalledTimes(2)
+    expect(getStorageFailure()).toBe('write')
   })
 })

@@ -1,7 +1,1 @@
-export {
-  getStorageFailure,
-  retryFailedWrites,
-  safePersist,
-  type StorageFailure,
-  subscribeToStorageFailure,
-} from './persist'
+export { getStorageFailure, retryFailedWrites, safePersist, subscribeToStorageFailure } from './persist'
