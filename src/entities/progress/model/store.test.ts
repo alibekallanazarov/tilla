@@ -32,6 +32,19 @@ describe('progress store', () => {
     })
   })
 
+  // Иначе урок снова стал бы непройденным, а его награду можно было бы получать без конца.
+  test('keeps the best score after a worse retry', () => {
+    const { completeLesson } = useProgressStore.getState()
+    completeLesson('budget', 3, 3)
+
+    expect(completeLesson('budget', 1, 3)).toBe(0)
+    expect(completeLesson('budget', 3, 3)).toBe(0)
+    expect(useProgressStore.getState()).toMatchObject({
+      lessonScores: { budget: 3 },
+      xp: XP.lessonCompleted + XP.perfectQuiz,
+    })
+  })
+
   test('grants the lesson reward with the first passing score, not for a failed quiz', () => {
     const { completeLesson } = useProgressStore.getState()
 

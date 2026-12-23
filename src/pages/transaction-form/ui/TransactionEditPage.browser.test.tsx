@@ -95,7 +95,10 @@ test('deletes the transaction from the keyboard', async () => {
 })
 
 test('returns the deleted transaction to its place in the list when deletion is undone', async () => {
-  // Новая операция встаёт в начало списка: обед оказывается вторым.
+  // Новая операция встаёт в начало списка: обед оказывается между зарплатой и арендой.
+  useTransactionStore
+    .getState()
+    .addTransaction({ amount: 2_000_000, categoryId: 'rent', date: '2026-12-02', note: '', type: 'expense' })
   const lunchId = addLunch()
   useTransactionStore
     .getState()
@@ -107,7 +110,7 @@ test('returns the deleted transaction to its place in the list when deletion is 
 
   await expect
     .poll(() => useTransactionStore.getState().transactions.map((tx) => tx.categoryId))
-    .toStrictEqual(['salary', 'cafe'])
+    .toStrictEqual(['salary', 'cafe', 'rent'])
   expect(useTransactionStore.getState().transactions[1]?.id).toBe(lunchId)
 })
 

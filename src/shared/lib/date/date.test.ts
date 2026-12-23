@@ -1,4 +1,4 @@
-import { describe, expect, test } from 'vitest'
+import { describe, expect, test, vi } from 'vitest'
 
 import {
   dateInMonth,
@@ -49,7 +49,11 @@ describe('date helpers', () => {
     expect(monthEnd('2028-02')).toBe('2028-02-29')
   })
 
+  // В Ташкенте (UTC+5) после полуночи по UTC ещё вчерашний день: дата в UTC записала бы расход на вчера.
   test('uses the local date', () => {
-    expect(todayIso(new Date(2026, 11, 6, 23, 59))).toBe('2026-12-06')
+    vi.stubEnv('TZ', 'Asia/Tashkent')
+
+    expect(todayIso(new Date('2026-12-05T19:30:00Z'))).toBe('2026-12-06')
+    expect(todayIso(new Date('2026-12-06T18:59:00Z'))).toBe('2026-12-06')
   })
 })

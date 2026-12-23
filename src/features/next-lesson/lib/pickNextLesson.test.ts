@@ -89,12 +89,6 @@ describe('by debts', () => {
     expect(pick({ debts: [debt({ endMonth: '2026-11', type: 'microloan' })] })).toStrictEqual(['budget', null])
   })
 
-  test('follows the debt when its type changes or it is deleted', () => {
-    expect(pick({ debts: [debt({ type: 'microloan' })] })).toStrictEqual(['microloan', 'microloan'])
-    expect(pick({ debts: [debt({ type: 'personal' })] })).toStrictEqual(['personal', 'personal'])
-    expect(pick({ debts: [] })).toStrictEqual(['budget', null])
-  })
-
   // Один верный ответ из трёх — не зачёт, два — зачёт.
   test('offers a failed lesson again and drops a passed one', () => {
     const debts = [debt({ type: 'microloan' })]

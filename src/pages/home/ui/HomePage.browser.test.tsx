@@ -51,10 +51,24 @@ beforeEach(() => {
 })
 
 describe('balance', () => {
+  // Секция баланса целиком: заголовок, главное число (валюта стоит рядом с ним), доход и расходы.
+  const balanceOf = (container: HTMLElement) => textOf(container.querySelector('section'))
+
   test('shows what is left when nothing is recorded', async () => {
     const screen = await renderHomePage()
 
     await expect.element(screen.getByRole('heading', { level: 2, name: 'Осталось в этом месяце' })).toBeVisible()
+    expect(balanceOf(screen.container)).toContain('Осталось в этом месяце0сумДоходы0 сумРасходы0 сум')
+  })
+
+  test('shows what is left of the income', async () => {
+    add({ amount: 1_000_000, categoryId: 'salary', type: 'income' })
+    add({ amount: 400_000, categoryId: 'rent', type: 'expense' })
+    const screen = await renderHomePage()
+
+    await expect
+      .poll(() => balanceOf(screen.container))
+      .toContain('Осталось в этом месяце600 000сумДоходы1 000 000 сумРасходы400 000 сум')
   })
 
   // Первый расход без записанного дохода не должен открывать приложение в красном.
@@ -62,15 +76,16 @@ describe('balance', () => {
     add({ amount: 50_000, categoryId: 'cafe', type: 'expense' })
     const screen = await renderHomePage()
 
-    await expect.element(screen.getByRole('heading', { level: 2, name: 'Потрачено в этом месяце' })).toBeVisible()
+    await expect.poll(() => balanceOf(screen.container)).toContain('Потрачено в этом месяце50 000сум')
   })
 
+  // Минус уже назван словом «Перерасход».
   test('warns about overspending when expenses exceed income', async () => {
     add({ amount: 1_000_000, categoryId: 'salary', type: 'income' })
     add({ amount: 1_500_000, categoryId: 'rent', type: 'expense' })
     const screen = await renderHomePage()
 
-    await expect.element(screen.getByRole('heading', { level: 2, name: 'Перерасход в этом месяце' })).toBeVisible()
+    await expect.poll(() => balanceOf(screen.container)).toContain('Перерасход в этом месяце500 000сум')
   })
 })
 
@@ -162,9 +177,29 @@ describe('insights', () => {
     await expect
       .element(screen.getByText('Подушки безопасности хватит меньше чем на 3 месяца. Сделайте её первой целью.'))
       .toBeVisible()
-    await expect.element(screen.getByRole('link', { name: 'Создать цель' })).toBeVisible()
+    // Иконка подушки безопасности делает новую цель подушкой на этом экране.
+    await expect
+      .element(screen.getByRole('link', { name: 'Создать цель' }))
+      .toHaveAttribute('href', '/goals/new?icon=reserve')
     await expect.element(screen.getByText('На желания ушло', { exact: false })).not.toBeInTheDocument()
     await expect.element(screen.getByText('Бюджет укладывается в правило 50/30/20.')).not.toBeInTheDocument()
+  })
+
+  // Вторую подушку создавать не нужно: совет ведёт к той, что есть.
+  test('asks to top up the emergency fund that is already a goal', async () => {
+    add({ amount: 1_000_000, categoryId: 'rent', type: 'expense' })
+    useGoalStore.getState().addGoal({ deadline: '2027-12', icon: 'car', saved: 0, target: 50_000_000, title: 'Машина' })
+    useGoalStore
+      .getState()
+      .addGoal({ deadline: '2027-12', icon: 'reserve', saved: 500_000, target: 6_000_000, title: 'Подушка' })
+    const reserveId = useGoalStore.getState().goals[1]?.id ?? ''
+    const screen = await renderHomePage()
+
+    await expect
+      .element(screen.getByText('Подушки безопасности хватит меньше чем на 3 месяца. Пополняйте её каждый месяц.'))
+      .toBeVisible()
+    await expect.element(screen.getByRole('link', { name: 'Пополнить' })).toHaveAttribute('href', `/goals/${reserveId}`)
+    await expect.element(screen.getByRole('link', { name: 'Создать цель' })).not.toBeInTheDocument()
   })
 })
 

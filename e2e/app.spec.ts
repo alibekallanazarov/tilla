@@ -249,6 +249,10 @@ test.describe('core flows (browser mode, Uzbek by default)', () => {
     await page.getByRole('button', { name: 'Saqlash' }).click()
 
     await expect(page.getByText('/ 2 000 000 soʻm')).toBeVisible()
+
+    // Форма вернулась по истории: «Назад» с экрана цели ведёт к целям, а не снова в форму.
+    await page.getByRole('button', { name: 'Orqaga' }).click()
+    await expect(page.getByRole('heading', { level: 1, name: 'Maqsadlar' })).toBeVisible()
   })
 
   // Список долгов — вложенный экран: тост с отменой остаётся на нём, а «Назад» ведёт на главный экран.

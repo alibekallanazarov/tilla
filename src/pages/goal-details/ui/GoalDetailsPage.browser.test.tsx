@@ -110,7 +110,25 @@ test('deletes the goal from the keyboard', async () => {
   expect(useGoalStore.getState().goals).toStrictEqual([])
 })
 
+// Залп — частицы с анимацией падения: он идёт, только когда пополнение закрыло цель.
+test('celebrates only the top-up that reaches the goal', async () => {
+  const screen = await renderDetailsPage(addGoal())
+  const fallingPieces = () =>
+    document
+      .getAnimations()
+      .filter((animation) => animation instanceof CSSAnimation && animation.animationName === 'confetti-fall')
+
+  await screen.getByRole('button', { name: '+100 тыс.' }).click()
+  await expect.element(screen.getByText('500 000', { exact: true })).toBeVisible()
+  expect(fallingPieces()).toHaveLength(0)
+
+  await screen.getByRole('button', { name: '+1 млн' }).click()
+
+  await expect.poll(() => fallingPieces().length).toBeGreaterThan(0)
+})
+
 test('returns the deleted goal to its place in the list when deletion is undone', async () => {
+  addGoal({ title: 'Отпуск' })
   const goalId = addGoal()
   addGoal({ title: 'Машина' })
   const screen = await renderDetailsPage(goalId)
@@ -118,8 +136,10 @@ test('returns the deleted goal to its place in the list when deletion is undone'
   await screen.getByRole('button', { name: 'Удалить цель' }).click()
   await screen.getByRole('button', { name: 'Отменить' }).click()
 
-  await expect.poll(() => useGoalStore.getState().goals.map((goal) => goal.title)).toStrictEqual(['Подушка', 'Машина'])
-  expect(useGoalStore.getState().goals[0]?.id).toBe(goalId)
+  await expect
+    .poll(() => useGoalStore.getState().goals.map((goal) => goal.title))
+    .toStrictEqual(['Отпуск', 'Подушка', 'Машина'])
+  expect(useGoalStore.getState().goals[1]?.id).toBe(goalId)
 })
 
 // Иначе XP копились бы созданием и удалением одной и той же цели.

@@ -14,13 +14,20 @@ function entriesOf(value: unknown, prefix = ''): [string, string][] {
   return Object.entries(value).flatMap(([key, nested]) => entriesOf(nested, prefix ? `${prefix}.${key}` : key))
 }
 
-// Ключи словаря без плюральных суффиксов: у языков разные плюральные категории.
-function keysOf(value: unknown, prefix = ''): string[] {
-  if (typeof value !== 'object' || value === null) {
-    return [prefix.replace(PLURAL_SUFFIX, '')]
+// Подстановки и теги строк по ключу: { 'goals.preview': {'<b>', '{{amount}}'} }. Плюральные формы одного ключа
+// собраны вместе: у языков разные плюральные категории.
+function placeholdersOf(dictionary: unknown): Record<string, Set<string>> {
+  const placeholders: Record<string, Set<string>> = {}
+
+  for (const [key, text] of entriesOf(dictionary)) {
+    const found = (placeholders[key.replace(PLURAL_SUFFIX, '')] ??= new Set())
+
+    for (const [placeholder] of text.matchAll(/\{\{\w+\}\}|<\w+>/g)) {
+      found.add(placeholder)
+    }
   }
 
-  return Object.entries(value).flatMap(([key, nested]) => keysOf(nested, prefix ? `${prefix}.${key}` : key))
+  return placeholders
 }
 
 // Плюральные формы каждого ключа: { 'common.months': ['few', 'many', 'one', 'other'] }.
@@ -41,13 +48,10 @@ function pluralForms(value: unknown, prefix = ''): Record<string, string[]> {
   return forms
 }
 
-function uniqueSortedKeys(dictionary: unknown) {
-  return [...new Set(keysOf(dictionary))].toSorted((a, b) => a.localeCompare(b))
-}
-
 describe('dictionaries', () => {
-  test('uz and ru have the same keys', () => {
-    expect(uniqueSortedKeys(uz)).toStrictEqual(uniqueSortedKeys(ru))
+  // Типы проверяют подстановки только русских строк: с опечаткой в узбекской на экране осталось бы «{{amount}}».
+  test('uz and ru have the same keys, placeholders and tags', () => {
+    expect(placeholdersOf(uz)).toStrictEqual(placeholdersOf(ru))
   })
 
   // i18next выбирает форму по Intl.PluralRules: без нужной формы он показал бы ключ вместо текста.
@@ -92,6 +96,7 @@ describe('dictionaries', () => {
   // Термин переводится одним словом: строка с термином на русском содержит его перевод и на узбекском.
   test.for([
     ['долг', 'qarz'],
+    ['операци', 'operatsiya'],
     ['ориентир', 'moʻljal'],
     ['подушк', 'zaxira'],
     ['пополн', 'toʻldir'],

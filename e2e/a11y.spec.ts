@@ -266,6 +266,8 @@ for (const colorScheme of ['light', 'dark'] as const) {
     for (const screen of SCREENS) {
       test(`${screen.name} has no detectable WCAG 2.2 AA violations`, async ({ page }) => {
         await page.goto('/')
+        // Без темы ОС оба прогона молча проверяли бы светлую.
+        await expect(page.locator('html')).toHaveAttribute('data-theme', colorScheme)
         await screen.open(page)
         await expect(page.getByRole('heading', { exact: true, level: 1, name: screen.heading })).toBeVisible()
 
