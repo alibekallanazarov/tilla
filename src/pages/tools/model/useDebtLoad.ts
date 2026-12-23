@@ -1,5 +1,3 @@
-import { useMemo } from 'react'
-
 import { monthlyDebtPayments, useDebtStore } from '~/entities/debt'
 import { summarizeMonth, useTransactionStore } from '~/entities/transaction'
 
@@ -45,8 +43,7 @@ export function useDebtLoad(payment: number): DebtLoadState {
   const setIncome = useCalculatorStore((s) => s.setIncome)
   const income = typedIncome ?? defaultIncome
 
-  const debts = useDebtStore((s) => s.debts)
-  const debtPayments = useMemo(() => monthlyDebtPayments(debts, todayIso()), [debts])
+  const debtPayments = useDebtStore((s) => monthlyDebtPayments(s.debts, todayIso()))
 
   // Доход больше нуля: введённый AmountField приводит к минимуму поля, а по умолчанию берётся только
   // положительный. Поэтому деления на ноль нет.

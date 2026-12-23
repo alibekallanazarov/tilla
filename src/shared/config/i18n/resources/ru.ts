@@ -313,7 +313,7 @@ export const ru = {
     annuity: 'Аннуитет',
     chartAria: 'График роста капитала',
     compareTitle: 'Сравнение платежей',
-    compound: 'Накопления',
+    compound: 'Вклад',
     debtPayments: 'Текущие платежи по долгам',
     depositHint: 'Сравните ставку с инфляцией. Реальный доход примерно равен разнице между ними.',
     differentiated: 'Убывающий',

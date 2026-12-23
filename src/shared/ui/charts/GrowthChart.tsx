@@ -9,8 +9,9 @@ interface GrowthChartProps {
 // Область графика в условных единицах: SVG растягивается на ширину и высоту контейнера.
 const PLOT_SIZE = 100
 
-// Верх оси с удобной половиной: 338 млн → 400 млн, тогда деления 0 / 200 / 400, а не 169,1 / 338,3.
-const NICE_STEPS = [1, 1.2, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10] as const
+// Верх оси с удобной половиной: 338 млн → 400 млн, тогда деления 0 / 200 / 400, а не 169,1 / 338,3. Ступени 2,5 нет:
+// подписи сокращены до десятых, и половина 2,5 млрд, 1,25 млрд, подписалась бы как «1,3 млрд».
+const NICE_STEPS = [1, 1.2, 1.5, 2, 3, 4, 5, 6, 8, 10] as const
 
 // Диаграмма с накоплением: вложенные деньги (accent) и начисленные проценты (success) по годам.
 export function GrowthChart({ formatAxis, label, points }: Readonly<GrowthChartProps>) {
@@ -70,7 +71,9 @@ export function GrowthChart({ formatAxis, label, points }: Readonly<GrowthChartP
       </svg>
       <div className="relative col-start-2 h-4 leading-none">
         {points
-          .filter((p) => p.year % yearStep === 0 || p.year === lastYear)
+          // Последний год подписан всегда, а кратный шагу — если до последнего не меньше половины шага: иначе
+          // на узком экране «20» и «21» слились бы в «2021».
+          .filter((p) => p.year === lastYear || (p.year % yearStep === 0 && lastYear - p.year >= yearStep / 2))
           .map((p) => (
             <span
               className="absolute -translate-x-1/2"

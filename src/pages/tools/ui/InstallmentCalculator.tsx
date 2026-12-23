@@ -56,8 +56,9 @@ export function InstallmentCalculator() {
               <div>
                 <dt className="text-muted">{t('tools.markup')}</dt>
                 <dd className="font-semibold tabular-nums">{fmt.money(markup)}</dd>
+                {/* До десятых, как ставка: percent показал бы наценку в несколько сумов как «1 %». */}
                 <dd className="text-muted tabular-nums">
-                  {t('tools.markupShare', { share: fmt.percent(markup / price) })}
+                  {t('tools.markupShare', { share: fmt.rate((markup / price) * 100) })}
                 </dd>
               </div>
             )}

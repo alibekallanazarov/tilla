@@ -9,6 +9,24 @@ beforeEach(() => {
   useCalculatorStore.getState().reset()
 })
 
+// Суммы форматируются с неразрывными пробелами: строка сверяется по цифрам.
+function digitsOf(element: Element | null | undefined): string {
+  return element?.textContent.replaceAll(/\s/gu, '') ?? ''
+}
+
+// Без пополнений 5 млн под 24 % годовых за год с ежемесячной капитализацией: 5 000 000 × 1,02¹² = 6 341 209.
+test('shows the final balance, own money and the interest', async () => {
+  useCalculatorStore.getState().update('compound', { monthly: 0, period: 1, rate: 24 })
+  const screen = await render(<CompoundCalculator />)
+
+  const result = screen.getByText('Через 1 год').element().closest('.card')
+  await expect.poll(() => digitsOf(result?.querySelector('p.font-display'))).toBe('6341209сум')
+  expect([...(result?.querySelectorAll('dl > div') ?? [])].map(digitsOf)).toStrictEqual([
+    'Вложено5000000сум',
+    'Проценты+1341209сум',
+  ])
+})
+
 test('counts own contributions from the starting amount and monthly top-ups', async () => {
   const screen = await render(<CompoundCalculator />)
 

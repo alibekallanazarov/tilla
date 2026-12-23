@@ -60,6 +60,21 @@ async function renderCalculator() {
   return render(<RouterProvider router={router} />)
 }
 
+// 50 млн под 24 % на 24 месяца. Аннуитет: 24 платежа по 2 643 554,86 — это 63 445 317, из них 13 445 317 сверх
+// кредита. Убывающие платежи: проценты 1 млн в первый месяц и на 41 667 меньше в каждый следующий, всего 12,5 млн.
+test('shows the monthly payment, the overpayment and the total of the loan', async () => {
+  const screen = await renderCalculator()
+
+  const payment = screen.getByText('Ежемесячный платёж', { exact: false }).element().closest('.card')
+  await expect.poll(() => digitsOf(payment?.querySelector('p.font-display')?.textContent ?? '')).toBe('2643555сум')
+  expect([...(payment?.querySelectorAll('dl > div') ?? [])].map((row) => digitsOf(row.textContent))).toStrictEqual([
+    'Переплата13445317сум',
+    'Всеговыплат63445317сум',
+  ])
+  const overpayment = screen.getByRole('row', { exact: false, name: 'Переплата' })
+  expect(digitsOf(overpayment.element().textContent)).toBe('Переплата1344531712500000')
+})
+
 test('recalculates both schedules when the loan amount changes', async () => {
   const screen = await renderCalculator()
   const firstPayment = screen.getByRole('row', { exact: false, name: 'Первый платёж' })
@@ -300,4 +315,18 @@ test('leaves out debts whose term has ended', async () => {
 
   await expect.element(screen.getByText('Аннуитетный платёж занимает 33', { exact: false })).toBeVisible()
   await expect.element(screen.getByText('Текущие платежи по долгам')).not.toBeInTheDocument()
+})
+
+// Калькулятор открыт в полночь: последний платёж был вчера, и нагрузка считается уже без него.
+test('leaves out a debt whose term ended while the calculator was open', async () => {
+  vi.setSystemTime(new Date(2026, 11, 31))
+  addDebt({ endMonth: '2026-12', paymentDay: 31 })
+  const screen = await renderCalculator()
+  const debts = screen.getByText('Текущие платежи по долгам')
+  await expect.element(debts).toBeVisible()
+
+  vi.setSystemTime(new Date(2027, 0, 1))
+  await screen.getByRole('textbox', { name: 'Сумма кредита, сум' }).fill('1000000')
+
+  await expect.element(debts).not.toBeInTheDocument()
 })

@@ -97,6 +97,15 @@ test('shows a rate above 100% when the markup exceeds the price', async () => {
   await expect.element(screen.getByText('260 % от цены')).toBeVisible()
 })
 
+// 12 платежей по 501 тыс. при цене 6 млн: наценка 12 тыс., 0,2 % цены. «1 %» завысил бы её в пять раз.
+test('shows a small markup without rounding it up to one percent', async () => {
+  useCalculatorStore.getState().update('installment', { payment: 501_000 })
+  const screen = await renderCalculator()
+
+  await expect.element(screen.getByText('12 000 сум')).toBeVisible()
+  await expect.element(screen.getByText('0,2 % от цены')).toBeVisible()
+})
+
 // Доход по умолчанию 8 млн: платёж 650 тыс. — 8 %.
 test('counts the installment payment in the debt load', async () => {
   const screen = await renderCalculator()

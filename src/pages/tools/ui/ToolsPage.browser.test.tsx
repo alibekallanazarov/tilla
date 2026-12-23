@@ -1,5 +1,6 @@
 import { createMemoryHistory, createRootRoute, createRoute, createRouter, RouterProvider } from '@tanstack/react-router'
-import { beforeEach, expect, test } from 'vitest'
+import i18n from 'i18next'
+import { beforeEach, expect, onTestFinished, test } from 'vitest'
 import { render } from 'vitest-browser-react'
 import { userEvent } from 'vitest/browser'
 
@@ -23,10 +24,27 @@ async function renderToolsPage() {
   return render(<RouterProvider router={router} />)
 }
 
+// Список шире экрана прокручивался бы кнопками HeroUI с английской подписью («Scroll tabs right»). 288px — ширина
+// содержимого на экране 320px. Шрифт задан, чтобы ширина подписей была одинаковой на любой машине: у Liberation Sans
+// метрики Arial, и он шире Roboto.
+test.for(['ru', 'uz'])('fits every calculator in one row on a narrow screen (%s)', async (language) => {
+  await i18n.changeLanguage(language)
+  onTestFinished(async () => {
+    await i18n.changeLanguage('ru')
+  })
+  const screen = await renderToolsPage()
+  screen.container.style.fontFamily = 'Arial, "Liberation Sans"'
+  screen.container.style.width = '288px'
+
+  await expect.element(screen.getByRole('tab')).toHaveLength(4)
+  const scroller = screen.getByRole('tablist').element().parentElement
+  expect(scroller?.scrollWidth).toBe(scroller?.clientWidth)
+})
+
 test('opens the savings calculator by default', async () => {
   const screen = await renderToolsPage()
 
-  await expect.element(screen.getByRole('tab', { name: 'Накопления' })).toHaveAttribute('aria-selected', 'true')
+  await expect.element(screen.getByRole('tab', { name: 'Вклад' })).toHaveAttribute('aria-selected', 'true')
 })
 
 test('switches to the chosen calculator', async () => {
@@ -56,7 +74,7 @@ test('keeps entered values after switching calculators', async () => {
 
   await initial.fill('7000000')
   await screen.getByRole('tab', { name: 'Кредит' }).click()
-  await screen.getByRole('tab', { name: 'Накопления' }).click()
+  await screen.getByRole('tab', { name: 'Вклад' }).click()
 
   await expect.element(initial).toHaveValue('7 000 000')
 })
@@ -78,7 +96,7 @@ test('switches calculators from the keyboard', async () => {
   const screen = await renderToolsPage()
 
   await userEvent.tab()
-  await expect.element(screen.getByRole('tab', { name: 'Накопления' })).toHaveFocus()
+  await expect.element(screen.getByRole('tab', { name: 'Вклад' })).toHaveFocus()
 
   await userEvent.keyboard('{ArrowRight}')
 

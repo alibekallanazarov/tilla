@@ -310,7 +310,7 @@ export const uz = {
     annuity: 'Annuitet',
     chartAria: 'Kapital oʻsishi grafigi',
     compareTitle: 'Toʻlovlarni solishtirish',
-    compound: 'Jamgʻarma',
+    compound: 'Omonat',
     debtPayments: 'Joriy qarzlar boʻyicha toʻlovlar',
     depositHint: 'Stavkani inflyatsiya bilan solishtiring. Real daromad taxminan ular orasidagi farqqa teng.',
     differentiated: 'Kamayuvchi',
