@@ -26,29 +26,30 @@ const PAYMENT_DAYS = Array.from({ length: MAX_PAYMENT_DAY }, (_, i) => String(i 
 interface DebtFormProps {
   // Долг для редактирования; без него создаётся новый.
   debt?: Debt
+  // Условия нового долга, например из калькулятора кредита.
+  draft?: Partial<Pick<Debt, 'endMonth' | 'payment' | 'rate' | 'type'>>
   // id сохранённого долга: по нему экран создания отменяет его в тосте.
   onSuccess: (debtId: string) => void
 }
 
 // Одна форма для нового долга и для редактирования сохранённого.
-export function DebtForm({ debt, onSuccess }: Readonly<DebtFormProps>) {
+export function DebtForm({ debt, draft, onSuccess }: Readonly<DebtFormProps>) {
   const { t } = useTranslation()
   const fmt = useFormatters()
   const currentMonth = monthKeyOf(todayIso())
 
+  // Чего нет ни в долге, ни в условиях, остаётся пустым: это берут из договора, а не угадывают.
+  const initial: Partial<Debt> = debt ?? draft ?? {}
   const { control, handleSubmit } = useForm<DebtFormInput, unknown, DebtFormOutput>({
-    defaultValues: debt
-      ? {
-          // Прошедший месяц поле показывает невыбранным, а схема при сохранении просит этот или более поздний.
-          endMonth: debt.endMonth,
-          lender: debt.lender,
-          payment: formatAmountInput(String(debt.payment)),
-          paymentDay: String(debt.paymentDay),
-          rate: debt.rate === 0 ? '' : fmt.decimal(debt.rate),
-          type: debt.type,
-        }
-      : // Месяц окончания и день платежа не выбраны заранее: их берут из договора, а не угадывают.
-        { endMonth: '', lender: '', payment: '', paymentDay: '', rate: '', type: 'credit' },
+    defaultValues: {
+      // Прошедший месяц поле показывает невыбранным, а схема при сохранении просит этот или более поздний.
+      endMonth: initial.endMonth ?? '',
+      lender: initial.lender ?? '',
+      payment: formatAmountInput(String(initial.payment ?? '')),
+      paymentDay: String(initial.paymentDay ?? ''),
+      rate: initial.rate ? fmt.decimal(initial.rate) : '',
+      type: initial.type ?? 'credit',
+    },
     // Ошибки появляются после ухода из поля или при отправке, дальше обновляются при вводе.
     mode: 'onTouched',
     resolver: zodResolver(debtFormSchema),

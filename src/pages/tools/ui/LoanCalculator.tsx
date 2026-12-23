@@ -11,6 +11,7 @@ import { CardHeading } from '~/shared/ui/card-heading'
 import { MoneyFigure } from '~/shared/ui/money-figure'
 import { SliderField } from '~/shared/ui/slider-field'
 
+import { newDebtSearch } from '../model/newDebtSearch'
 import { useCalculatorStore } from '../model/store'
 import { useDebtLoad } from '../model/useDebtLoad'
 import { DebtLoad } from './DebtLoad'
@@ -119,6 +120,7 @@ export function LoanCalculator() {
           shareAll: 'tools.dstiShareAll',
           shareNew: 'tools.dstiShareNew',
         }}
+        newDebt={newDebtSearch({ months, payment: firstAnnuity, rate, type: 'credit' })}
       >
         {isDiffDstiHigh ? (
           <span className="text-danger">

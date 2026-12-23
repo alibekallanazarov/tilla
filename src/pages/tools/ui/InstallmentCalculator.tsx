@@ -7,6 +7,7 @@ import { AmountField } from '~/shared/ui/amount-field'
 import { AnimatedNumber } from '~/shared/ui/animated-number'
 import { SliderField } from '~/shared/ui/slider-field'
 
+import { newDebtSearch } from '../model/newDebtSearch'
 import { useCalculatorStore } from '../model/store'
 import { useDebtLoad } from '../model/useDebtLoad'
 import { DebtLoad } from './DebtLoad'
@@ -107,6 +108,7 @@ export function InstallmentCalculator() {
           shareAll: 'tools.installmentShareAll',
           shareNew: 'tools.installmentShareNew',
         }}
+        newDebt={newDebtSearch({ months, payment, rate, type: 'installment' })}
       />
     </>
   )

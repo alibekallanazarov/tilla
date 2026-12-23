@@ -312,6 +312,30 @@ test.describe('core flows (browser mode, Uzbek by default)', () => {
     await expect(status).toBeVisible()
   })
 
+  // Условия рассрочки переходят из расчёта в форму долга: вручную остаются только кредитор и день платежа.
+  test('adds a calculated installment to the debts and returns to its calculator', async ({ page }) => {
+    await page.goto('/')
+    await page.getByRole('navigation').getByRole('link', { name: 'Hisoblar' }).click()
+    await page.getByRole('tab', { name: 'Nasiya' }).click()
+    await page.getByRole('textbox', { name: 'Naqd narx, soʻm' }).fill('3000000')
+    await page.getByRole('textbox', { name: 'Oylik toʻlov, soʻm' }).fill('300000')
+
+    await page.getByRole('link', { name: 'Qarzlarga qoʻshish' }).click()
+    await expect(page.getByRole('heading', { level: 1, name: 'Yangi qarz' })).toBeVisible()
+    await expect(page.getByRole('radio', { name: 'Nasiya' })).toBeChecked()
+    await expect(page.getByRole('textbox', { name: 'Oylik toʻlov, soʻm' })).toHaveValue('300 000')
+    await expect(page.getByRole('textbox', { name: 'Stavka, yillik %' })).toHaveValue('35,1')
+
+    await page.getByRole('textbox', { name: 'Kimga qarzdorsiz' }).fill('Doʻkon')
+    await page.getByRole('button', { name: /Toʻlov kuni/ }).click()
+    await page.getByRole('option', { exact: true, name: '31' }).click()
+    await page.getByRole('button', { name: 'Qarz qoʻshish' }).click()
+
+    await expect(page.getByRole('tab', { name: 'Nasiya' })).toHaveAttribute('aria-selected', 'true')
+    await expect(page.getByText('Qarz qoʻshildi')).toBeVisible()
+    await expect(page.getByRole('link', { name: /Joriy qarzlar boʻyicha toʻlovlar.*300 000 soʻm/ })).toBeVisible()
+  })
+
   // Вне Telegram язык не берётся из браузера: без выбора пользователя приложение открывается на узбекском.
   test.describe('with a Russian browser', () => {
     test.use({ locale: 'ru-RU' })

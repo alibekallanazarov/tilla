@@ -7,5 +7,5 @@ export {
 } from './lib/schedule'
 export { DEBT_TYPE_ICONS } from './model/icons'
 export { useDebtStore } from './model/store'
-export { type Debt, DEBT_TYPES, MAX_DEBT_RATE, MAX_PAYMENT_DAY } from './model/types'
+export { type Debt, DEBT_TYPES, debtSchema, MAX_DEBT_RATE, MAX_PAYMENT_DAY } from './model/types'
 export { DebtSummaryView } from './ui/DebtSummaryView'

@@ -276,6 +276,7 @@ export const uz = {
     tools: 'Hisoblar',
   },
   tools: {
+    addToDebts: 'Qarzlarga qoʻshish',
     after: '{{years}}dan keyin',
     annuity: 'Annuitet',
     chartAria: 'Kapital oʻsishi grafigi',

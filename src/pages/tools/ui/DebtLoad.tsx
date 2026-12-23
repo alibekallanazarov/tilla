@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 
 import { ChevronRight } from '@gravity-ui/icons'
-import { Card, Description } from '@heroui/react'
+import { buttonVariants, Card, Description } from '@heroui/react'
 import { Link } from '@tanstack/react-router'
 import type { ParseKeys } from 'i18next'
 import { useTranslation } from 'react-i18next'
@@ -13,6 +13,7 @@ import { AmountField } from '~/shared/ui/amount-field'
 import { CardHeading } from '~/shared/ui/card-heading'
 import { TargetMeter } from '~/shared/ui/target-meter'
 
+import type { NewDebtSearch } from '../model/newDebtSearch'
 import { INCOME_MAX, INCOME_MIN, type DebtLoadState } from '../model/useDebtLoad'
 
 // Строка-ссылка выступает за отступ карточки на величину своего, чтобы текст стоял вровень с полями;
@@ -21,6 +22,8 @@ const DEBT_PAYMENTS_LINK_CLASS_NAME = classNames(
   '-mx-2 grid min-h-11 grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-2',
   'rounded-xl row-link px-2 py-1 text-sm',
 )
+
+const ADD_TO_DEBTS_CLASS_NAME = classNames(buttonVariants({ size: 'lg', variant: 'tertiary' }), 'self-start')
 
 interface DebtLoadMessages {
   // Записанные долги сами выше нормы ({{share}} — их доля): никакой новый платёж нагрузку в неё не вернёт.
@@ -38,10 +41,12 @@ interface DebtLoadProps {
   load: DebtLoadState
   // Ключи i18n вывода от калькулятора: они называют его платёж и то, что в нём можно изменить.
   messages: DebtLoadMessages
+  // Посчитанный кредит или рассрочка для формы нового долга.
+  newDebt: NewDebtSearch
 }
 
 // Долговая нагрузка в калькуляторах кредита и рассрочки: доход, платежи по долгам, доля дохода и вывод.
-export function DebtLoad({ children, load, messages }: Readonly<DebtLoadProps>) {
+export function DebtLoad({ children, load, messages, newDebt }: Readonly<DebtLoadProps>) {
   const { t } = useTranslation()
   const fmt = useFormatters()
 
@@ -96,6 +101,9 @@ export function DebtLoad({ children, load, messages }: Readonly<DebtLoadProps>) 
           {children}
         </p>
       </div>
+      <Link className={ADD_TO_DEBTS_CLASS_NAME} search={newDebt} to="/debts/new">
+        {t('tools.addToDebts')}
+      </Link>
     </Card>
   )
 }

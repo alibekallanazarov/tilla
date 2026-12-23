@@ -53,6 +53,21 @@ test('creates a debt with every field', async () => {
   ])
 })
 
+test('creates a debt from the given terms', async () => {
+  const onSuccess = vi.fn()
+  const draft = { endMonth: '2027-12', payment: 300_000, rate: 35.1, type: 'installment' } as const
+  const screen = await render(<DebtForm draft={draft} onSuccess={onSuccess} />)
+
+  await screen.getByRole('textbox', { name: 'Кому должны' }).fill('Магазин')
+  await choose(screen.getByRole('button', { exact: false, name: 'День платежа' }), '10')
+  await screen.getByRole('button', { name: 'Добавить долг' }).click()
+
+  await vi.waitFor(() => {
+    expect(onSuccess).toHaveBeenCalledOnce()
+  })
+  expect(useDebtStore.getState().debts).toMatchObject([{ ...draft, lender: 'Магазин', paymentDay: 10 }])
+})
+
 test('shows what is missing on submit and does not create the debt', async () => {
   const onSuccess = vi.fn()
   const screen = await render(<DebtForm onSuccess={onSuccess} />)

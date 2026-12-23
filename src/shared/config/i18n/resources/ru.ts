@@ -277,6 +277,7 @@ export const ru = {
   },
   tabs: { aria: 'Разделы', budget: 'Бюджет', goals: 'Цели', home: 'Главная', learn: 'Уроки', tools: 'Расчёты' },
   tools: {
+    addToDebts: 'Добавить в долги',
     after: 'Через {{years}}',
     annuity: 'Аннуитет',
     chartAria: 'График роста капитала',
