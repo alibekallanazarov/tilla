@@ -154,8 +154,7 @@ export function extraPaymentSavings({ annualRate, extra, months, payment }: Extr
     remaining = due - paidNow
   }
 
-  // Погрешность вычислений не должна дать отрицательную экономию там, где её нет.
-  return Math.max(0, payment * months - paid)
+  return payment * months - paid
 }
 
 // Ежемесячное пополнение, чтобы дойти от `saved` до `target` за `months` месяцев, без процентов на накопления:
@@ -164,11 +163,6 @@ export function requiredMonthlySaving(target: number, saved: number, months: num
   const gap = Math.max(0, target - saved)
 
   return months <= 0 ? gap : gap / months
-}
-
-// Округляет до сотых (тийин), чтобы в суммах на экране не было шума плавающей точки.
-export function roundMoney(value: number): number {
-  return Math.round(value * 100) / 100
 }
 
 function buildSchedule(
@@ -200,6 +194,11 @@ function buildSchedule(
   // Переплата не бывает отрицательной. Без неё вышло бы −0,01 при ставке 0 (платежи округлены до тийинов)
   // и минус вся сумма без срока, когда платежей нет.
   return { overpayment: Math.max(0, roundMoney(totalPaid - amount)), payments, totalPaid }
+}
+
+// Округляет до сотых (тийин), чтобы в суммах на экране не было шума плавающей точки.
+function roundMoney(value: number): number {
+  return Math.round(value * 100) / 100
 }
 
 // Норматив долговой нагрузки Центрального банка (DSTI): платежи по кредитам физлица — не больше 50% дохода.

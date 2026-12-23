@@ -16,8 +16,8 @@ const FIGURE_CLASS = classNames(
   'font-display text-figure leading-none font-semibold tracking-tight',
 )
 
-// Фирменная цифра приложения: сумма крупно, акцидентным шрифтом с табличными цифрами, валюта мельче
-// и приглушённым цветом. Скринридер читает её одной фразой ("1 250 000 soʻm").
+// Фирменная цифра приложения: сумма крупно, акцидентным шрифтом, валюта мельче и приглушённым цветом.
+// Скринридер читает её одной фразой ("1 250 000 soʻm").
 export function MoneyFigure({ className = '', durationMs, value }: Readonly<MoneyFigureProps>) {
   const fmt = useFormatters()
   const { t } = useTranslation()
