@@ -5,7 +5,13 @@ import globals from 'globals'
 import { nodeProtocolImports } from './code.js'
 
 // Дополнение: глобальные объекты, которые есть только в браузере, а в Node.js отсутствуют (document, window и т. п.).
-const browserOnlyGlobals = Object.keys(globals.browser).filter((name) => !(name in globals.node))
+// localStorage и sessionStorage в globals.node есть, но это не хранилище браузера: первое без флага
+// --localstorage-file равно undefined, второе живёт в памяти процесса.
+const browserOnlyGlobals = [
+  ...Object.keys(globals.browser).filter((name) => !(name in globals.node)),
+  'localStorage',
+  'sessionStorage',
+]
 
 // Дополнение: правила для тестов Vitest, их setup-файлов и e2e-тестов Playwright.
 export const tests = defineConfig([

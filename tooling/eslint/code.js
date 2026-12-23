@@ -197,7 +197,10 @@ export const code = defineConfig([
         namedComponentFunction,
         {
           message: 'Описание, ошибка и подпись — компоненты Description, FieldError и Label из HeroUI.',
-          selector: `JSXAttribute[name.name='className'] > Literal[value=${heroUiFieldClasses}]`,
+          // Класс ищется и внутри classNames(…), и в шаблонной строке, а не только в прямом значении className.
+          selector:
+            `JSXAttribute[name.name='className'] :matches(Literal[value=${heroUiFieldClasses}], ` +
+            `TemplateElement[value.cooked=${heroUiFieldClasses}])`,
         },
       ],
     },
