@@ -40,8 +40,11 @@ export function TabBar() {
               'aria-[current=page]:font-semibold aria-[current=page]:text-foreground',
             )}
             key={to}
-            onClick={() => {
-              haptic.selection()
+            // Отклик — только при смене вкладки: нажатие на открытую ничего не меняет.
+            onClick={(event) => {
+              if (event.currentTarget.getAttribute('aria-current') !== 'page') {
+                haptic.selection()
+              }
             }}
             // Панель видна на каждом экране вкладки, и приложение открывается с вкладки, поэтому экраны вкладок
             // загружаются при отрисовке панели, а не по намерению (defaultPreload в src/app/router): первое

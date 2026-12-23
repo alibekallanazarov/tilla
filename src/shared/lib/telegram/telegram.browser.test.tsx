@@ -48,12 +48,9 @@ const fake = vi.hoisted(() => {
     }
   }
 
-  // Цвет темы клиента: сигнал SDK с подпиской на изменения.
+  // Цвет темы клиента: подписка на него не нужна, приложение подписано на всю тему (themeParams.state).
   function themeColor(value: string) {
-    return Object.assign(
-      vi.fn<() => string | undefined>(() => value),
-      { sub: vi.fn<(listener: () => void) => void>() },
-    )
+    return vi.fn<() => string | undefined>(() => value)
   }
 
   const storage = new Map<string, string>()
@@ -104,7 +101,7 @@ const fake = vi.hoisted(() => {
       isDark: vi.fn(() => true),
       linkColor: themeColor('#6ab3f3'),
       mount: sdkMethod(),
-      secondaryBgColor: Object.assign(() => '#f2f2f7', { sub: vi.fn() }),
+      secondaryBgColor: themeColor('#f2f2f7'),
       state: { sub: vi.fn<(listener: () => void) => void>() },
       textColor: themeColor('#f5f5f5'),
     },
@@ -177,8 +174,24 @@ describe('Telegram environment', () => {
     expect(environment.initTelegram()).toBe(true)
 
     expect(sdk.init).toHaveBeenCalledOnce()
+    // До init SDK не знает версию клиента, и mount.ifAvailable() молча ничего не делает: не было бы кнопок.
+    const [initOrder = 0] = sdk.init.mock.invocationCallOrder
+    for (const { mount } of [
+      sdk.backButton,
+      sdk.mainButton,
+      sdk.miniApp,
+      sdk.settingsButton,
+      sdk.swipeBehavior,
+      sdk.themeParams,
+    ]) {
+      expect(mount.ifAvailable).toHaveBeenCalledOnce()
+      expect(mount.ifAvailable.mock.invocationCallOrder[0]).toBeGreaterThan(initOrder)
+    }
     expect(sdk.themeParams.bindCssVars.ifAvailable).toHaveBeenCalledOnce()
     expect(sdk.swipeBehavior.disableVertical.ifAvailable).toHaveBeenCalledOnce()
+    expect(sdk.swipeBehavior.disableVertical.ifAvailable.mock.invocationCallOrder[0]).toBeGreaterThan(
+      sdk.swipeBehavior.mount.ifAvailable.mock.invocationCallOrder[0] ?? Infinity,
+    )
     expect(document.documentElement.dataset.theme).toBe('dark')
     expect(document.documentElement).not.toHaveAttribute('data-telegram')
     expect(sdk.miniApp.setHeaderColor.ifAvailable).not.toHaveBeenCalled()

@@ -65,7 +65,20 @@ export function initTelegram(): boolean {
     return false
   }
 
-  init()
+  // Параметры запуска есть, а клиента рядом нет (адрес мини-приложения открыли в обычной вкладке): init() бросает
+  // ошибку, и приложение работает в режиме браузера, как без параметров.
+  try {
+    init()
+  } catch (error) {
+    if (import.meta.env.DEV) {
+      console.error(error)
+    }
+
+    isTelegram = false
+
+    return false
+  }
+
   themeParams.mount.ifAvailable()
   themeParams.bindCssVars.ifAvailable()
   miniApp.mount.ifAvailable()

@@ -10,6 +10,8 @@ import { expect, test, vi } from 'vitest'
 import { render } from 'vitest-browser-react'
 import { userEvent } from 'vitest/browser'
 
+import { haptic } from '~/shared/lib/telegram'
+
 import { TabBar } from './TabBar'
 
 const SCREENS = [
@@ -72,6 +74,21 @@ test('loads the other tabs before they are pressed', async () => {
   await expect
     .poll(() => loadScreen.mock.calls.flat())
     .toEqual(expect.arrayContaining(['/budget', '/goals', '/tools', '/learn']))
+})
+
+// Отклик selectionChanged — только для смены выбора (https://core.telegram.org/bots/webapps#hapticfeedback).
+test('gives haptic feedback only when the tab changes', async () => {
+  const selection = vi.spyOn(haptic, 'selection')
+  const screen = await renderTabBar('/budget')
+
+  await screen.getByRole('link', { name: 'Бюджет' }).click()
+
+  expect(selection).not.toHaveBeenCalled()
+
+  await screen.getByRole('link', { name: 'Цели' }).click()
+
+  await expect.element(screen.getByRole('heading', { name: 'Goals' })).toBeVisible()
+  expect(selection).toHaveBeenCalledOnce()
 })
 
 test('opens tabs by click and from the keyboard', async () => {
