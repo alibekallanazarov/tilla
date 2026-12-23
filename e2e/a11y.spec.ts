@@ -103,6 +103,16 @@ const SCREENS: readonly Screen[] = [
     },
   },
   {
+    heading: 'Bank',
+    name: 'debt details with a recorded payment',
+    open: async (page) => {
+      await createDebt(page, 'Bank')
+      await page.getByRole('link', { name: 'Bank' }).click()
+      await page.getByRole('button', { name: 'Toʻlovni byudjetga yozish' }).click()
+      await expect(page.getByRole('main').getByRole('status')).toBeVisible()
+    },
+  },
+  {
     heading: 'Qarzni oʻzgartirish',
     name: 'debt edit',
     open: async (page) => {

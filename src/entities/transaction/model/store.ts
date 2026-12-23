@@ -20,6 +20,7 @@ interface TransactionState {
   // Отмена удаления: возвращает операцию на прежнее место в списке.
   restoreTransaction: (transaction: Transaction, index: number) => void
   transactions: Transaction[]
+  // Дополняет запись: форма операции не знает про debtId, и связь с долгом должна пережить правку.
   updateTransaction: (id: string, input: Omit<Transaction, 'id'>) => void
 }
 
@@ -45,7 +46,7 @@ export const useTransactionStore = create<TransactionState>()(
       },
       transactions: [],
       updateTransaction: (id, input) => {
-        set((state) => ({ transactions: state.transactions.map((t) => (t.id === id ? { ...input, id } : t)) }))
+        set((state) => ({ transactions: state.transactions.map((t) => (t.id === id ? { ...t, ...input } : t)) }))
       },
     }),
     safePersist({

@@ -15,6 +15,8 @@ import { MoneyFigure } from '~/shared/ui/money-figure'
 import { ScreenHeader } from '~/shared/ui/screen-header'
 import { showUndoToast } from '~/shared/ui/undo-toast'
 
+import { DebtPayment } from './DebtPayment'
+
 const route = getRouteApi('/debts/$debtId/')
 
 export function DebtDetailsPage() {
@@ -116,6 +118,7 @@ export function DebtDetailsPage() {
           </Description>
         ) : null}
       </div>
+      <DebtPayment debt={debt} />
       {/* Постоянная подсказка, а не сообщение о событии: роль alert не нужна (AGENTS.md, «Сообщения по событию»). */}
       {nextPayment === null ? (
         <Alert status="warning">

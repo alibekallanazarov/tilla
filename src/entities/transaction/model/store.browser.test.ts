@@ -42,6 +42,29 @@ describe('transaction store', () => {
     expect(useTransactionStore.getState().transactions.map((t) => t.id)).toStrictEqual([otherId])
   })
 
+  // Форма операции не знает про debtId: без него экран долга предложил бы записать тот же платёж ещё раз.
+  test('keeps the link to the debt when the transaction is edited', () => {
+    const id = useTransactionStore.getState().addTransaction({ ...LUNCH, categoryId: 'loan', debtId: 'debt' })
+
+    useTransactionStore.getState().updateTransaction(id, { ...LUNCH, amount: 50_000, categoryId: 'loan' })
+
+    expect(useTransactionStore.getState().transactions).toStrictEqual([
+      { ...LUNCH, amount: 50_000, categoryId: 'loan', debtId: 'debt', id },
+    ])
+  })
+
+  test('reads transactions saved before the link to a debt and with it', async () => {
+    const saved = [
+      { ...LUNCH, id: 'a' },
+      { ...LUNCH, categoryId: 'loan', debtId: 'debt', id: 'b' },
+    ]
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({ state: { transactions: saved }, version: 1 }))
+
+    await useTransactionStore.persist.rehydrate()
+
+    expect(useTransactionStore.getState().transactions).toStrictEqual(saved)
+  })
+
   test('drops only corrupted records and restores the valid ones', async () => {
     const valid = { ...LUNCH, id: 'a' }
     const corrupted = [

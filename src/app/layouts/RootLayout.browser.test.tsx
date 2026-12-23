@@ -413,6 +413,7 @@ test.for(LANGUAGES)('keeps every undo toast within the reserved height in %s at 
   }).money(1_000_000_000)
   const keys = [
     'addTransaction.saved',
+    'debts.paymentRecorded',
     'editTransaction.deleted',
     'goals.added',
     'goals.deleted',

@@ -286,6 +286,33 @@ test.describe('core flows (browser mode, Uzbek by default)', () => {
     await expect(page.getByRole('status').filter({ hasText: 'qarzlar daromadning 58% qismini oladi' })).toBeVisible()
   })
 
+  // День платежа — последний день месяца: остаток после записи прежний, а расход виден в бюджете и на главной.
+  test('records a debt payment in the budget once and remembers it after reload', async ({ page }) => {
+    await page.goto('/')
+    await createDebt(page, 'Bank')
+    await page.getByRole('link', { name: 'Qarzlarga' }).click()
+    await page.getByRole('link', { name: /Bank/ }).click()
+    const record = page.getByRole('button', { name: 'Toʻlovni byudjetga yozish' })
+
+    await record.click()
+    await expect(page.getByRole('main').getByRole('status')).toContainText('Shu oy toʻlovi byudjetga yozildi.')
+    await expect(record).toBeHidden()
+
+    await page.reload()
+    // Расход месяца на главной; второе такое же число — платежи в месяц в сводке долгов.
+    await expect(page.getByText('2 000 000 soʻm', { exact: true })).toHaveCount(2)
+    await page.getByRole('link', { name: 'Qarzlarga' }).click()
+    await page.getByRole('link', { name: /Bank/ }).click()
+    await expect(page.getByRole('main').getByRole('status')).toContainText('Shu oy toʻlovi byudjetga yozildi.')
+    await expect(page.getByText('26 000 000', { exact: true })).toBeVisible()
+    await expect(record).toBeHidden()
+
+    await page.getByRole('button', { name: 'Orqaga' }).click()
+    await page.getByRole('button', { name: 'Orqaga' }).click()
+    await page.getByRole('navigation').getByRole('link', { name: 'Byudjet' }).click()
+    await expect(page.getByRole('link', { name: /Bank.*Qarzlar.*2 000 000 soʻm/ })).toHaveCount(1)
+  })
+
   // 13 платежей по 2 млн под 24%: сверху 500 тыс. экономят 701 236, сверху 1 млн — 1 139 171.
   test('advises which of two debts to pay off first and keeps the extra amount', async ({ page }) => {
     await page.goto('/')

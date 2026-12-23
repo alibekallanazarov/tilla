@@ -2,9 +2,11 @@ import { Toast, toast } from '@heroui/react'
 import { createMemoryHistory, createRootRoute, createRoute, createRouter, RouterProvider } from '@tanstack/react-router'
 import { beforeEach, expect, test, vi } from 'vitest'
 import { render } from 'vitest-browser-react'
-import { page } from 'vitest/browser'
+import { page, userEvent } from 'vitest/browser'
 
 import { useDebtStore, type Debt } from '~/entities/debt'
+import { useProgressStore } from '~/entities/progress'
+import { useTransactionStore } from '~/entities/transaction'
 
 import { DebtDetailsPage } from './DebtDetailsPage'
 
@@ -18,6 +20,13 @@ function addDebt(debt: Partial<Omit<Debt, 'id'>> = {}): string {
     type: 'credit',
     ...debt,
   })
+}
+
+// Платёж, записанный раньше этого открытия экрана.
+function addPayment(debtId: string, date: string): void {
+  useTransactionStore
+    .getState()
+    .addTransaction({ amount: 1_000_000, categoryId: 'loan', date, debtId, note: 'Банк', type: 'expense' })
 }
 
 function DebtsScreen() {
@@ -62,10 +71,14 @@ function textOf(element: Element | null): string {
   return element?.textContent.replaceAll(/\s/gu, ' ') ?? ''
 }
 
+const transactions = () => useTransactionStore.getState().transactions
+
 beforeEach(() => {
   vi.setSystemTime(new Date(2027, 1, 10))
   toast.clear()
   useDebtStore.getState().reset()
+  useProgressStore.getState().reset()
+  useTransactionStore.getState().reset()
 })
 
 // День 31 в феврале — последний день месяца. Остаток — 11 платежей, с февраля по декабрь.
@@ -118,6 +131,7 @@ test('tells what to do when the payments have ended', async () => {
     .toBeVisible()
   await expect.poll(() => textOf(screen.getByText('Осталось выплатить').element().nextElementSibling)).toBe('0сум')
   await expect.element(screen.getByText('платежей по', { exact: false })).not.toBeInTheDocument()
+  await expect.element(screen.getByRole('button', { name: 'Записать платёж в бюджет' })).not.toBeInTheDocument()
 })
 
 test('deletes the debt at once and returns it on undo', async () => {
@@ -148,6 +162,138 @@ test('does not delete the debt when another navigation is already in progress', 
   await expect.element(screen.getByRole('heading', { name: 'Home' })).toBeVisible()
   expect(useDebtStore.getState().debts.map((d) => d.lender)).toStrictEqual(['Банк'])
   await expect.element(screen.getByText('Долг удалён')).not.toBeInTheDocument()
+})
+
+test('records the payment of this month as an expense of today without XP', async () => {
+  const debtId = addDebt()
+  const { screen } = await renderDetailsPage(debtId)
+  const hint = screen.getByText('Запишем расход на', { exact: false })
+  await expect.element(hint).toBeVisible()
+  expect(textOf(hint.element())).toBe('Запишем расход на 1 000 000 сум сегодняшним числом.')
+
+  await screen.getByRole('button', { name: 'Записать платёж в бюджет' }).click()
+
+  await expect.element(screen.getByText('Платёж записан в расходы')).toBeVisible()
+  expect(transactions()).toMatchObject([
+    { amount: 1_000_000, categoryId: 'loan', date: '2027-02-10', debtId, note: 'Банк', type: 'expense' },
+  ])
+  expect(useProgressStore.getState().xp).toBe(0)
+})
+
+// Остаток и ближайшая дата считаются по графику: сообщение говорит, почему они прежние.
+test('keeps the balance and the next date when the payment is recorded before its day', async () => {
+  const { screen } = await renderDetailsPage(addDebt())
+
+  await screen.getByRole('button', { name: 'Записать платёж в бюджет' }).click()
+
+  const recorded = screen.getByRole('status')
+  await expect.element(recorded).toBeVisible()
+  expect(textOf(recorded.element())).toBe(
+    'Платёж этого месяца записан в бюджет. ' +
+      'Если это платёж за 28 фев., второй раз платить не нужно: остаток уменьшится после этого дня.',
+  )
+  const figure = screen.getByText('Осталось выплатить').element().nextElementSibling
+  await expect.poll(() => textOf(figure)).toBe('11 000 000сум')
+  expect(detailsOf(screen.getByText('Ближайший платёж').element().closest('dl'))).toContain('Ближайший платёж28 фев.')
+})
+
+test('undo removes the expense and lets the payment be recorded again', async () => {
+  const { screen } = await renderDetailsPage(addDebt())
+  const record = screen.getByRole('button', { name: 'Записать платёж в бюджет' })
+  await record.click()
+  await expect.element(record).not.toBeInTheDocument()
+
+  await screen.getByRole('button', { name: 'Отменить' }).click()
+
+  await expect.element(record).toBeVisible()
+  expect(transactions()).toStrictEqual([])
+
+  await record.click()
+
+  await expect.poll(transactions).toHaveLength(1)
+})
+
+// Двойное касание: второе нажатие приходит до того, как сообщение заменит кнопку.
+test('records the payment once when the button is pressed twice', async () => {
+  const { screen } = await renderDetailsPage(addDebt())
+  const record = screen.getByRole('button', { name: 'Записать платёж в бюджет' }).element() as HTMLButtonElement
+
+  record.click()
+  record.click()
+
+  await expect.element(screen.getByRole('status')).toBeVisible()
+  expect(transactions()).toHaveLength(1)
+})
+
+// Кнопка исчезает вместе с фокусом: он переходит на сообщение (WCAG 2.4.3).
+test('records the payment from the keyboard and moves focus to the message', async () => {
+  const { screen } = await renderDetailsPage(addDebt())
+  const record = screen.getByRole('button', { name: 'Записать платёж в бюджет' })
+  await expect.element(record).toBeVisible()
+  record.element().focus()
+
+  await userEvent.keyboard('{Enter}')
+
+  await expect.element(screen.getByRole('status')).toHaveFocus()
+})
+
+test('does not offer to record a payment recorded earlier and leaves focus alone', async () => {
+  const debtId = addDebt()
+  addPayment(debtId, '2027-02-01')
+  const { screen } = await renderDetailsPage(debtId)
+
+  await expect.element(screen.getByRole('status')).toBeVisible()
+  await expect.element(screen.getByRole('status')).not.toHaveFocus()
+  await expect.element(screen.getByRole('button', { name: 'Записать платёж в бюджет' })).not.toBeInTheDocument()
+
+  // Операцию удалили в бюджете: платёж снова не записан.
+  useTransactionStore.getState().reset()
+
+  await expect.element(screen.getByRole('button', { name: 'Записать платёж в бюджет' })).toBeVisible()
+})
+
+test('offers to record the payment again in the next month', async () => {
+  const debtId = addDebt()
+  addPayment(debtId, '2027-01-31')
+  const { screen } = await renderDetailsPage(debtId)
+
+  await expect.element(screen.getByRole('button', { name: 'Записать платёж в бюджет' })).toBeVisible()
+})
+
+// День платежа 5 уже прошёл: по графику платежей больше нет, а записать последний можно до конца месяца.
+test('records the last payment after its day', async () => {
+  const { screen } = await renderDetailsPage(addDebt({ endMonth: '2027-02', paymentDay: 5 }))
+  await expect.element(screen.getByText('Платежей больше нет')).toBeVisible()
+
+  await screen.getByRole('button', { name: 'Записать платёж в бюджет' }).click()
+
+  await expect.element(screen.getByRole('status')).toHaveTextContent('Платёж этого месяца записан в бюджет.')
+  expect(transactions()).toMatchObject([{ date: '2027-02-10' }])
+})
+
+test('keeps the recorded payment when the debt is deleted', async () => {
+  const { screen } = await renderDetailsPage(addDebt())
+  await screen.getByRole('button', { name: 'Записать платёж в бюджет' }).click()
+  await expect.poll(transactions).toHaveLength(1)
+
+  await screen.getByRole('button', { name: 'Удалить долг' }).click()
+
+  await expect.element(screen.getByText('Долг удалён')).toBeVisible()
+  expect(useDebtStore.getState().debts).toStrictEqual([])
+  expect(transactions()).toHaveLength(1)
+})
+
+test('closes the undo toast when the debt screen goes away', async () => {
+  const { router, screen } = await renderDetailsPage(addDebt())
+  await screen.getByRole('button', { name: 'Записать платёж в бюджет' }).click()
+  const undo = screen.getByRole('button', { name: 'Отменить' })
+  await expect.element(undo).toBeVisible()
+
+  await router.navigate({ to: '/debts' })
+
+  // Сам тост живёт 10 секунд: короткое ожидание отличает закрытие от истечения таймаута.
+  await expect.element(undo, { timeout: 1000 }).not.toBeInTheDocument()
+  expect(transactions()).toHaveLength(1)
 })
 
 test('tells that a missing debt may have been deleted and leads home', async () => {
