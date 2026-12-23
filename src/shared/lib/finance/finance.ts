@@ -214,6 +214,9 @@ export function exceedsDstiLimit(share: number): boolean {
 // Правило 50/30/20: целевая доля дохода для каждой корзины.
 export const RULE_50_30_20: Readonly<BucketSplit> = { needs: 0.5, savings: 0.2, wants: 0.3 }
 
+// Минимум подушки безопасности в месяцах расходов: ниже него совет пополнить её; отметка на шкале главной.
+export const MIN_FUND_MONTHS = 3
+
 // На сколько месяцев средних расходов хватит накоплений. Рекомендуется 3–6. Накопления без расходов
 // сравнить не с чем: null, а не Infinity, иначе подушка выглядела бы достаточной.
 export function emergencyFundMonths(savings: number, monthlyExpenses: number): null | number {

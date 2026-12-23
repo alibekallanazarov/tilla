@@ -3,7 +3,9 @@ import { useState } from 'react'
 import { Button } from '@heroui/react'
 import { useTranslation } from 'react-i18next'
 
-import { useLessons, type Lesson } from '~/entities/lesson'
+import { useNextLesson } from '~/features/next-lesson'
+
+import type { Lesson } from '~/entities/lesson'
 import { isLessonPassed, useProgressStore } from '~/entities/progress'
 
 import { prefersReducedMotion } from '~/shared/lib/motion'
@@ -51,10 +53,8 @@ export function LessonQuiz({ lesson, onDone, onOpenLesson }: Readonly<LessonQuiz
   const isAnswered = selected !== null
   const isLastQuestion = questionIndex === total - 1
 
-  // Следующий — первый другой урок без зачётного результата, как на главной и на экране уроков.
-  const lessons = useLessons()
-  const lessonScores = useProgressStore((s) => s.lessonScores)
-  const nextLesson = lessons.find((l) => l.id !== lesson.id && !isLessonPassed(lessonScores[l.id] ?? 0, l.quiz.length))
+  // К итогу результат уже записан, поэтому зачтённый урок сам себя следующим не предложит.
+  const nextLesson = useNextLesson()?.lesson
   const isPassed = isLessonPassed(correctCount, total)
 
   const scrollToTop = (): void => {

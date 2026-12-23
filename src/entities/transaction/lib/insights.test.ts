@@ -1,8 +1,7 @@
 import { describe, expect, test } from 'vitest'
 
-import type { MonthSummary } from '~/entities/transaction'
-
 import { buildInsights } from './insights'
+import type { MonthSummary } from './stats'
 
 const summary = (partial: Partial<MonthSummary>): MonthSummary => ({
   balance: 400,

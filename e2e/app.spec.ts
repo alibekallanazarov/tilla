@@ -322,7 +322,7 @@ test.describe('core flows (browser mode, Uzbek by default)', () => {
     await expect(page.getByRole('link', { name: /Bank/ })).toBeVisible()
     await expect(advice).toBeHidden()
 
-    await submitDebt(page, 'Mikromoliya', '24')
+    await submitDebt(page, 'Mikromoliya', { rate: '24' })
     await expect(advice).toBeVisible()
     await expect(page.getByRole('paragraph').filter({ hasText: 'yillik 24%' })).toContainText('Mikromoliya')
     await expect(page.getByRole('status')).toContainText('taxminan 701 236 soʻm tejaysiz')
@@ -508,6 +508,35 @@ test.describe('core flows (browser mode, Uzbek by default)', () => {
 
     await expect(page.getByRole('heading', { level: 1, name: 'Darslar' })).toBeVisible()
     await expect(page.getByRole('main').getByRole('link').first()).toContainText(/3 tadan \d/)
+  })
+
+  // Урок выбран по записанному долгу; после зачёта данные больше ничего не подсказывают, и следующий — первый в списке.
+  test('offers a lesson about the added debt and then the next one', async ({ page }) => {
+    await page.goto('/')
+    await submitDebt(page, 'Mikromoliya', { type: 'Mikroqarz' })
+    await page.getByRole('link', { name: /Mikroqarz: narxi va shartlari.*Mikroqarz yozdingiz/ }).click()
+    await expect(page.getByRole('heading', { level: 1, name: 'Mikroqarz: narxi va shartlari' })).toBeVisible()
+
+    await page.getByRole('button', { name: 'Testni boshlash' }).click()
+    await page.getByRole('button', { name: '2,5 mln soʻm' }).click()
+    await page.getByRole('button', { name: 'Keyingi savol' }).click()
+    await page.getByRole('button', { name: 'Faqat oʻtgan yarim yil uchun' }).click()
+    await page.getByRole('button', { name: 'Keyingi savol' }).click()
+    await page.getByRole('button', { name: 'Yoʻq, bu taqiqlangan' }).click()
+    await page.getByRole('button', { name: 'Natijani koʻrish' }).click()
+    await expect(page.getByRole('heading', { level: 2, name: '3 tadan 3' })).toBeVisible()
+
+    // Итог не принимает нажатие сразу после показа (STEP_PAUSE_MS в LessonQuiz), поэтому оно повторяется.
+    await expect(async () => {
+      await page.getByRole('button', { name: 'Keyingi dars' }).click({ timeout: 1000 })
+      await expect(page.getByRole('heading', { level: 1, name: 'Byudjet va 50/30/20 qoidasi' })).toBeVisible({
+        timeout: 1000,
+      })
+    }).toPass()
+
+    await page.getByRole('button', { name: 'Orqaga' }).click()
+    await expect(page.getByRole('link', { name: /Byudjet va 50\/30\/20 qoidasi/ })).toBeVisible()
+    await expect(page.getByText('Mikroqarz yozdingiz')).toBeHidden()
   })
 
   test('resets user data from the settings', async ({ page }) => {

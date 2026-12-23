@@ -1,12 +1,10 @@
-import type { MonthSummary } from '~/entities/transaction'
-
-import { RULE_50_30_20 } from '~/shared/lib/finance'
+import { MIN_FUND_MONTHS, RULE_50_30_20 } from '~/shared/lib/finance'
 import { roundPercent } from '~/shared/lib/format'
+
+import type { MonthSummary } from './stats'
 
 // Доля дохода на праздники, после которой появляется совет планировать их заранее.
 const CELEBRATIONS_TIP_SHARE = 0.1
-// Минимум подушки безопасности в месяцах расходов: ниже него совет пополнить её; отметка на шкале главной.
-export const MIN_FUND_MONTHS = 3
 
 export type Insight =
   | { amount: number; kind: 'savingsLow' }

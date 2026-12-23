@@ -1,3 +1,4 @@
+export { advisePayoff } from './lib/payoff'
 export {
   monthlyDebtPayments,
   nextPaymentDate,

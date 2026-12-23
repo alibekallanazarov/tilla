@@ -76,7 +76,7 @@ const SCREENS: readonly Screen[] = [
     name: 'debts with payoff advice',
     open: async (page) => {
       await createDebt(page, 'Bank')
-      await submitDebt(page, 'Mikromoliya', '24')
+      await submitDebt(page, 'Mikromoliya', { rate: '24' })
       await expect(page.getByRole('heading', { name: 'Avval qaysi qarzni uzish kerak' })).toBeVisible()
     },
   },

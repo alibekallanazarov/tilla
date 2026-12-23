@@ -117,7 +117,7 @@ export const lessonsUz: Record<LessonId, LessonContent> = {
       },
       {
         correctIndex: 0,
-        explanation: 'U kredit tarixiga tushadi va qarz yukini oshiradi.',
+        explanation: 'U qarz yukini oshiradi va kredit tarixiga tushishi mumkin.',
         options: ['Ha, bu ham majburiyat', 'Ortiqcha toʻlovsiz boʻlsa, yoʻq'],
         question: 'Doʻkondagi nasiya qarz hisoblanadimi?',
       },
@@ -142,8 +142,8 @@ export const lessonsUz: Record<LessonId, LessonContent> = {
       {
         heading: 'Nasiya ham qarz',
         text:
-          'Ortiqcha toʻlovsiz nasiya ham majburiyat boʻlib qoladi. U kredit tarixiga tushadi va qarz yukida hisobga ' +
-          'olinadi. Mikroqarzlar odatda bank kreditlaridan ancha qimmat. Faqat oylik toʻlovni emas, barcha ' +
+          'Ortiqcha toʻlovsiz nasiya ham majburiyat boʻlib qoladi. U qarz yukini oshiradi va kredit tarixiga ' +
+          'tushishi mumkin. Mikroqarzlar odatda bank kreditlaridan ancha qimmat. Faqat oylik toʻlovni emas, barcha ' +
           'komissiyalar bilan jami toʻlanadigan summani solishtiring.',
       },
       {
@@ -214,6 +214,58 @@ export const lessonsUz: Record<LessonId, LessonContent> = {
     ],
     title: 'Moliyaviy zaxira',
   },
+  goal: {
+    keyTakeaway: 'Maqsad summasini oylarga boʻling va daromad tushishi bilan ajrating. Boʻlmayaptimi, muddatni suring.',
+    quiz: [
+      {
+        correctIndex: 2,
+        explanation: 'Yana 9 mln yigʻish kerak. Uni 12 oyga boʻlamiz: 750 000 soʻm.',
+        options: ['250 000 soʻm', '1 mln soʻm', '750 000 soʻm'],
+        question: 'Bir yildan keyin 12 mln soʻm kerak, 3 mln allaqachon bor. Oyiga qancha ajratish kerak?',
+      },
+      {
+        correctIndex: 0,
+        explanation: 'Oylar qancha koʻp yoki summa qancha kam boʻlsa, har oy ajratish shuncha oson.',
+        options: ['Muddatni surish yoki maqsad summasini kamaytirish', 'Mikroqarz olish', 'Pul yigʻishni toʻxtatish'],
+        question: 'Oyiga shuncha pul ajratib boʻlmayapti. Nima qilish kerak?',
+      },
+      {
+        correctIndex: 1,
+        explanation: 'Qancha erta boshlasangiz, har oy shuncha kam ajratasiz.',
+        options: ['Bir oy oldin', 'Taxminiy sana maʼlum boʻlishi bilan', 'Toʻydan keyin, qarzlarni qaytarish uchun'],
+        question: 'Toʻyga qachondan pul yigʻishni boshlash kerak?',
+      },
+    ],
+    sections: [
+      {
+        heading: 'Summa va muddat',
+        text:
+          'Yetishmayotgan summani muddatgacha qolgan oylar soniga boʻling. Bir yilda 12 mln soʻm yigʻish uchun oyiga ' +
+          '1 mln ajratish kerak. 3 mln allaqachon boʻlsa, 750 000 yetadi. «Maqsadlar» boʻlimida ilova buni oʻzi ' +
+          'hisoblaydi.',
+      },
+      {
+        heading: 'Summa ogʻirlik qilsa',
+        text:
+          'Muddatni suring yoki maqsad summasini kamaytiring. Oʻsha 12 mln ni bir yarim yilda yigʻish uchun oyiga ' +
+          '1 mln emas, taxminan 667 000 soʻm kerak boʻladi. Kamroq, lekin har oy ajratgan maʼqul.',
+      },
+      {
+        heading: 'Toʻy va bayramlar',
+        text:
+          'Xarajatlar roʻyxatini tuzing: dasturxon, kiyim, sovgʻalar. Ularni qoʻshib chiqing va taxminiy sana maʼlum ' +
+          'boʻlishi bilan yigʻishni boshlang. Moliyaviy zaxirani bayramga sarflamang: u daromad toʻxtab qolsa kerak ' +
+          'boʻladi.',
+      },
+      {
+        heading: 'Narxlar oshadi',
+        text:
+          'Inflyatsiya 7% boʻlsa, 20 mln soʻmlik xarid 2 yildan keyin taxminan 22,9 mln turadi. Bir yildan uzoqroq ' +
+          'yigʻayotgan boʻlsangiz, bir necha oyda bir marta narxni tekshirib, maqsad summasini oʻzgartiring.',
+      },
+    ],
+    title: 'Maqsad uchun qanday pul yigʻish mumkin',
+  },
   inflation: {
     keyTakeaway: 'Yillab naqd holda yotgan katta jamgʻarma har yili qiymatining bir qismini yoʻqotadi.',
     quiz: [
@@ -259,6 +311,64 @@ export const lessonsUz: Record<LessonId, LessonContent> = {
       },
     ],
     title: 'Inflyatsiya',
+  },
+  installment: {
+    keyTakeaway:
+      'Faqat oylik toʻlovga emas, jami toʻlanadigan summaga va yillik stavka koʻrinishidagi ustamaga qarang.',
+    quiz: [
+      {
+        correctIndex: 1,
+        explanation: '600 000 dan 12 ta toʻlov 7,2 mln boʻladi. Bu naqd narxdan 1,2 mln koʻp.',
+        options: ['600 000 soʻm', '1,2 mln soʻm', 'Hech qancha'],
+        question: 'Telefon 6 mln soʻm turadi, nasiyaga 600 000 dan 12 ta toʻlov. Nasiya qancha turadi?',
+      },
+      {
+        correctIndex: 2,
+        explanation:
+          'Kredit foizi qoldiqdan hisoblanadi, qoldiq esa kamayib boradi. Ustama birdaniga butun narxdan olingan.',
+        options: [
+          'Doʻkon unga soliq qoʻshadi',
+          'U har oy qaytadan hisoblanadi',
+          'Qarz kamayadi, ustama esa butun narxdan olingan',
+        ],
+        question: 'Nega bir yilga 20% ustama yillik 20% li kreditdan qimmatroq?',
+      },
+      {
+        correctIndex: 0,
+        explanation: 'Shu raqamlardan nasiya uchun qancha toʻlashingiz va arzonroq yoʻl bor-yoʻqligi koʻrinadi.',
+        options: ['Naqd narxni va jami toʻlanadigan summani', 'Faqat oylik toʻlovni', 'Faqat muddatni'],
+        question: 'Nasiyaga olishdan oldin nimani bilish kerak?',
+      },
+    ],
+    sections: [
+      {
+        heading: 'Ustama nasiyaning haqidir',
+        text:
+          'Telefon naqd pulga 6 mln soʻm turadi. Nasiyaga 600 000 dan 12 ta toʻlov, jami 7,2 mln. 1,2 mln ustama, ' +
+          'yaʼni narxning 20% i, nasiya uchun haqdir. Shartnomada «foiz» soʻzi boʻlmasa ham shunday.',
+      },
+      {
+        heading: 'Ustama yillik stavka sifatida',
+        text:
+          'Har bir toʻlovdan keyin qarzingiz kamayadi, ustama esa butun narxdan olingan. Shuning uchun misoldagi ' +
+          'nasiya taxminan yillik 35% li kreditdek turadi. Oʻz nasiyangizni «Hisoblar» boʻlimida tekshiring va ' +
+          'kredit stavkasi bilan solishtiring.',
+      },
+      {
+        heading: 'Xariddan oldin nimani solishtirish kerak',
+        text:
+          'Bir nechta doʻkondagi naqd narxni, jami toʻlanadigan summani va muddatni bilib oling. Ustamani tovar ' +
+          'narxidan alohida aytishni soʻrang. Nasiyani ustamasiz deb vaʼda qilishsa, narxning oʻzi boshqalarnikidan ' +
+          'yuqori emasligini tekshiring.',
+      },
+      {
+        heading: 'Muddatidan oldin toʻlasangiz',
+        text:
+          'Nasiyani istalgan payt toʻlab yopish mumkin, buning uchun jarima yoʻq. Lekin ustama shu bilan ' +
+          'kamaymasligi mumkin. Xariddan oldin uni qayta hisoblashadimi, deb soʻrang va javobini shartnomadan toping.',
+      },
+    ],
+    title: 'Nasiya: u qancha turadi',
   },
   invest: {
     keyTakeaway: 'Muntazam, turli vositalarga va faqat yaqin yillarda kerak boʻlmaydigan pulni investitsiya qiling.',
@@ -309,6 +419,171 @@ export const lessonsUz: Record<LessonId, LessonContent> = {
       },
     ],
     title: 'Investitsiya asoslari',
+  },
+  microloan: {
+    keyTakeaway: 'Yillik stavkani va jami toʻlovni solishtiring. Nimadan qaytarishni bilsangizgina mikroqarz oling.',
+    quiz: [
+      {
+        correctIndex: 2,
+        explanation:
+          'Qonunga koʻra, bir yillik foizlar, komissiyalar va jarimalar mikroqarz summasining yarmidan oshmasligi ' +
+          'kerak.',
+        options: ['500 000 soʻm', '1 mln soʻm', '2,5 mln soʻm', '5 mln soʻm'],
+        question:
+          'Bir yilga 5 mln soʻm mikroqarz olindi. Foizlar, komissiyalar va jarimalar koʻpi bilan qancha boʻladi?',
+      },
+      {
+        correctIndex: 0,
+        explanation: 'Foiz faqat puldan foydalangan vaqtingiz uchun toʻlanadi. Buning uchun jarima yoʻq.',
+        options: ['Faqat oʻtgan yarim yil uchun', 'Butun yil uchun', 'Butun yil uchun va yana jarima'],
+        question: 'Mikroqarz bir yilga olindi, yarim yilda qaytarildi. Foiz qaysi vaqt uchun toʻlanadi?',
+      },
+      {
+        correctIndex: 1,
+        explanation: 'Qonun arizani koʻrib chiqish va mikroqarz berish uchun haq olishni taqiqlaydi.',
+        options: ['Ha, bu odatdagi toʻlov', 'Yoʻq, bu taqiqlangan'],
+        question: 'Mikroqarz bergani uchun komissiya olishlari mumkinmi?',
+      },
+    ],
+    sections: [
+      {
+        heading: 'Bu nima',
+        text:
+          'Foiz evaziga beriladigan, 100 mln soʻmgacha boʻlgan qarz shunday ataladi. Mikroqarzni banklar, ' +
+          'mikromoliya tashkilotlari va lombardlar beradi.',
+      },
+      {
+        heading: 'U qancha turadi',
+        text:
+          'Bir yilga, yillik 48% bilan olingan 5 mln soʻm mikroqarz: oylik toʻlov taxminan 533 000, ortiqcha toʻlov ' +
+          'taxminan 1,4 mln. 24% boʻlganda ortiqcha toʻlov taxminan 674 000 boʻlardi. Qonunga koʻra, bir yillik ' +
+          'foizlar, komissiyalar va jarimalar mikroqarz summasining yarmidan oshmasligi kerak.',
+      },
+      {
+        heading: 'Shartnomada nimani tekshirish kerak',
+        text:
+          'Yillik stavkani, toʻliq qiymatni, toʻlov sanalarini va kechiktirganlik uchun jarimani toping. Arizani ' +
+          'koʻrib chiqish va mikroqarz berish uchun haq olish taqiqlangan. Sizni boshqa pullik xizmatni olishga ' +
+          'majburlash ham mumkin emas.',
+      },
+      {
+        heading: 'Muddatidan oldin qaytarish yoki voz kechish',
+        text:
+          'Mikroqarzni muddatidan oldin jarimasiz qaytarish mumkin. Foizni faqat puldan foydalangan vaqtingiz uchun ' +
+          'toʻlaysiz. Foydalanmagan summangizdan shartnoma imzolangandan keyin ikki hafta ichida yozma ravishda voz ' +
+          'kechish mumkin.',
+      },
+    ],
+    title: 'Mikroqarz: narxi va shartlari',
+  },
+  payoff: {
+    keyTakeaway: 'Barcha qarzlarni oʻz vaqtida toʻlang, ortiqcha pulni esa stavkasi eng yuqori qarzga yoʻnaltiring.',
+    quiz: [
+      {
+        correctIndex: 1,
+        explanation: 'Stavka qancha yuqori boʻlsa, ortiqcha toʻlangan har bir soʻm shuncha koʻp foizni kamaytiradi.',
+        options: ['Ikkalasiga teng', 'Mikroqarzga', 'Kreditga'],
+        question: 'Yillik 24% li kredit va 48% li mikroqarzingiz bor. Ortiqcha pulni qayerga yoʻnaltirasiz?',
+      },
+      {
+        correctIndex: 2,
+        explanation: 'Oʻtkazib yuborilgan toʻlov jarimaga olib kelishi va kredit tarixini buzishi mumkin.',
+        options: ['Toʻlovni oʻtkazib yuborish', 'Faqat yarmini toʻlash', 'Jadval boʻyicha toʻlash'],
+        question: 'Bitta qarzni tezroq uzyapsiz. Qolganlarini nima qilish kerak?',
+      },
+      {
+        correctIndex: 0,
+        explanation: 'Boshida qarz eng katta boʻladi, shuning uchun foizdan ham koʻproq tejaysiz.',
+        options: ['Muddat boshida', 'Oxirgi toʻlovdan oldin', 'Farqi yoʻq'],
+        question: 'Kredit boʻyicha odatdagidan koʻproq toʻlash qachon foydaliroq?',
+      },
+    ],
+    sections: [
+      {
+        heading: 'Avval odatdagi toʻlovlar',
+        text:
+          'Barcha qarzlarni oʻz vaqtida toʻlang. Shundan keyin pul qolsa, uni har biriga oz-ozdan emas, bitta qarzga ' +
+          'yoʻnaltiring.',
+      },
+      {
+        heading: 'Eng yuqori stavkadan boshlang',
+        text:
+          '2 yilga olingan, har biri 10 mln soʻmlik ikkita qarzni tasavvur qiling. Har oy 500 000 koʻproq ' +
+          'toʻlasangiz, yillik 48% da taxminan 3,2 mln, 24% da taxminan 1,5 mln tejaysiz. Stavkalar teng ' +
+          'boʻlsa, kichikroq qarzdan boshlang.',
+      },
+      {
+        heading: 'Bu qayerda ortiqcha toʻlovni kamaytiradi',
+        text:
+          'Kredit va mikroqarzda: foiz faqat puldan foydalangan vaqtingiz uchun toʻlanadi. Nasiyada ustama ' +
+          'oʻzgarmasligi mumkin. Foizli shaxsiy qarzni shartnomada yozilgan boʻlsa yoki pul bergan odam rozi boʻlsa, ' +
+          'muddatidan oldin qaytarish mumkin.',
+      },
+      {
+        heading: 'Qanday qilib koʻproq toʻlash kerak',
+        text:
+          'Kredit va mikroqarzni muddatidan oldin toʻlaganlik uchun jarima yoʻq, qancha erta boshlasangiz, shuncha ' +
+          'koʻp tejaysiz. Ortiqcha toʻlangan pul qarzning oʻzini kamaytirishini tekshiring va yangi toʻlov jadvalini ' +
+          'soʻrang.',
+      },
+    ],
+    title: 'Avval qaysi qarzni uzish kerak',
+  },
+  personal: {
+    keyTakeaway: 'Summa va muddatni boshidanoq kelishib, yozib qoʻying. Shunda yaxshi munosabatni saqlash osonroq.',
+    quiz: [
+      {
+        correctIndex: 1,
+        explanation: 'Bu 2026-yil 1-sentabrdan 4,4 mln soʻm. Kamroq summaga ham tilxat yozib qoʻygan yaxshi.',
+        options: ['1 mln soʻmdan oshsa', 'Bazaviy hisoblash miqdorining 10 baravaridan oshsa', '100 mln soʻmdan oshsa'],
+        question: 'Qonunga koʻra shaxsiy qarzni qachon yozma rasmiylashtirish kerak?',
+      },
+      {
+        correctIndex: 0,
+        explanation: 'Pulni qaytarish talabi kutilmaganda kelmasligi uchun muddatni boshidanoq ayting.',
+        options: ['Talab qilingandan keyin 30 kun ichida', 'Bir yil ichida', 'Pul paydo boʻlganda'],
+        question: 'Qarz oldingiz, lekin muddatni kelishmadingiz. Uni qachon qaytarish kerak?',
+      },
+      {
+        correctIndex: 2,
+        explanation: 'Qoʻlingizdagi tilxat qarz qaytarilganini koʻrsatadi.',
+        options: [
+          'Hech narsa',
+          'Uni pul bergan odamda qoldirish',
+          'Uni qaytarib olish yoki pul qaytgani haqida tilxat olish',
+        ],
+        question: 'Qarzning hammasini qaytardingiz. Tilxatni nima qilish kerak?',
+      },
+    ],
+    sections: [
+      {
+        heading: 'Nimani kelishib olish kerak',
+        text:
+          'Summani va qaytarish sanasini ayting. Hammasini birdan yoki boʻlib qaytarishingizni va foiz boʻlish-' +
+          'boʻlmasligini hal qiling. Boshidanoq kelishib olsangiz, keyin bahslashishga toʻgʻri kelmaydi.',
+      },
+      {
+        heading: 'Tilxat nima uchun kerak',
+        text:
+          'Qarz bazaviy hisoblash miqdorining 10 baravaridan (2026-yil 1-sentabrdan 4,4 mln soʻm) oshsa, qonunga ' +
+          'koʻra yozma shartnoma kerak. Tilxat ham boʻladi. Usiz nizoda guvohlarga tayanib boʻlmaydi. Kim, kimga va ' +
+          'qancha berganini, qaytarish sanasini yozing va imzo qoʻying.',
+      },
+      {
+        heading: 'Qanday qaytarish kerak',
+        text:
+          'Muddat koʻrsatilmagan boʻlsa, qarz talab qilingandan keyin 30 kun ichida qaytariladi. Boʻlib toʻlashga ' +
+          'kelishib, muddatni oʻtkazib yuborsangiz, qolgan qarzning hammasini birdan talab qilishlari mumkin. Pulni ' +
+          'qaytarganda tilxatni qaytarib oling yoki pul qaytgani haqida tilxat oling.',
+      },
+      {
+        heading: 'Muddatidan oldin qaytarsangiz',
+        text:
+          'Foizsiz qarzni muddatidan oldin qaytarish mumkin. Foizli qarzni ham, agar bu shartnomada yozilgan boʻlsa ' +
+          'yoki pul bergan odam rozi boʻlsa.',
+      },
+    ],
+    title: 'Shaxsiy qarz: oldindan kelishib oling',
   },
   safety: {
     keyTakeaway:

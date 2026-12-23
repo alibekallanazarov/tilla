@@ -3,6 +3,8 @@ import { Card, Chip, ProgressBar } from '@heroui/react'
 import { Link } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
 
+import { useNextLesson } from '~/features/next-lesson'
+
 import { useLessons } from '~/entities/lesson'
 import { getLevel, isLessonPassed, LEVEL_TITLE_KEYS, useProgressStore } from '~/entities/progress'
 
@@ -20,7 +22,7 @@ export function LearnPage() {
   const level = getLevel(xp)
   // Пройденным считается только зачётный результат, как и для награды XP; урок без попытки имеет счёт 0.
   const passedLessons = lessons.filter((l) => isLessonPassed(lessonScores[l.id] ?? 0, l.quiz.length))
-  const nextLessonId = lessons.find((l) => !passedLessons.includes(l))?.id
+  const nextLessonId = useNextLesson()?.lesson.id
 
   return (
     <div className="flex flex-col gap-3">

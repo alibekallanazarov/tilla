@@ -1,7 +1,7 @@
 import { Card, Description } from '@heroui/react'
 import { useTranslation } from 'react-i18next'
 
-import { DEBT_TYPE_ICONS, type Debt } from '~/entities/debt'
+import { advisePayoff, DEBT_TYPE_ICONS, type Debt } from '~/entities/debt'
 
 import { useFormatters } from '~/shared/config'
 import { todayIso } from '~/shared/lib/date'
@@ -9,7 +9,6 @@ import { AmountField } from '~/shared/ui/amount-field'
 import { CardHeading } from '~/shared/ui/card-heading'
 import { IconTile } from '~/shared/ui/icon-tile'
 
-import { advisePayoff } from '../lib/payoff'
 import { usePayoffStore } from '../model/store'
 
 const EXTRA_MAX = 1_000_000_000

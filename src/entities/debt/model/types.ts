@@ -3,7 +3,7 @@ import { z } from 'zod'
 import { MONTH_KEY_PATTERN } from '~/shared/lib/date'
 
 // Порядок — порядок выбора в форме: банковский кредит встречается чаще всего. personal — долг у знакомых
-// или родственников.
+// или родственников. В том же порядке предлагаются уроки о видах долга (features/next-lesson).
 export const DEBT_TYPES = ['credit', 'installment', 'microloan', 'personal'] as const
 
 export type DebtType = (typeof DEBT_TYPES)[number]

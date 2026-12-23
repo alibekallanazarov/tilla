@@ -1,3 +1,4 @@
+export { buildInsights, type Insight } from './lib/insights'
 export { averageMonthlyExpenses, type MonthSummary, summarizeMonth } from './lib/stats'
 export { categoryTone, TONE_BAR_CLASS } from './lib/tone'
 export { CATEGORIES, getCategory } from './model/categories'

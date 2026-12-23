@@ -14,10 +14,10 @@ function add(transaction: Omit<Transaction, 'date' | 'id' | 'note'>): void {
   useTransactionStore.getState().addTransaction({ ...transaction, date: '2026-12-10', note: '' })
 }
 
-function addDebt(debt: Pick<Debt, 'payment'>): void {
-  useDebtStore
+function addDebt(debt: Partial<Debt> & Pick<Debt, 'payment'>): string {
+  return useDebtStore
     .getState()
-    .addDebt({ ...debt, endMonth: '2027-11', lender: 'Банк', paymentDay: 20, rate: 24, type: 'credit' })
+    .addDebt({ endMonth: '2027-11', lender: 'Банк', paymentDay: 20, rate: 24, type: 'credit', ...debt })
 }
 
 // Заголовки карточек в порядке на экране.
@@ -244,6 +244,45 @@ describe('next lesson', () => {
     useProgressStore.setState({ lessonScores: { [first?.id ?? '']: 2 } })
 
     await expect.element(screen.getByRole('link', { exact: false, name: second?.title })).toBeVisible()
+  })
+
+  // Без записанных данных причины нет: урок просто первый по порядку.
+  test('offers a lesson by the recorded debt and tells why', async () => {
+    const screen = await renderHomePage()
+
+    await expect
+      .element(screen.getByRole('link', { exact: false, name: 'Следующий урок' }))
+      .toHaveTextContent('Следующий урок, 3 минБюджет и правило 50/30/20')
+
+    const id = addDebt({ payment: 500_000, type: 'microloan' })
+
+    const lesson = screen.getByRole('link', { exact: false, name: 'Микрозайм: цена и условия' })
+    await expect.element(lesson).toMatchTextContent('Вы записали микрозайм')
+    await expect.element(lesson).toHaveAttribute('href', '/learn/microloan')
+
+    const [debt] = useDebtStore.getState().debts
+    useDebtStore.setState({ debts: debt ? [{ ...debt, type: 'personal' }] : [] })
+
+    await expect.element(screen.getByText('Вы записали личный долг')).toBeVisible()
+    await expect.element(lesson).not.toBeInTheDocument()
+
+    useDebtStore.getState().removeDebt(id)
+
+    await expect.element(screen.getByText('Вы записали', { exact: false })).not.toBeInTheDocument()
+    await expect.element(screen.getByRole('link', { exact: false, name: 'Бюджет и правило 50/30/20' })).toBeVisible()
+  })
+
+  // Доли в причинах — ориентиры разных частей правила 50/30/20.
+  test.for([
+    { categoryId: 'savings', reason: 'Отложено меньше 20 % дохода' },
+    { categoryId: 'cafe', reason: 'На желания ушло больше 30 % дохода' },
+  ] as const)('names the target in the reason "$reason"', async ({ categoryId, reason }) => {
+    add({ amount: 1_000_000, categoryId: 'salary', type: 'income' })
+    add({ amount: categoryId === 'savings' ? 100_000 : 400_000, categoryId, type: 'expense' })
+    useProgressStore.setState({ lessonScores: { emergency: 3 } })
+    const screen = await renderHomePage()
+
+    await expect.element(screen.getByText(reason)).toBeVisible()
   })
 
   test('tells that all lessons are passed', async () => {

@@ -5,25 +5,30 @@ import { buttonVariants, Card, Description, ProgressBar, Typography } from '@her
 import { Link } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
 
+import { useNextLesson } from '~/features/next-lesson'
+
 import { DebtSummaryView, summarizeDebts, useDebtStore } from '~/entities/debt'
-import { useGoalStore } from '~/entities/goal'
-import { useLessons } from '~/entities/lesson'
-import { getLevel, isLessonPassed, LEVEL_TITLE_KEYS, useProgressStore } from '~/entities/progress'
-import { averageMonthlyExpenses, BucketStrip, summarizeMonth, useTransactionStore } from '~/entities/transaction'
+import { isReserveGoal, reserveFundMonths, useGoalStore } from '~/entities/goal'
+import { getLevel, LEVEL_TITLE_KEYS, useProgressStore } from '~/entities/progress'
+import {
+  averageMonthlyExpenses,
+  BucketStrip,
+  buildInsights,
+  summarizeMonth,
+  useTransactionStore,
+  type Insight,
+} from '~/entities/transaction'
 
 import { useFormatters } from '~/shared/config'
 import { classNames } from '~/shared/lib/class-names'
 import { monthKeyOf, todayIso } from '~/shared/lib/date'
-import { emergencyFundMonths, RULE_50_30_20 } from '~/shared/lib/finance'
-import { roundDecimal } from '~/shared/lib/format'
+import { MIN_FUND_MONTHS, RULE_50_30_20 } from '~/shared/lib/finance'
 import { getTelegramFirstName, isSettingsButtonAvailable } from '~/shared/lib/telegram'
 import { CardHeading } from '~/shared/ui/card-heading'
 import { IconTile, type Tone } from '~/shared/ui/icon-tile'
 import { LogoMark } from '~/shared/ui/logo'
 import { MoneyFigure } from '~/shared/ui/money-figure'
 import { TargetMeter } from '~/shared/ui/target-meter'
-
-import { buildInsights, MIN_FUND_MONTHS, type Insight } from '../lib/insights'
 
 // Знак для каждого совета: форма и тон иконки повторяют смысл текста (проблема, осторожно, заметка, порядок).
 const INSIGHT_MARK: Record<Insight['kind'], { icon: typeof CircleInfo; tone: Tone }> = {
@@ -57,14 +62,7 @@ export function HomePage() {
   const summary = useMemo(() => summarizeMonth(transactions, monthKey), [monthKey, transactions])
   const avgExpenses = useMemo(() => averageMonthlyExpenses(transactions, monthKey), [monthKey, transactions])
 
-  // Подушка — только цели с иконкой подушки: накопления на машину или праздник уже на что-то отложены,
-  // и с ними совет создать подушку пропал бы, хотя её нет.
-  const reserveGoals = goals.filter((g) => g.icon === 'reserve')
-  const reserveSaved = reserveGoals.reduce((sum, g) => sum + g.saved, 0)
-  // До десятых, как на экране: 2,96 месяца видно как «3», и совета «меньше 3 месяцев» рядом быть не должно.
-  // null — месяцев не посчитать: накопления есть, а расходов, кроме сбережений, ещё нет.
-  const rawFundMonths = emergencyFundMonths(reserveSaved, avgExpenses)
-  const fundMonths = rawFundMonths === null ? null : roundDecimal(rawFundMonths)
+  const fundMonths = reserveFundMonths(goals, avgExpenses)
 
   // Расходы без записанного дохода — ещё не перерасход: первый расход не должен открывать приложение в красном.
   const hasIncome = summary.income > 0
@@ -74,16 +72,13 @@ export function HomePage() {
   const xp = useProgressStore((s) => s.xp)
   const level = getLevel(xp)
 
-  const lessons = useLessons()
-  const lessonScores = useProgressStore((s) => s.lessonScores)
-  // Следующий — первый урок без зачётного результата, как на экране уроков.
-  const nextLesson = lessons.find((l) => !isLessonPassed(lessonScores[l.id] ?? 0, l.quiz.length))
+  const next = useNextLesson()
 
   const hasTransactions = transactions.length > 0
   const insights = buildInsights(summary, fundMonths, hasTransactions)
 
   // Подушка уже стала целью: совет ведёт пополнить её, а не создавать новую.
-  const reserveGoal = reserveGoals[0]
+  const reserveGoal = goals.find(isReserveGoal)
 
   const insightText = (insight: Insight): string => {
     if ('share' in insight) {
@@ -276,16 +271,24 @@ export function HomePage() {
             <ProgressBar.Fill />
           </ProgressBar.Track>
         </ProgressBar>
-        {nextLesson ? (
+        {next ? (
           <Link
             className="-mx-2 grid grid-cols-[auto_1fr_auto] items-center gap-3 rounded-xl row-link p-2"
-            params={{ lessonId: nextLesson.id }}
+            params={{ lessonId: next.lesson.id }}
             to="/learn/$lessonId"
           >
-            <IconTile icon={nextLesson.icon} size="lg" tone="accent" />
+            <IconTile icon={next.lesson.icon} size="lg" tone="accent" />
             <span className="flex min-w-0 flex-col">
-              <span className="text-sm text-muted">{t('home.nextLesson', { minutes: nextLesson.minutes })}</span>
-              <strong className="font-semibold">{nextLesson.title}</strong>
+              <span className="text-sm text-muted">{t('home.nextLesson', { minutes: next.lesson.minutes })}</span>
+              <strong className="font-semibold">{next.lesson.title}</strong>
+              {next.reason ? (
+                <span className="text-sm text-muted">
+                  {t(`home.lessonReasons.${next.reason}`, {
+                    savings: fmt.percent(RULE_50_30_20.savings),
+                    wants: fmt.percent(RULE_50_30_20.wants),
+                  })}
+                </span>
+              ) : null}
             </span>
             <ChevronRight aria-hidden className="size-5 text-muted" />
           </Link>

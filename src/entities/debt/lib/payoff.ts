@@ -1,6 +1,7 @@
-import { remainingPayments, type Debt } from '~/entities/debt'
-
 import { annuityPrincipal, extraPaymentSavings } from '~/shared/lib/finance'
+
+import type { Debt } from '../model/types'
+import { remainingPayments } from './schedule'
 
 export interface PayoffAdvice {
   // Долг, который гасят первым.

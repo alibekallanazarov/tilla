@@ -11,6 +11,7 @@ export {
   exceedsDstiLimit,
   extraPaymentSavings,
   type GrowthPoint,
+  MIN_FUND_MONTHS,
   realValue,
   requiredMonthlySaving,
   RULE_50_30_20,

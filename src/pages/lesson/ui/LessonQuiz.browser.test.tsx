@@ -1,8 +1,9 @@
 import { createMemoryHistory, createRootRoute, createRouter, RouterProvider } from '@tanstack/react-router'
 import { beforeEach, expect, test, vi } from 'vitest'
-import { render } from 'vitest-browser-react'
+import { render, type RenderResult } from 'vitest-browser-react'
 import { userEvent } from 'vitest/browser'
 
+import { useDebtStore } from '~/entities/debt'
 import { getLessons } from '~/entities/lesson'
 import { useProgressStore, XP } from '~/entities/progress'
 
@@ -11,6 +12,16 @@ import { LessonQuiz } from './LessonQuiz'
 const [lesson, secondLesson] = getLessons('ru')
 const onDone = vi.fn()
 const onOpenLesson = vi.fn()
+
+// Отвечает верно на все вопросы и открывает итог.
+async function answerCorrectly(screen: RenderResult): Promise<void> {
+  const quiz = lesson?.quiz ?? []
+
+  for (const [index, question] of quiz.entries()) {
+    await screen.getByRole('button', { name: question.options[question.correctIndex] }).click()
+    await screen.getByRole('button', { name: nextButtonName(index, quiz.length) }).click()
+  }
+}
 
 // Подпись главной кнопки после ответа: на последнем вопросе она ведёт к итогу.
 function nextButtonName(index: number, total: number): string {
@@ -38,19 +49,16 @@ function waitForStepPause(): void {
 }
 
 beforeEach(() => {
+  useDebtStore.getState().reset()
   useProgressStore.getState().reset()
   vi.setSystemTime(new Date('2026-12-01T10:00:00'))
 })
 
 test('ignores the second press of a double press on «Result»', async () => {
-  const quiz = lesson?.quiz ?? []
   const screen = await renderQuiz()
 
   await screen.getByRole('button', { name: 'Пройти тест' }).click()
-  for (const [index, question] of quiz.entries()) {
-    await screen.getByRole('button', { name: question.options[question.correctIndex] }).click()
-    await screen.getByRole('button', { name: nextButtonName(index, quiz.length) }).click()
-  }
+  await answerCorrectly(screen)
 
   // Второе касание приходит уже на главную кнопку итога.
   await screen.getByRole('button', { name: 'Следующий урок' }).click()
@@ -96,19 +104,35 @@ test('walks through reading, quiz and result, granting XP for a perfect score', 
   expect(onDone).toHaveBeenCalledOnce()
 })
 
+test('leads to the lesson suggested by the recorded debt', async () => {
+  useDebtStore.getState().addDebt({
+    endMonth: '2027-11',
+    lender: 'Банк',
+    payment: 500_000,
+    paymentDay: 20,
+    rate: 48,
+    type: 'microloan',
+  })
+  const screen = await renderQuiz()
+
+  await screen.getByRole('button', { name: 'Пройти тест' }).click()
+  await answerCorrectly(screen)
+
+  waitForStepPause()
+  await screen.getByRole('button', { name: 'Следующий урок' }).click()
+
+  expect(onOpenLesson).toHaveBeenCalledExactlyOnceWith('microloan')
+})
+
 test('finishes with a single action when every other lesson is passed', async () => {
   for (const other of getLessons('ru').slice(1)) {
     useProgressStore.getState().completeLesson(other.id, other.quiz.length, other.quiz.length)
   }
 
-  const quiz = lesson?.quiz ?? []
   const screen = await renderQuiz()
 
   await screen.getByRole('button', { name: 'Пройти тест' }).click()
-  for (const [index, question] of quiz.entries()) {
-    await screen.getByRole('button', { name: question.options[question.correctIndex] }).click()
-    await screen.getByRole('button', { name: nextButtonName(index, quiz.length) }).click()
-  }
+  await answerCorrectly(screen)
 
   waitForStepPause()
   // Кнопка называет место, куда ведёт; второй такой кнопки нет (локатор строгий: две кнопки дали бы ошибку).
@@ -150,10 +174,7 @@ test('marks wrong answers, grants no XP for a failed quiz and lets it be retaken
   await screen.getByRole('button', { name: 'Пройти тест' }).click()
 
   // Второй проход доходит до итога, как первый.
-  for (const [index, question] of quiz.entries()) {
-    await screen.getByRole('button', { name: question.options[question.correctIndex] }).click()
-    await screen.getByRole('button', { name: nextButtonName(index, quiz.length) }).click()
-  }
+  await answerCorrectly(screen)
 
   await expect.element(screen.getByText(`+${String(XP.lessonCompleted + XP.perfectQuiz)} XP`)).toBeVisible()
 })

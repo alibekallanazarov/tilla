@@ -1,7 +1,6 @@
 import { describe, expect, test } from 'vitest'
 
-import type { Debt } from '~/entities/debt'
-
+import type { Debt } from '../model/types'
 import { advisePayoff } from './payoff'
 
 const TODAY = '2026-12-15'
