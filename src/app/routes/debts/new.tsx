@@ -5,7 +5,7 @@ import { DebtCreatePage } from '~/pages/debt-form'
 
 import { debtSchema } from '~/entities/debt'
 
-const { endMonth, payment, rate, type } = debtSchema.shape
+const { endMonth, payment, rate, startMonth, type } = debtSchema.shape
 
 export const Route = createFileRoute('/debts/new')({
   component: DebtCreatePage,
@@ -14,6 +14,7 @@ export const Route = createFileRoute('/debts/new')({
     endMonth: endMonth.optional().catch(undefined),
     payment: payment.optional().catch(undefined),
     rate: rate.optional().catch(undefined),
+    startMonth: startMonth.catch(undefined),
     type: type.optional().catch(undefined),
   }),
 })

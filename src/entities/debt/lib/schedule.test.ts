@@ -37,6 +37,15 @@ describe('nextPaymentDate', () => {
     expect(nextPaymentDate(debt({ endMonth: '2030-12', paymentDay }), today)).toBe(expected)
   })
 
+  // Условия из калькулятора: первый платёж — в следующем месяце, даже если день в этом ещё не прошёл.
+  test.for([
+    { expected: '2027-01-20', name: 'is still ahead', today: '2026-12-15' },
+    { expected: '2027-01-20', name: 'has come', today: '2027-01-20' },
+    { expected: '2027-02-20', name: 'has passed', today: '2027-01-21' },
+  ])('is $expected when the first payment $name', ({ expected, today }) => {
+    expect(nextPaymentDate(debt({ startMonth: '2027-01' }), today)).toBe(expected)
+  })
+
   test('is the payment of the last month', () => {
     expect(nextPaymentDate(debt({ endMonth: '2026-12' }), '2026-12-15')).toBe('2026-12-20')
   })
@@ -76,6 +85,10 @@ describe('remainingPayments', () => {
     { endMonth: '2026-11', expected: 0, name: 'is zero after an earlier last month', today: '2026-12-01' },
   ])('$name', ({ endMonth, expected, today }) => {
     expect(remainingPayments(debt({ endMonth }), today)).toBe(expected)
+  })
+
+  test('counts from the first month while it is ahead', () => {
+    expect(remainingPayments(debt({ startMonth: '2027-01' }), '2026-12-15')).toBe(12)
   })
 })
 

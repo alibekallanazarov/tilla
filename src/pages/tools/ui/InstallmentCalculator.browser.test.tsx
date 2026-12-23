@@ -147,13 +147,13 @@ test('advises to pay off the debts when they alone are above the norm', async ()
   )
 })
 
-// Цена, платёж и срок с декабря 2026. Ставки нет, если она выше 100 % (342,3 %) или переплаты нет.
+// Цена, платёж и срок с января 2027. Ставки нет, если она выше 100 % (342,3 %) или переплаты нет.
 test.for([
-  [6_000_000, 650_000, 12, '/debts/new?endMonth=2027-12&payment=650000&rate=51.4&type=installment'],
-  [1_000_000, 300_000, 12, '/debts/new?endMonth=2027-12&payment=300000&type=installment'],
-  [6_000_000, 500_000, 12, '/debts/new?endMonth=2027-12&payment=500000&type=installment'],
+  [6_000_000, 650_000, 12, '/debts/new?endMonth=2027-12&payment=650000&rate=51.4&startMonth=2027-01&type=installment'],
+  [1_000_000, 300_000, 12, '/debts/new?endMonth=2027-12&payment=300000&startMonth=2027-01&type=installment'],
+  [6_000_000, 500_000, 12, '/debts/new?endMonth=2027-12&payment=500000&startMonth=2027-01&type=installment'],
   // Не целое число лет: через конец года меняется и номер месяца.
-  [1_000_000, 1_050_000, 1, '/debts/new?endMonth=2027-01&payment=1050000&rate=60&type=installment'],
+  [1_000_000, 1_050_000, 1, '/debts/new?endMonth=2027-01&payment=1050000&rate=60&startMonth=2027-01&type=installment'],
 ] as const)(
   'passes the installment to the new debt form (price %i, payment %i, months %i)',
   async ([price, payment, months, href]) => {

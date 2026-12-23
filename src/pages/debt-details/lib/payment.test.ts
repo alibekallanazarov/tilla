@@ -22,6 +22,13 @@ describe('hasPaymentThisMonth', () => {
   ])('$expected $name', ({ endMonth, expected }) => {
     expect(hasPaymentThisMonth({ endMonth }, '2026-12-31')).toBe(expected)
   })
+
+  test.for([
+    { expected: false, name: 'before the first month', today: '2026-12-31' },
+    { expected: true, name: 'from the first month', today: '2027-01-01' },
+  ])('$expected $name', ({ expected, today }) => {
+    expect(hasPaymentThisMonth({ endMonth: '2027-12', startMonth: '2027-01' }, today)).toBe(expected)
+  })
 })
 
 describe('isPaymentRecorded', () => {

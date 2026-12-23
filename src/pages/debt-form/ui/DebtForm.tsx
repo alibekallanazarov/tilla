@@ -19,15 +19,16 @@ import { Segmented } from '~/shared/ui/segmented'
 
 import { debtFormSchema, LENDER_MAX_LENGTH, type DebtFormInput, type DebtFormOutput } from '../model/schema'
 
-// Годы для месяца последнего платежа: 30 лет, как самая долгая ипотека.
-const END_MONTH_YEARS = 30
+// Годы для месяца последнего платежа: текущий и ещё 30, как самая долгая ипотека. Новая ипотека на 30 лет с первым
+// платежом в следующем месяце заканчивается через 30 лет.
+const END_MONTH_YEARS = 31
 const PAYMENT_DAYS = Array.from({ length: MAX_PAYMENT_DAY }, (_, i) => String(i + 1))
 
 interface DebtFormProps {
   // Долг для редактирования; без него создаётся новый.
   debt?: Debt
   // Условия нового долга, например из калькулятора кредита.
-  draft?: Partial<Pick<Debt, 'endMonth' | 'payment' | 'rate' | 'type'>>
+  draft?: Partial<Pick<Debt, 'endMonth' | 'payment' | 'rate' | 'startMonth' | 'type'>>
   // id сохранённого долга: по нему экран создания отменяет его в тосте.
   onSuccess: (debtId: string) => void
 }
@@ -68,12 +69,16 @@ export function DebtForm({ debt, draft, onSuccess }: Readonly<DebtFormProps>) {
         }
 
         isSaved.current = true
+        // Месяц первого платежа — часть расчёта, в форме его нет. Изменили месяц последнего — расчёт больше
+        // не действует, и платежи считаются с этого месяца, как у долга, введённого вручную.
+        const { startMonth } = initial
+        const input = startMonth && values.endMonth === initial.endMonth ? { ...values, startMonth } : values
         let debtId = debt?.id
 
         if (debtId) {
-          updateDebt(debtId, values)
+          updateDebt(debtId, input)
         } else {
-          debtId = addDebt(values)
+          debtId = addDebt(input)
         }
 
         haptic.notify('success')

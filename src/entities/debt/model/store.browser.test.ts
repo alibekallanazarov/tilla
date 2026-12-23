@@ -37,15 +37,25 @@ describe('debt store', () => {
     expect(useDebtStore.getState().debts).toStrictEqual([second])
   })
 
-  test('returns a removed debt to its place', () => {
+  // Новые условия заменяют прежние целиком: месяц первого платежа без них не остаётся.
+  test('forgets the first month when the new terms have none', () => {
+    const id = useDebtStore.getState().addDebt({ ...INPUT, startMonth: '2027-01' })
+
+    useDebtStore.getState().updateDebt(id, INPUT)
+
+    expect(useDebtStore.getState().debts).toStrictEqual([{ ...INPUT, id }])
+  })
+
+  test('returns a removed debt to its place in the middle of the list', () => {
     const { addDebt } = useDebtStore.getState()
-    const first: Debt = { ...INPUT, id: addDebt(INPUT) }
-    addDebt({ ...INPUT, lender: 'Doʻkon' })
+    addDebt(INPUT)
+    const middle: Debt = { ...INPUT, id: addDebt({ ...INPUT, lender: 'Doʻkon' }), lender: 'Doʻkon' }
+    addDebt({ ...INPUT, lender: 'Aziz' })
 
-    useDebtStore.getState().removeDebt(first.id)
-    useDebtStore.getState().restoreDebt(first, 0)
+    useDebtStore.getState().removeDebt(middle.id)
+    useDebtStore.getState().restoreDebt(middle, 1)
 
-    expect(useDebtStore.getState().debts.map((d) => d.lender)).toStrictEqual(['Bank', 'Doʻkon'])
+    expect(useDebtStore.getState().debts.map((d) => d.lender)).toStrictEqual(['Bank', 'Doʻkon', 'Aziz'])
   })
 
   test('drops only corrupted records and restores the valid ones', async () => {

@@ -12,8 +12,18 @@ const SAVED: Omit<Debt, 'id'> = {
   payment: 1_100_000,
   paymentDay: 10,
   rate: 24.5,
+  startMonth: '2027-01',
   type: 'credit',
 }
+
+// Условия рассрочки из калькулятора.
+const DRAFT = {
+  endMonth: '2027-12',
+  payment: 300_000,
+  rate: 35.1,
+  startMonth: '2027-01',
+  type: 'installment',
+} as const
 
 // Открывает список и выбирает вариант.
 async function choose(select: Locator, option: string): Promise<void> {
@@ -55,8 +65,7 @@ test('creates a debt with every field', async () => {
 
 test('creates a debt from the given terms', async () => {
   const onSuccess = vi.fn()
-  const draft = { endMonth: '2027-12', payment: 300_000, rate: 35.1, type: 'installment' } as const
-  const screen = await render(<DebtForm draft={draft} onSuccess={onSuccess} />)
+  const screen = await render(<DebtForm draft={DRAFT} onSuccess={onSuccess} />)
 
   await screen.getByRole('textbox', { name: 'Кому должны' }).fill('Магазин')
   await choose(screen.getByRole('button', { exact: false, name: 'День платежа' }), '10')
@@ -65,7 +74,33 @@ test('creates a debt from the given terms', async () => {
   await vi.waitFor(() => {
     expect(onSuccess).toHaveBeenCalledOnce()
   })
-  expect(useDebtStore.getState().debts).toMatchObject([{ ...draft, lender: 'Магазин', paymentDay: 10 }])
+  expect(useDebtStore.getState().debts).toMatchObject([{ ...DRAFT, lender: 'Магазин', paymentDay: 10 }])
+})
+
+// Месяц первого платежа — часть расчёта: с другим месяцем последнего платежи считаются с этого месяца.
+test('forgets the calculated first month when the last one is changed', async () => {
+  const onSuccess = vi.fn()
+  const screen = await render(<DebtForm draft={DRAFT} onSuccess={onSuccess} />)
+
+  await screen.getByRole('textbox', { name: 'Кому должны' }).fill('Магазин')
+  await choose(screen.getByRole('button', { exact: false, name: 'День платежа' }), '10')
+  await choose(screen.getByRole('button', { exact: false, name: 'Год' }), '2028')
+  await screen.getByRole('button', { name: 'Добавить долг' }).click()
+
+  await vi.waitFor(() => {
+    expect(onSuccess).toHaveBeenCalledOnce()
+  })
+  expect(useDebtStore.getState().debts).toMatchObject([{ endMonth: '2028-12' }])
+  expect(useDebtStore.getState().debts[0]).not.toHaveProperty('startMonth')
+})
+
+// Ипотека на 30 лет с первым платежом в следующем месяце: с января 2027 по декабрь 2056.
+test('offers the last month of a new 30-year loan', async () => {
+  const screen = await render(<DebtForm onSuccess={vi.fn()} />)
+
+  await screen.getByRole('button', { exact: false, name: 'Год' }).click()
+
+  await expect.element(screen.getByRole('option', { name: '2056' })).toBeInTheDocument()
 })
 
 test('shows what is missing on submit and does not create the debt', async () => {

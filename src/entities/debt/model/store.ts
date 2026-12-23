@@ -38,7 +38,7 @@ export const useDebtStore = create<DebtState>()(
         set((state) => ({ debts: [...state.debts.slice(0, index), debt, ...state.debts.slice(index)] }))
       },
       updateDebt: (id, input) => {
-        set((state) => ({ debts: state.debts.map((d) => (d.id === id ? { ...d, ...input } : d)) }))
+        set((state) => ({ debts: state.debts.map((d) => (d.id === id ? { ...input, id } : d)) }))
       },
     }),
     safePersist({

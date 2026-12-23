@@ -374,7 +374,13 @@ test.describe('core flows (browser mode, Uzbek by default)', () => {
 
     await expect(page.getByRole('tab', { name: 'Nasiya' })).toHaveAttribute('aria-selected', 'true')
     await expect(page.getByText('Qarz qoʻshildi')).toBeVisible()
-    await expect(page.getByRole('link', { name: /Joriy qarzlar boʻyicha toʻlovlar.*300 000 soʻm/ })).toBeVisible()
+    const debts = page.getByRole('link', { name: /Joriy qarzlar boʻyicha toʻlovlar.*300 000 soʻm/ })
+    await expect(debts).toBeVisible()
+
+    // Платежей столько же, сколько в расчёте: первый — в следующем месяце, хотя день платежа этого ещё впереди.
+    await debts.click()
+    await page.getByRole('link', { name: /Doʻkon/ }).click()
+    await expect(page.getByText('300 000 soʻmdan 12 ta toʻlov')).toBeVisible()
   })
 
   // Вне Telegram язык не берётся из браузера: без выбора пользователя приложение открывается на узбекском.

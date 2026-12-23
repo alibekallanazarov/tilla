@@ -197,6 +197,23 @@ test('keeps the balance and the next date when the payment is recorded before it
   expect(detailsOf(screen.getByText('Ближайший платёж').element().closest('dl'))).toContain('Ближайший платёж28 фев.')
 })
 
+// День платежа 5 уже прошёл: ближайший — мартовский, и про него нельзя говорить, что он оплачен.
+test('does not call the payment of the next month recorded', async () => {
+  const { screen } = await renderDetailsPage(addDebt({ paymentDay: 5 }))
+
+  await screen.getByRole('button', { name: 'Записать платёж в бюджет' }).click()
+
+  await expect.element(screen.getByRole('status')).toHaveTextContent('Платёж этого месяца записан в бюджет.')
+})
+
+// Долг из калькулятора: первый платёж в марте, записывать в феврале нечего.
+test('offers to record payments only from the first month', async () => {
+  const { screen } = await renderDetailsPage(addDebt({ startMonth: '2027-03' }))
+
+  await expect.element(screen.getByText('31 мар.')).toBeVisible()
+  await expect.element(screen.getByRole('button', { name: 'Записать платёж в бюджет' })).not.toBeInTheDocument()
+})
+
 test('undo removes the expense and lets the payment be recorded again', async () => {
   const { screen } = await renderDetailsPage(addDebt())
   const record = screen.getByRole('button', { name: 'Записать платёж в бюджет' })

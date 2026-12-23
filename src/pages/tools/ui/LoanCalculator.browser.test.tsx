@@ -282,10 +282,10 @@ test('advises to pay off the debts when they alone are above the norm', async ()
   )
 })
 
-// 50 млн на 24 месяца с декабря 2026: под 24 % аннуитет 2 643 555,49, без процентов — 2 083 333,33.
+// 50 млн на 24 месяца с января 2027: под 24 % аннуитет 2 643 554,86, без процентов — 2 083 333,33.
 test.for([
-  [24, '/debts/new?endMonth=2028-12&payment=2643555&rate=24&type=credit'],
-  [0, '/debts/new?endMonth=2028-12&payment=2083333&type=credit'],
+  [24, '/debts/new?endMonth=2028-12&payment=2643555&rate=24&startMonth=2027-01&type=credit'],
+  [0, '/debts/new?endMonth=2028-12&payment=2083333&startMonth=2027-01&type=credit'],
 ] as const)('passes the loan at a %i%% rate to the new debt form', async ([rate, href]) => {
   useCalculatorStore.getState().update('loan', { rate })
   const screen = await renderCalculator()
