@@ -14,6 +14,7 @@ import { classNames } from '~/shared/lib/class-names'
 import { useGoBack } from '~/shared/lib/router'
 import { getStorageFailure, retryFailedWrites, subscribeToStorageFailure } from '~/shared/lib/store'
 import { useBackButton, useSettingsButton } from '~/shared/lib/telegram'
+import { focusScreenHeading } from '~/shared/ui/screen-header'
 
 // Контейнер экрана; ту же ширину держат вкладки в src/widgets/tab-bar.
 const SCREEN_CLASS_NAME = 'mx-auto max-w-xl px-4 pt-[calc(var(--safe-top)+1rem)]'
@@ -40,9 +41,12 @@ const hasVisibleToasts = (): boolean => toastQueue.visibleToasts.length > 0
 // errorComponent корневого маршрута отрисовывается вместо RootLayout целиком, поэтому страница ошибки обёрнута
 // в ту же обёртку и тот же контейнер экрана: она выглядит так же, как страница 404 внутри RootLayout.
 export function RootErrorLayout() {
-  // Панели вкладок на странице ошибки нет, поэтому уйти с неё позволяет кнопка «Назад» Telegram.
+  // Панели вкладок на странице ошибки нет: уйти с неё позволяют кнопка «Назад» Telegram и ссылка на главный экран.
   const goBack = useGoBack('/')
   useBackButton(goBack)
+
+  // RootLayout после неё монтируется заново и смены экрана не видит: фокус с исчезнувшей кнопки переносится здесь.
+  useEffect(() => focusScreenHeading, [])
 
   return (
     <RootShell>
@@ -113,8 +117,11 @@ export function RootLayout() {
   }, [hasSettingsButton, router])
 
   const hasToasts = useSyncExternalStore(subscribeToToasts, hasVisibleToasts)
-  const storageFailure = useSyncExternalStore(subscribeToStorageFailure, getStorageFailure)
   const padding = SCREEN_PADDING_CLASS_NAME[isTabRoute ? 'tab' : 'nested']
+
+  const storageFailure = useSyncExternalStore(subscribeToStorageFailure, getStorageFailure)
+  // Предупреждение исчезает вместе с кнопкой «Повторить», на которой стоял фокус.
+  useEffect(() => (storageFailure ? focusScreenHeading : undefined), [storageFailure])
 
   return (
     <RootShell>
@@ -169,20 +176,6 @@ export function RootLayout() {
   )
 }
 
-// Кнопка в тосте исчезает вместе с ним. Фокус с клавиатуры HeroUI переводит на ближайший оставшийся тост,
-// а фокус после касания или клика, как и фокус в последнем тосте, снимает, и тот падает на <body>
-// (WCAG 2.4.3). Тогда фокус переходит на заголовок экрана, как при смене экрана. Проверка — после кадра: HeroUI
-// переносит фокус в layout-эффекте уходящего тоста. При prefers-reduced-motion тост уходит без анимации
-// и без этого эффекта: фокус возвращает React Aria на элемент, где он был до тоста, а на <body> он падает,
-// только если того элемента уже нет.
-function focusScreenHeading(): void {
-  requestAnimationFrame(() => {
-    if (document.activeElement === document.body) {
-      document.querySelector<HTMLElement>('main h1')?.focus({ preventScroll: true })
-    }
-  })
-}
-
 // Общая обёртка всех страниц корня: и обычных (в том числе страницы 404), и страницы ошибки.
 // Задаёт локаль React Aria: компоненты HeroUI форматируют и озвучивают числа на языке интерфейса.
 function RootShell({ children }: Readonly<PropsWithChildren>) {
@@ -194,7 +187,12 @@ function RootShell({ children }: Readonly<PropsWithChildren>) {
       {/* Подписи области тостов и кнопки закрытия заданы сами: их перевод берётся из React Aria, а узбекского
           у него нет, скринридер прочитал бы «1 notification.» и «Close». Для кнопки нужна своя разметка тоста
           (документация Toast, «Custom Toast»); из разметки по умолчанию повторены используемые части:
-          индикатор, заголовок, описание, действие; индикатора загрузки и своей иконки нет. */}
+          индикатор, заголовок, описание, действие; индикатора загрузки и своей иконки нет.
+          Кнопка исчезает вместе с тостом. Фокус с клавиатуры HeroUI переводит на ближайший оставшийся тост
+          (в layout-эффекте уходящего), а фокус после касания или клика, как и фокус в последнем тосте, снимает:
+          его подхватывает focusScreenHeading. При prefers-reduced-motion тост уходит без анимации и без этого
+          эффекта: фокус возвращает React Aria на элемент, где он был до тоста, а на <body> он падает, только если
+          того элемента уже нет. */}
       <Toast.Provider aria-label={t('common.notifications')} placement="bottom">
         {({ toast: item }) => (
           <Toast toast={item} variant={item.content.variant}>

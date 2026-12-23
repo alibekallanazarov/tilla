@@ -62,6 +62,23 @@ test('announces the error without the retry button', async () => {
   await expect.element(alert.getByRole('button')).not.toBeInTheDocument()
 })
 
+// Вне Telegram кнопки «Назад» на этой странице нет: если повтор не помогает, выйти можно только по ссылке.
+test('leads home when the screen keeps failing', async () => {
+  const rootRoute = createRootRoute({ errorComponent: ErrorPage })
+  const router = createRouter({
+    history: createMemoryHistory({ initialEntries: ['/budget'] }),
+    routeTree: rootRoute.addChildren([
+      createRoute({ component: () => <h1>Home</h1>, getParentRoute: () => rootRoute, path: '/' }),
+      createRoute({ getParentRoute: () => rootRoute, loader: () => Promise.reject(error), path: '/budget' }),
+    ]),
+  })
+  const screen = await render(<RouterProvider router={router} />)
+
+  await screen.getByRole('link', { name: 'На главную' }).click()
+
+  await expect.element(screen.getByRole('heading', { level: 1, name: 'Home' })).toBeVisible()
+})
+
 // Текст ошибки нужен разработчику: страница его не показывает, а в консоль его выводит React (onCaughtError).
 test('logs the error to the console and does not show its message', async () => {
   const screen = await renderFailingRoute()

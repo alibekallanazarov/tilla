@@ -12,6 +12,7 @@ import { assert, beforeEach, expect, onTestFinished, test, vi } from 'vitest'
 import { render } from 'vitest-browser-react'
 import { page, userEvent } from 'vitest/browser'
 
+import { useDebtStore } from '~/entities/debt'
 import { useGoalStore } from '~/entities/goal'
 import { useProgressStore } from '~/entities/progress'
 import { useTransactionStore } from '~/entities/transaction'
@@ -59,6 +60,7 @@ vi.mock(import('@tma.js/sdk-react'), () => sdk as unknown as typeof import('@tma
 
 // Экраны приложения читают все сторы: данные прошлого теста не должны попасть в следующий.
 beforeEach(() => {
+  useDebtStore.getState().reset()
   useGoalStore.getState().reset()
   useProgressStore.getState().reset()
   useTransactionStore.getState().reset()
@@ -169,33 +171,51 @@ test('loads the settings screen before the native Settings button is pressed', a
   await expect.poll(() => loadSettings).toHaveBeenCalled()
 })
 
-// Медленный экран сначала показывает индикатор загрузки без заголовка: фокус встаёт на h1, когда экран готов.
-test('moves focus to the heading of a screen that loaded slowly', async () => {
-  let finishLoading: (value?: unknown) => void = () => undefined
-  const loaded = new Promise((resolve) => {
-    finishLoading = resolve
-  })
+// Приложение, экран которого («Цели») загружается, пока не выполнен loaded, и показывает индикатор загрузки.
+function renderSlowApp(loaded: Promise<unknown>, initialEntries = ['/']) {
   const rootRoute = createRootRoute({ component: RootLayout })
   const homeRoute = createRoute({
-    component: () => <Link to="/settings">Медленный экран</Link>,
+    component: () => <Link to="/goals">Медленный экран</Link>,
     getParentRoute: () => rootRoute,
     path: '/',
     staticData: { isTab: true },
   })
-  // Путь из приложения: тип Link проверяется по его маршрутам.
+  // Путь из приложения: тип Link проверяется по его маршрутам. Слэш на конце — как у файлов index.tsx в дереве
+  // маршрутов: он есть в пути экрана, но не в записи истории.
   const slowRoute = createRoute({
     component: () => <h1 tabIndex={-1}>Медленный экран</h1>,
     getParentRoute: () => rootRoute,
     loader: () => loaded,
-    path: '/settings',
+    path: '/goals/',
     pendingComponent: () => <p>Загрузка</p>,
     pendingMs: 0,
   })
-  const router = createRouter({
-    history: createMemoryHistory(),
-    routeTree: rootRoute.addChildren([homeRoute, slowRoute]),
+  const listRoute = createRoute({
+    component: () => (
+      <>
+        <h1 tabIndex={-1}>Список</h1>
+        <Link to="/goals">Медленный экран</Link>
+      </>
+    ),
+    getParentRoute: () => rootRoute,
+    path: '/debts',
   })
-  const screen = await render(<RouterProvider router={router} />)
+  const router = createRouter({
+    history: createMemoryHistory({ initialEntries }),
+    routeTree: rootRoute.addChildren([homeRoute, listRoute, slowRoute]),
+  })
+
+  return render(<RouterProvider router={router} />)
+}
+
+// Медленный экран сначала показывает индикатор загрузки без заголовка: фокус встаёт на h1, когда экран готов.
+test('moves focus to the heading of a screen that loaded slowly', async () => {
+  let finishLoading: (value?: unknown) => void = () => undefined
+  const screen = await renderSlowApp(
+    new Promise((resolve) => {
+      finishLoading = resolve
+    }),
+  )
 
   await screen.getByRole('link', { name: 'Медленный экран' }).click()
   await expect.element(screen.getByText('Загрузка')).toBeVisible()
@@ -205,23 +225,52 @@ test('moves focus to the heading of a screen that loaded slowly', async () => {
   await expect.element(screen.getByRole('heading', { level: 1, name: 'Медленный экран' })).toHaveFocus()
 })
 
-// Панели вкладок на странице ошибки нет: уйти с неё можно только кнопкой «Назад» Telegram.
-test('offers the Back button on the error page', async () => {
+// На медленной сети с индикатора загрузки уходят кнопкой «Назад» Telegram: другого выхода с него нет.
+// Двойное касание возвращает на один экран, а не на два.
+test('goes back once from a screen that is still loading', async () => {
+  const screen = await renderSlowApp(new Promise(() => undefined), ['/', '/debts'])
+  await screen.getByRole('link', { name: 'Медленный экран' }).click()
+  await expect.element(screen.getByText('Загрузка')).toBeVisible()
+
+  const pressBack = sdk.backButton.onClick.mock.lastCall?.[0]
+  pressBack?.()
+  pressBack?.()
+
+  await expect.element(screen.getByRole('heading', { level: 1, name: 'Список' })).toBeVisible()
+  await expect.element(screen.getByText('Загрузка')).not.toBeInTheDocument()
+})
+
+// Панели вкладок на странице ошибки нет: в Telegram с неё уводит кнопка «Назад».
+test('goes back from the error page with the Back button', async () => {
   // Страница ошибки в режиме разработки выводит ошибку в консоль; в выводе тестов она не нужна.
   vi.spyOn(console, 'error').mockImplementation(() => undefined)
   const rootRoute = createRootRoute({ component: RootLayout, errorComponent: RootErrorLayout })
+  const homeRoute = createRoute({
+    component: () => <h1 tabIndex={-1}>Главная</h1>,
+    getParentRoute: () => rootRoute,
+    path: '/',
+    staticData: { isTab: true },
+  })
   const failingRoute = createRoute({
     getParentRoute: () => rootRoute,
     loader: () => Promise.reject(new Error('Failed to load')),
-    path: '/',
+    path: '/budget',
     // Экран вкладки: RootLayout для него кнопку не показывает, поэтому показать её может только страница ошибки.
     staticData: { isTab: true },
   })
-  const router = createRouter({ history: createMemoryHistory(), routeTree: rootRoute.addChildren([failingRoute]) })
+  const router = createRouter({
+    history: createMemoryHistory({ initialEntries: ['/', '/budget'] }),
+    routeTree: rootRoute.addChildren([homeRoute, failingRoute]),
+  })
   const screen = await render(<RouterProvider router={router} />)
 
   await expect.element(screen.getByRole('heading', { level: 1, name: 'Не удалось открыть экран' })).toBeVisible()
   expect(sdk.backButton.show).toHaveBeenCalled()
+
+  sdk.backButton.onClick.mock.lastCall?.[0]()
+
+  // Вместе со страницей ошибки исчезают и её кнопки: фокус переходит на заголовок экрана, а не на <body>.
+  await expect.element(screen.getByRole('heading', { level: 1, name: 'Главная' })).toHaveFocus()
 })
 
 // Тост перекрывал бы низ формы, поэтому на вложенном экране закрывается; на списке с keepsToasts — нет.
@@ -413,6 +462,8 @@ test.for(LANGUAGES)('keeps every undo toast within the reserved height in %s at 
   }).money(1_000_000_000)
   const keys = [
     'addTransaction.saved',
+    'debts.added',
+    'debts.deleted',
     'debts.paymentRecorded',
     'editTransaction.deleted',
     'goals.added',
@@ -471,8 +522,11 @@ test('warns that changes were not saved and saves them on retry', async () => {
   await expect.element(screen.getByRole('alert')).toMatchTextContent('Не удалось сохранить данные')
   expect(localStorage.getItem('tilla-goals') ?? '').not.toContain('Подарок')
 
-  await screen.getByRole('button', { name: 'Повторить' }).click()
+  screen.getByRole('button', { name: 'Повторить' }).element().focus()
+  await userEvent.keyboard('{Enter}')
 
   await expect.element(screen.getByText('Не удалось сохранить данные')).not.toBeInTheDocument()
   expect(localStorage.getItem('tilla-goals')).toContain('Подарок')
+  // Кнопка исчезла вместе с предупреждением: фокус переходит на заголовок экрана, а не на <body>.
+  await expect.element(screen.getByRole('heading', { level: 1 })).toHaveFocus()
 })
