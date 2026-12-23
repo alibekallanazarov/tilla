@@ -1,4 +1,5 @@
 export {
+  annuityPrincipal,
   annuityRate,
   annuitySchedule,
   type BucketSplit,
@@ -8,6 +9,7 @@ export {
   DSTI_LIMIT,
   emergencyFundMonths,
   exceedsDstiLimit,
+  extraPaymentSavings,
   type GrowthPoint,
   realValue,
   requiredMonthlySaving,

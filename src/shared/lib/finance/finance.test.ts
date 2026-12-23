@@ -2,12 +2,14 @@ import { describe, expect, test } from 'vitest'
 
 import {
   annuityPayment,
+  annuityPrincipal,
   annuityRate,
   annuitySchedule,
   compoundGrowth,
   differentiatedSchedule,
   emergencyFundMonths,
   exceedsDstiLimit,
+  extraPaymentSavings,
   realValue,
   requiredMonthlySaving,
   ruleOf72,
@@ -130,6 +132,48 @@ describe('annuityRate', () => {
     const rate = annuityRate(amount, payment, months) ?? Number.NaN
 
     expect(Math.abs(annuityPayment(amount, rate, months) - payment)).toBeLessThan(1)
+  })
+})
+
+describe('annuityPrincipal', () => {
+  test('is the present value of the payments: 12 of 1 000 000 at 24% are worth 10 575 341', () => {
+    expect(annuityPrincipal(1_000_000, 24, 12)).toBeCloseTo(10_575_341.22, 2)
+  })
+
+  test('gives back the payment through annuityPayment', () => {
+    expect(annuityPayment(annuityPrincipal(650_000, 35.1, 18), 35.1, 18)).toBeCloseTo(650_000, 4)
+  })
+
+  test('without interest equals the sum of the payments', () => {
+    expect(annuityPrincipal(100, 0, 12)).toBe(1200)
+  })
+
+  test('is zero without payments', () => {
+    expect(annuityPrincipal(1_000_000, 24, 0)).toBe(0)
+  })
+})
+
+describe('extraPaymentSavings', () => {
+  const loan = { annualRate: 24, extra: 500_000, months: 12, payment: 1_000_000 }
+
+  test('500 000 on top of 12 payments of 1 000 000 at 24% saves 483 756', () => {
+    expect(extraPaymentSavings(loan)).toBeCloseTo(483_755.83, 2)
+  })
+
+  // Долг закрывает первый же платёж: проценты — только за один месяц.
+  test('an extra above the principal closes the loan with the first payment', () => {
+    expect(extraPaymentSavings({ ...loan, extra: 20_000_000 })).toBeCloseTo(1_213_151.95, 2)
+    expect(extraPaymentSavings({ ...loan, extra: 1_000_000_000 })).toBeCloseTo(1_213_151.95, 2)
+  })
+
+  // Экономить не на чем: погрешность вычислений не должна показаться экономией.
+  test.for([
+    { input: { annualRate: 0 }, name: 'without interest' },
+    { input: { months: 1 }, name: 'on the last payment' },
+    { input: { months: 0 }, name: 'without payments' },
+    { input: { extra: 0 }, name: 'without an extra payment' },
+  ])('saves nothing $name', ({ input }) => {
+    expect(extraPaymentSavings({ ...loan, ...input })).toBeCloseTo(0, 4)
   })
 })
 

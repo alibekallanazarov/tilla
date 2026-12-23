@@ -11,6 +11,8 @@ import { EmptyState } from '~/shared/ui/empty-state'
 import { IconTile } from '~/shared/ui/icon-tile'
 import { ScreenHeader } from '~/shared/ui/screen-header'
 
+import { PayoffCard } from './PayoffCard'
+
 // Долги собраны в одну секцию, как цели: каждая строка — ссылка на долг.
 const DEBT_ROW_CLASS_NAME = 'grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3.5 px-4 py-3 row-link'
 
@@ -58,6 +60,7 @@ export function DebtsPage() {
           </ul>
         </Card>
       )}
+      <PayoffCard debts={debts} />
     </div>
   )
 }

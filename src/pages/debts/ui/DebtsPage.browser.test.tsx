@@ -1,9 +1,18 @@
-import { createMemoryHistory, createRootRoute, createRoute, createRouter, RouterProvider } from '@tanstack/react-router'
+import {
+  createMemoryHistory,
+  createRootRoute,
+  createRoute,
+  createRouter,
+  Link,
+  RouterProvider,
+} from '@tanstack/react-router'
 import { beforeEach, expect, test, vi } from 'vitest'
 import { render } from 'vitest-browser-react'
+import { userEvent } from 'vitest/browser'
 
 import { useDebtStore, type Debt } from '~/entities/debt'
 
+import { usePayoffStore } from '../model/store'
 import { DebtsPage } from './DebtsPage'
 
 function addDebt(debt: Partial<Omit<Debt, 'id'>> = {}): void {
@@ -18,6 +27,16 @@ function addDebt(debt: Partial<Omit<Debt, 'id'>> = {}): void {
   })
 }
 
+// Два подходящих долга: первым гасят «Микрозайм» (30 %), впереди 12 платежей с января по декабрь 2027.
+function addTwoDebts(): void {
+  addDebt({ lender: 'Банк', paymentDay: 10 })
+  addDebt({ lender: 'Микрозайм', paymentDay: 10, rate: 30, type: 'microloan' })
+}
+
+function DebtScreen() {
+  return <Link to="/debts">Back to debts</Link>
+}
+
 function NewDebtScreen() {
   return <h1>New debt</h1>
 }
@@ -29,6 +48,7 @@ async function renderDebtsPage() {
     routeTree: rootRoute.addChildren([
       createRoute({ component: DebtsPage, getParentRoute: () => rootRoute, path: '/debts' }),
       createRoute({ component: NewDebtScreen, getParentRoute: () => rootRoute, path: '/debts/new' }),
+      createRoute({ component: DebtScreen, getParentRoute: () => rootRoute, path: '/debts/$debtId' }),
     ]),
   })
 
@@ -43,6 +63,7 @@ function textOf(element: Element): string {
 beforeEach(() => {
   vi.setSystemTime(new Date(2026, 11, 15))
   useDebtStore.getState().reset()
+  usePayoffStore.getState().reset()
 })
 
 test('offers to add the first debt when there are none', async () => {
@@ -78,4 +99,96 @@ test('lists debts by the next payment with their type, ended ones last', async (
     'Январь1 000 000 сум в месяцКредит · Ближайший платёж: 10 янв.',
     'ДругЛичный долг · Платежи закончились',
   ])
+})
+
+test.for([
+  { add: () => undefined, name: 'without debts', shown: 'Добавить долг' },
+  {
+    add: () => {
+      addDebt()
+    },
+    name: 'with one debt that has interest',
+    shown: /Банк/,
+  },
+  {
+    add: () => {
+      addDebt({ rate: 0 })
+      addDebt({ lender: 'Магазин', rate: 0 })
+    },
+    name: 'when all debts are interest-free',
+    shown: /Магазин/,
+  },
+])('does not advise which debt to pay off first $name', async ({ add, shown }) => {
+  add()
+  const screen = await renderDebtsPage()
+
+  await expect.element(screen.getByRole('link', { name: shown })).toBeVisible()
+  await expect.element(screen.getByRole('heading', { name: 'Какой долг гасить первым' })).not.toBeInTheDocument()
+  await expect.element(screen.getByRole('textbox')).not.toBeInTheDocument()
+})
+
+test('names the debt to pay off first and what it saves', async () => {
+  addTwoDebts()
+  const screen = await renderDebtsPage()
+
+  await expect.element(screen.getByRole('heading', { name: 'Какой долг гасить первым' })).toBeVisible()
+  // Вне списка назван один долг: «Микрозайм», вид и ставка которого стоят рядом.
+  const advised = screen.getByRole('paragraph').filter({ hasText: 'годовых' })
+  await expect.element(advised).toBeVisible()
+  expect(textOf(advised.element())).toBe('МикрозаймМикрозайм · 30 % годовых')
+  expect(textOf(screen.getByRole('status').element())).toBe(
+    'Платите каждый месяц на 500 000 сум больше, пока не закроете долг, и сэкономите примерно 606 084 сум.',
+  )
+})
+
+// Долг дороже названного, который подсказка не сравнивает: без пояснения выбор выглядел бы ошибкой.
+test.for<{ debt: Partial<Omit<Debt, 'id'>>; name: string }>([
+  { debt: { lender: 'Без ставки', rate: 0, type: 'microloan' }, name: 'a microloan without a rate' },
+  { debt: { lender: 'Друг', rate: 60, type: 'personal' }, name: 'a personal debt with a higher rate' },
+])('says which debts it compares when it leaves out $name', async ({ debt }) => {
+  addDebt()
+  addDebt(debt)
+  const screen = await renderDebtsPage()
+
+  await expect.element(screen.getByRole('paragraph').filter({ hasText: 'годовых' })).toMatchTextContent('Банк')
+  await expect
+    .element(screen.getByText('Сравниваем кредиты и микрозаймы, у которых указана ставка.', { exact: false }))
+    .toBeVisible()
+})
+
+test('recalculates the savings when the extra amount is typed from the keyboard', async () => {
+  addDebt({ paymentDay: 10 })
+  addDebt({ lender: 'Магазин', paymentDay: 10, rate: 0 })
+  const screen = await renderDebtsPage()
+  const extra = screen.getByRole('textbox', { name: 'Сверх обычных платежей в месяц, сум' })
+  const status = screen.getByRole('status')
+
+  await expect.element(extra).toHaveValue('500 000')
+  expect(textOf(status.element())).toContain('примерно 483 756 сум')
+
+  // Последняя ссылка перед полем — строка второго долга: Tab ведёт с неё в поле и выделяет сумму.
+  screen
+    .getByRole('link', { name: /Магазин/ })
+    .element()
+    .focus()
+  await userEvent.tab()
+  await expect.element(extra).toHaveFocus()
+  await userEvent.keyboard('1000000')
+
+  await expect.element(extra).toHaveValue('1 000 000')
+  await expect.poll(() => textOf(status.element())).toContain('на 1 000 000 сум больше')
+  expect(textOf(status.element())).toContain('примерно 706 690 сум')
+})
+
+test('keeps the extra amount after opening a debt and coming back', async () => {
+  addTwoDebts()
+  const screen = await renderDebtsPage()
+  const extra = screen.getByRole('textbox', { name: 'Сверх обычных платежей в месяц, сум' })
+  await extra.fill('1000000')
+
+  await screen.getByRole('link', { name: /Банк/ }).click()
+  await screen.getByRole('link', { name: 'Back to debts' }).click()
+
+  await expect.element(extra).toHaveValue('1 000 000')
+  await expect.poll(() => textOf(screen.getByRole('status').element())).toContain('на 1 000 000 сум больше')
 })

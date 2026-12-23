@@ -1,26 +1,16 @@
 import type { Page } from '@playwright/test'
 
 import { uz } from '../src/shared/config/i18n/resources/uz.ts'
+import { submitDebt } from './debts.ts'
 import { expect, EXPECTS_PAGE_ERRORS, test } from './fixtures.ts'
 
 // Ключ i18n на экране означает отсутствующий или пустой перевод. Разделы берутся из самого словаря.
 const SECTIONS = Object.keys(uz).filter((key) => typeof uz[key as keyof typeof uz] === 'object')
 const RAW_I18N_KEY = new RegExp(`\\b(${SECTIONS.join('|')})\\.[a-z][a-zA-Z]+`)
 
-// Добавляет долг с карточки «Долги» на главной и возвращается на главный экран. День платежа 31 — последний день
-// месяца, он ещё не прошёл в любой день; последний платёж — в этом же месяце следующего года (выбран только год).
-// Поэтому платежей при любой дате запуска 13, и осталось выплатить 26 млн.
+// Добавляет долг с карточки «Долги» на главной: форма возвращает на главный экран.
 async function createDebt(page: Page, lender: string) {
-  await page.getByRole('link', { name: 'Qarz qoʻshish' }).click()
-  await page.getByRole('textbox', { name: 'Kimga qarzdorsiz' }).fill(lender)
-  await page.getByRole('textbox', { name: 'Oylik toʻlov, soʻm' }).fill('2000000')
-  await page.getByRole('button', { name: /Toʻlov kuni/ }).click()
-  await page.getByRole('option', { exact: true, name: '31' }).click()
-  await page.getByRole('button', { name: /Yil/ }).click()
-  await page.getByRole('option').nth(1).click()
-
-  // Форма возвращает на экран, с которого её открыли: на главный.
-  await page.getByRole('button', { name: 'Qarz qoʻshish' }).click()
+  await submitDebt(page, lender)
   await expect(page.getByRole('heading', { level: 1, name: 'Tilla' })).toBeVisible()
 }
 
@@ -294,6 +284,30 @@ test.describe('core flows (browser mode, Uzbek by default)', () => {
     await page.getByRole('tab', { name: 'Kredit' }).click()
     await expect(page.getByText('Joriy qarzlar boʻyicha toʻlovlar')).toBeVisible()
     await expect(page.getByRole('status').filter({ hasText: 'qarzlar daromadning 58% qismini oladi' })).toBeVisible()
+  })
+
+  // 13 платежей по 2 млн под 24%: сверху 500 тыс. экономят 701 236, сверху 1 млн — 1 139 171.
+  test('advises which of two debts to pay off first and keeps the extra amount', async ({ page }) => {
+    await page.goto('/')
+    await createDebt(page, 'Bank')
+    await page.getByRole('link', { name: 'Qarzlarga' }).click()
+    const advice = page.getByRole('heading', { name: 'Avval qaysi qarzni uzish kerak' })
+    await expect(page.getByRole('link', { name: /Bank/ })).toBeVisible()
+    await expect(advice).toBeHidden()
+
+    await submitDebt(page, 'Mikromoliya', '24')
+    await expect(advice).toBeVisible()
+    await expect(page.getByRole('paragraph').filter({ hasText: 'yillik 24%' })).toContainText('Mikromoliya')
+    await expect(page.getByRole('status')).toContainText('taxminan 701 236 soʻm tejaysiz')
+
+    const extra = page.getByRole('textbox', { name: 'Oylik toʻlovlarga qoʻshimcha, soʻm' })
+    await extra.fill('1000000')
+    await expect(page.getByRole('status')).toContainText('taxminan 1 139 171 soʻm tejaysiz')
+
+    await page.getByRole('link', { name: /Bank/ }).click()
+    await expect(page.getByRole('heading', { level: 1, name: 'Bank' })).toBeVisible()
+    await page.getByRole('button', { name: 'Orqaga' }).click()
+    await expect(extra).toHaveValue('1 000 000')
   })
 
   // 3 млн за наличные или 12 платежей по 300 тыс.: наценка 600 тыс., 35,1% годовых. Дохода в бюджете нет:

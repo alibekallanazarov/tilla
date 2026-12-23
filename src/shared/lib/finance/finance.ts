@@ -25,6 +25,14 @@ export interface CompoundInput {
   years: number
 }
 
+export interface ExtraPaymentInput {
+  annualRate: number
+  // Сколько платят сверх платежа в месяц.
+  extra: number
+  months: number
+  payment: number
+}
+
 export interface GrowthPoint {
   balance: number
   contributed: number
@@ -58,6 +66,18 @@ export function annuityPayment(amount: number, annualRate: number, months: numbe
   }
 
   return (amount * rate) / (1 - (1 + rate) ** -months)
+}
+
+// Основной долг, который закрывают `months` платежей по `payment`: их приведённая стоимость за месяц до первого
+// из них. Обратная к annuityPayment.
+export function annuityPrincipal(payment: number, annualRate: number, months: number): number {
+  const rate = monthlyRate(annualRate)
+
+  if (rate === 0) {
+    return payment * months
+  }
+
+  return (payment * (1 - (1 + rate) ** -months)) / rate
 }
 
 // Годовая ставка, при которой аннуитетный платёж за `amount` на `months` месяцев равен `payment`: обратная
@@ -118,6 +138,24 @@ export function differentiatedSchedule(amount: number, annualRate: number, month
   const principalPart = months > 0 ? amount / months : 0
 
   return buildSchedule(amount, months, (_remaining, interest) => principalPart + interest, annualRate)
+}
+
+// Экономия, если к каждому из `months` платежей добавлять `extra`, пока долг не закроется: сумма платежей
+// по графику минус сумма увеличенных. Суммы внутри не округляются. Последний платёж ускорить нельзя: экономии нет.
+export function extraPaymentSavings({ annualRate, extra, months, payment }: ExtraPaymentInput): number {
+  const rate = monthlyRate(annualRate)
+  let remaining = annuityPrincipal(payment, annualRate, months)
+  let paid = 0
+
+  for (let month = 1; month <= months; month++) {
+    const due = remaining * (1 + rate)
+    const paidNow = Math.min(payment + extra, due)
+    paid += paidNow
+    remaining = due - paidNow
+  }
+
+  // Погрешность вычислений не должна дать отрицательную экономию там, где её нет.
+  return Math.max(0, payment * months - paid)
 }
 
 // Ежемесячное пополнение, чтобы дойти от `saved` до `target` за `months` месяцев, без процентов на накопления:

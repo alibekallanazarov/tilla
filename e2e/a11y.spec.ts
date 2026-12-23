@@ -1,6 +1,7 @@
 import AxeBuilder from '@axe-core/playwright'
 import type { Page } from '@playwright/test'
 
+import { submitDebt } from './debts.ts'
 import { expect, test } from './fixtures.ts'
 
 // Автоматические проверки WCAG 2.2 A/AA на каждом экране.
@@ -69,6 +70,16 @@ const SCREENS: readonly Screen[] = [
     },
   },
   { heading: 'Qarzlar', name: 'debts with a debt', open: (page) => createDebt(page, 'Bank') },
+  // Подсказка, какой долг гасить первым, видна с двумя долгами, если хотя бы один из них с процентами.
+  {
+    heading: 'Qarzlar',
+    name: 'debts with payoff advice',
+    open: async (page) => {
+      await createDebt(page, 'Bank')
+      await submitDebt(page, 'Mikromoliya', '24')
+      await expect(page.getByRole('heading', { name: 'Avval qaysi qarzni uzish kerak' })).toBeVisible()
+    },
+  },
   {
     heading: 'Yangi qarz',
     name: 'debt form',
@@ -179,16 +190,7 @@ async function answerQuestion(page: Page): Promise<void> {
 
 // Добавляет долг с карточки «Долги» на главной (форма возвращает на неё) и открывает список долгов.
 async function createDebt(page: Page, lender: string): Promise<void> {
-  await page.getByRole('link', { name: 'Qarz qoʻshish' }).click()
-  await page.getByRole('textbox', { name: 'Kimga qarzdorsiz' }).fill(lender)
-  await page.getByRole('textbox', { name: 'Oylik toʻlov, soʻm' }).fill('2000000')
-  await page.getByRole('button', { name: /Toʻlov kuni/ }).click()
-  await page.getByRole('option', { exact: true, name: '28' }).click()
-  // Только год: последний платёж — в этом же месяце следующего года.
-  await page.getByRole('button', { name: /Yil/ }).click()
-  await page.getByRole('option').nth(1).click()
-
-  await page.getByRole('button', { name: 'Qarz qoʻshish' }).click()
+  await submitDebt(page, lender)
   await page.getByRole('link', { name: 'Qarzlarga' }).click()
   await expect(page.getByRole('link', { name: lender })).toBeVisible()
 }

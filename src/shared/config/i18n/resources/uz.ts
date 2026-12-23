@@ -107,6 +107,15 @@ export const uz = {
     paymentShort: 'Oylik toʻlov',
     paymentsLeft_one: '{{amount}}dan {{count}} ta toʻlov',
     paymentsLeft_other: '{{amount}}dan {{count}} ta toʻlov',
+    payoffExtra: 'Oylik toʻlovlarga qoʻshimcha',
+    payoffHint:
+      'Shartnomadagi jadval hisobimizdan farq qilishi mumkin. ' +
+      'Ortiqcha toʻlangan pul qarzning oʻzini kamaytirishini tekshiring.',
+    payoffReason:
+      'Stavkasi koʻrsatilgan kredit va mikroqarzlarni solishtiramiz. ' +
+      'Stavka qancha yuqori boʻlsa, ortiqcha toʻlangan har bir soʻm shuncha koʻp foizni kamaytiradi.',
+    payoffSavings: 'Qarz yopilguncha har oy {{extra}} koʻproq toʻlasangiz, taxminan {{savings}} tejaysiz.',
+    payoffTitle: 'Avval qaysi qarzni uzish kerak',
     perMonth: 'oyiga {{amount}}',
     rate: 'Stavka, yillik %',
     rateLabel: 'Stavka',
