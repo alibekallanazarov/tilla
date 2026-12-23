@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 
 import { Button } from '@heroui/react'
 import { useTranslation } from 'react-i18next'
@@ -9,9 +9,9 @@ import type { Lesson } from '~/entities/lesson'
 import { isLessonPassed, useProgressStore } from '~/entities/progress'
 
 import { prefersReducedMotion } from '~/shared/lib/motion'
-import { haptic, useMainButton } from '~/shared/lib/telegram'
+import { haptic, isTelegramEnv, useMainButton } from '~/shared/lib/telegram'
 import { IconTile } from '~/shared/ui/icon-tile'
-import { PrimaryAction, ScreenHeader } from '~/shared/ui/screen-header'
+import { focusScreenHeading, PrimaryAction, ScreenHeader } from '~/shared/ui/screen-header'
 
 import { LessonQuestion } from './LessonQuestion'
 import { LessonReading } from './LessonReading'
@@ -27,17 +27,18 @@ interface LessonQuizProps {
 type Phase = 'quiz' | 'read' | 'result'
 
 // Главная кнопка стоит на одном месте на всех шагах: второе касание двойного нажатия «Показать результат» или
-// «Перечитать урок» пришло бы уже на кнопку нового шага и пропустило бы итог или текст урока.
+// «Перечитать урок» пришло бы уже на кнопку нового шага и пропустило бы итог или текст урока. Кнопка Main
+// Telegram одна на все экраны, поэтому там то же касается «Следующего урока»: пауза идёт и от открытия урока.
 const STEP_PAUSE_MS = 400
 
 // Ход урока: чтение → тест → итог с XP и следующим шагом.
 export function LessonQuiz({ lesson, onDone, onOpenLesson }: Readonly<LessonQuizProps>) {
   const { t } = useTranslation()
   // Шаг и время его показа: главное действие текста урока и итога ждёт STEP_PAUSE_MS.
-  const [step, setStep] = useState<{ phase: Phase; shownAt: number }>({
+  const [step, setStep] = useState<{ phase: Phase; shownAt: number }>(() => ({
     phase: 'read',
-    shownAt: Number.NEGATIVE_INFINITY,
-  })
+    shownAt: isTelegramEnv() ? Date.now() : Number.NEGATIVE_INFINITY,
+  }))
   const { phase, shownAt } = step
   const showPhase = (next: Phase): void => {
     setStep({ phase: next, shownAt: Date.now() })
@@ -75,6 +76,9 @@ export function LessonQuiz({ lesson, onDone, onOpenLesson }: Readonly<LessonQuiz
     setEarnedXp(0)
     scrollToTop()
   }
+
+  // Кнопка Main Telegram стоит вне страницы: на «Перечитать урок» фокус остаётся на итоге и исчезает вместе с ним.
+  useEffect(() => (phase === 'result' ? focusScreenHeading : undefined), [phase])
 
   // Главное действие итога — следующий шаг обучения; к списку уроков ведёт второстепенная кнопка.
   // Когда следующего шага нет, главное действие само ведёт к урокам, и второстепенной кнопки нет.

@@ -60,6 +60,12 @@ export function LearnPage() {
                     {/* Результат стоит под названием, а не сбоку: на экране 320px он сжимал название до трёх строк. */}
                     <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted">
                       {t('learn.questions', { count: lesson.quiz.length, minutes: lesson.minutes })}
+                      {/* Цвета плитки мало: следующий урок назван и словами (WCAG 1.4.1). */}
+                      {isNext ? (
+                        <Chip color="accent" variant="soft">
+                          {t('learn.nextLesson')}
+                        </Chip>
+                      ) : null}
                       {/* Лучший результат теста словами, как на экране итога: «2/3» читается неоднозначно. */}
                       {score === undefined ? null : (
                         <Chip className="tabular-nums" color={isPassed ? 'success' : 'default'} variant="soft">

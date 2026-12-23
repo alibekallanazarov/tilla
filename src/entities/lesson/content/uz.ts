@@ -194,7 +194,7 @@ export const lessonsUz: Record<LessonId, LessonContent> = {
       {
         heading: 'Qancha kerak',
         text:
-          'Odatda 3–6 oylik majburiy xarajatlarga yetadigan pul tavsiya etiladi. Daromadingiz barqaror boʻlmasa ' +
+          'Odatda 3–6 oylik xarajatlarga yetadigan pul tavsiya etiladi. Daromadingiz barqaror boʻlmasa ' +
           '(mavsumiy ish, xorijdan pul oʻtkazmalari) yoki oilada yagona boquvchi boʻlsangiz, 6 oy va undan ortiq ' +
           'muddatga yetadigan zaxira yigʻgan maʼqul.',
       },
@@ -450,7 +450,7 @@ export const lessonsUz: Record<LessonId, LessonContent> = {
         heading: 'Bu nima',
         text:
           'Foiz evaziga beriladigan, 100 mln soʻmgacha boʻlgan qarz shunday ataladi. Mikroqarzni banklar, ' +
-          'mikromoliya tashkilotlari va lombardlar beradi.',
+          'mikromoliya va toʻlov tashkilotlari hamda lombardlar beradi.',
       },
       {
         heading: 'U qancha turadi',

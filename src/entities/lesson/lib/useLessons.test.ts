@@ -20,17 +20,14 @@ describe('lessons content', () => {
     const [uz, ru] = [getLessons('uz'), getLessons('ru')]
 
     expect(uz.map((lesson) => lesson.id)).toStrictEqual(ru.map((lesson) => lesson.id))
+    // Те же разделы, вопросы и варианты ответов: пути всех строк совпадают.
+    expect(textsOf(uz).map(([path]) => path)).toStrictEqual(textsOf(ru).map(([path]) => path))
 
     for (const [lessonIndex, lesson] of uz.entries()) {
       const twin = ru[lessonIndex]
 
-      expect(lesson.quiz).toHaveLength(twin?.quiz.length ?? -1)
-
       for (const [questionIndex, question] of lesson.quiz.entries()) {
-        const twinQuestion = twin?.quiz[questionIndex]
-
-        expect(question.options).toHaveLength(twinQuestion?.options.length ?? -1)
-        expect(question.correctIndex).toBe(twinQuestion?.correctIndex)
+        expect(question.correctIndex).toBe(twin?.quiz[questionIndex]?.correctIndex)
         // Верный ответ указывает на существующий вариант.
         expect(question.options[question.correctIndex]).toBeTypeOf('string')
       }
@@ -62,6 +59,15 @@ describe('lessons content', () => {
     expect(JSON.stringify(emergency)).not.toMatch(/запас/iu)
   })
 
+  // Главная считает месяцы подушки по всем расходам, кроме сбережений (averageMonthlyExpenses): совет копить
+  // на «обязательные» дал бы сумму, которую она назвала бы недостаточной.
+  test('counts the emergency fund from the same expenses as the app', () => {
+    const [ru, uz] = [getLessons('ru'), getLessons('uz')].map((list) => list.find(({ id }) => id === 'emergency'))
+
+    expect(JSON.stringify(ru)).not.toMatch(/обязательных расход/iu)
+    expect(JSON.stringify(uz)).not.toMatch(/majburiy xarajat/iu)
+  })
+
   // Без непонятных сокращений (AGENTS.md, «Тексты»): банк называется полностью, как в узбекском «Markaziy bank».
   test('names the Central Bank in full', () => {
     expect(JSON.stringify(getLessons('ru'))).not.toMatch(/ЦБ/u)
@@ -71,6 +77,7 @@ describe('lessons content', () => {
   // на русском содержит его перевод и на узбекском. Уроки устроены одинаково, поэтому тексты сравниваются по пути.
   test.for([
     ['долг', 'qarz'],
+    ['операци', 'operatsiya'],
     ['ориентир', 'moʻljal'],
     ['подушк', 'zaxira'],
     ['пополн', 'toʻldir'],

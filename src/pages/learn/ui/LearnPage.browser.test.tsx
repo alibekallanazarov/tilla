@@ -17,13 +17,6 @@ function renderLearnPage() {
   return render(<RouterProvider router={router} />)
 }
 
-// Цвет плитки урока: следующий урок в акценте, остальные непройденные нейтральные.
-function tileColorOf(link: Element): string {
-  const tile = link.firstElementChild
-
-  return tile ? getComputedStyle(tile).backgroundColor : ''
-}
-
 beforeEach(() => {
   useDebtStore.getState().reset()
   useProgressStore.getState().reset()
@@ -45,19 +38,21 @@ test('shows no lessons completed before the first attempt', async () => {
   await expect.element(screen.getByText('Пройдено 0 из 12 уроков')).toBeVisible()
 })
 
-// Урок по данным выделяется на своём месте: порядок списка от данных не зависит.
+// Следующий урок назван словами, а не только цветом плитки (WCAG 1.4.1). Урок по данным отмечается на своём
+// месте: порядок списка от данных не зависит.
 test('marks the lesson suggested by the recorded debt without moving it', async () => {
   const screen = await renderLearnPage()
   const budget = screen.getByRole('link', { exact: false, name: 'Бюджет и правило 50/30/20' })
   const microloan = screen.getByRole('link', { exact: false, name: 'Микрозайм: цена и условия' })
   await expect.element(budget).toBeVisible()
-  const titles = screen
-    .getByRole('listitem')
-    .elements()
-    .map((item) => item.textContent)
-  const nextColor = tileColorOf(budget.element())
-  const otherColor = tileColorOf(microloan.element())
-  expect(nextColor).not.toBe(otherColor)
+  const titlesOf = () =>
+    screen
+      .getByRole('listitem')
+      .elements()
+      .map((item) => item.querySelector('strong')?.textContent)
+  const titles = titlesOf()
+  await expect.element(budget).toMatchTextContent('Следующий урок')
+  await expect.element(screen.getByText('Следующий урок')).toBeVisible()
 
   useDebtStore.getState().addDebt({
     endMonth: '2099-12',
@@ -68,12 +63,7 @@ test('marks the lesson suggested by the recorded debt without moving it', async 
     type: 'microloan',
   })
 
-  await expect.poll(() => tileColorOf(microloan.element())).toBe(nextColor)
-  expect(tileColorOf(budget.element())).toBe(otherColor)
-  expect(
-    screen
-      .getByRole('listitem')
-      .elements()
-      .map((item) => item.textContent),
-  ).toStrictEqual(titles)
+  await expect.element(microloan).toMatchTextContent('Следующий урок')
+  await expect.element(budget).not.toMatchTextContent('Следующий урок')
+  expect(titlesOf()).toStrictEqual(titles)
 })

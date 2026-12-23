@@ -104,6 +104,30 @@ test('walks through reading, quiz and result, granting XP for a perfect score', 
   expect(onDone).toHaveBeenCalledOnce()
 })
 
+// Зачёт — не меньше половины верных ответов, а не все: итог ведёт дальше, а не просит перечитать урок.
+test('leads to the next lesson after a pass with a mistake', async () => {
+  const quiz = lesson?.quiz ?? []
+  const screen = await renderQuiz()
+
+  await screen.getByRole('button', { name: 'Пройти тест' }).click()
+
+  for (const [index, question] of quiz.entries()) {
+    const wrongIndex = question.correctIndex === 0 ? 1 : 0
+    const answer = question.options[index === 0 ? wrongIndex : question.correctIndex]
+    await screen.getByRole('button', { name: answer }).click()
+    await screen.getByRole('button', { name: nextButtonName(index, quiz.length) }).click()
+  }
+
+  await expect.element(screen.getByRole('heading', { level: 2, name: '2 из 3' })).toBeVisible()
+  await expect.element(screen.getByText(`+${String(XP.lessonCompleted)} XP`)).toBeVisible()
+  await expect.element(screen.getByRole('button', { name: 'Перечитать урок' })).not.toBeInTheDocument()
+
+  waitForStepPause()
+  await screen.getByRole('button', { name: 'Следующий урок' }).click()
+
+  expect(onOpenLesson).toHaveBeenCalledExactlyOnceWith(secondLesson?.id)
+})
+
 test('leads to the lesson suggested by the recorded debt', async () => {
   useDebtStore.getState().addDebt({
     endMonth: '2027-11',
