@@ -1,4 +1,4 @@
-import { useId, useMemo } from 'react'
+import { useId, useMemo, useRef } from 'react'
 
 import { ChevronLeft, ChevronRight, Plus, Receipt } from '@gravity-ui/icons'
 import { Button, buttonVariants, Card, Typography } from '@heroui/react'
@@ -64,6 +64,17 @@ export function BudgetPage() {
     void navigate({ replace: true, search: key === currentMonth ? {} : { month: key } })
   }
 
+  const titleRef = useRef<HTMLHeadingElement>(null)
+  const openNextMonth = (): void => {
+    const next = shiftMonth(monthKey, 1)
+    openMonth(next)
+
+    // На текущем месяце кнопка отключится, и фокус с неё упал бы на <body> (WCAG 2.4.3).
+    if (next >= currentMonth) {
+      titleRef.current?.focus({ preventScroll: true })
+    }
+  }
+
   return (
     <div className="flex flex-col gap-3">
       <header className="flex items-center justify-between gap-2 pb-2">
@@ -78,17 +89,16 @@ export function BudgetPage() {
         >
           <ChevronLeft aria-hidden />
         </Button>
-        {/* tabIndex: при смене экрана RootLayout переводит фокус на заголовок. */}
-        <Typography.Heading className="text-2xl outline-none" level={1} tabIndex={-1}>
+        {/* tabIndex: при смене экрана RootLayout переводит фокус на заголовок. aria-live: месяц меняют кнопки
+            на этом же экране, и без него скринридер о новом месяце не сказал бы (WCAG 4.1.3). */}
+        <Typography.Heading aria-live="polite" className="text-2xl outline-none" level={1} ref={titleRef} tabIndex={-1}>
           {fmt.month(monthKey)}
         </Typography.Heading>
         <Button
           aria-label={t('budget.nextMonth')}
           isDisabled={monthKey >= currentMonth}
           isIconOnly
-          onPress={() => {
-            openMonth(shiftMonth(monthKey, 1))
-          }}
+          onPress={openNextMonth}
           size="lg"
           variant="tertiary"
         >

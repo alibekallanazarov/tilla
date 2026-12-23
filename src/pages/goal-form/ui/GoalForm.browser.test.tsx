@@ -203,6 +203,19 @@ test.for([300, 200])('lets the target of an existing goal drop to %i with 300 sa
   expect(useGoalStore.getState().goals).toStrictEqual([{ ...goal, target }])
 })
 
+// Копить больше нечего: «Нужно откладывать 0 сум в месяц» спорило бы с экраном цели.
+test('says that an existing goal is reached when its target drops to the savings', async () => {
+  useGoalStore.getState().addGoal({ deadline: '2099-01', icon: 'phone', saved: 300, target: 500, title: 'Ноутбук' })
+  const [goal] = useGoalStore.getState().goals
+  const screen = await render(<GoalForm goal={goal} onSuccess={vi.fn()} />)
+  await expect.element(screen.getByText('Нужно откладывать', { exact: false })).toBeVisible()
+
+  await screen.getByRole('textbox', { name: 'Сумма цели, сум' }).fill('300')
+
+  await expect.element(screen.getByText('Цель достигнута')).toBeVisible()
+  await expect.element(screen.getByText('Нужно откладывать', { exact: false })).not.toBeInTheDocument()
+})
+
 // Прошедшего срока нет среди вариантов: поле открывается пустым, и сохранить цель без нового срока нельзя.
 test('asks for a new deadline when the saved one has passed', async () => {
   vi.setSystemTime(new Date(2027, 2, 10))
@@ -262,8 +275,8 @@ test('counts the savings of an existing goal in the monthly amount', async () =>
   const [goal] = useGoalStore.getState().goals
   const screen = await render(<GoalForm goal={goal} onSuccess={vi.fn()} />)
 
-  const preview = screen.getByText('Нужно откладывать', { exact: false })
-  await expect.element(preview).toBeVisible()
-  // Сумма отформатирована с неразрывными пробелами, поэтому сверяется textContent.
-  expect(preview.element().textContent.replaceAll(/\s/gu, ' ')).toBe('Нужно откладывать 100 000 сум в месяц')
+  // Сумма меняется при вводе, поэтому озвучивается (role="status"); она отформатирована с неразрывными пробелами.
+  await expect
+    .poll(() => screen.getByRole('status').element().textContent.replaceAll(/\s/gu, ' '))
+    .toBe('Нужно откладывать 100 000 сум в месяц')
 })

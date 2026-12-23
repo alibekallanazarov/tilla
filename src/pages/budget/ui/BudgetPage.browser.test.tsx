@@ -49,6 +49,18 @@ test('lists operations of the current month by day, newest day first', async () 
   await expect.element(screen.getByText('Ноябрьский обед')).not.toBeInTheDocument()
 })
 
+test('names the last two days in words', async () => {
+  for (const date of ['2026-12-13', '2026-12-14', '2026-12-15']) {
+    add({ amount: 10_000, categoryId: 'cafe', date, note: '', type: 'expense' })
+  }
+  const screen = await renderBudgetPage()
+
+  const days = screen.getByRole('region')
+  await expect.element(days.nth(0)).toHaveAccessibleName('Сегодня')
+  await expect.element(days.nth(1)).toHaveAccessibleName('Вчера')
+  await expect.element(days.nth(2)).toHaveAccessibleName('13 дек.')
+})
+
 test('lists expense categories with their totals, largest first', async () => {
   add({ amount: 5_000_000, categoryId: 'salary', date: '2026-12-01', note: '', type: 'income' })
   add({ amount: 100_000, categoryId: 'cafe', date: '2026-12-02', note: '', type: 'expense' })
@@ -94,6 +106,29 @@ test('switches the month from the keyboard', async () => {
   await userEvent.keyboard('{Enter}')
 
   await expect.element(screen.getByRole('heading', { level: 1, name: 'Ноябрь 2026' })).toBeVisible()
+})
+
+// На текущем месяце кнопка отключается вместе с фокусом: он переходит на заголовок (WCAG 2.4.3).
+test('moves focus to the month when the next month button turns off', async () => {
+  const screen = await renderBudgetPage('/budget?month=2026-10')
+  const next = screen.getByRole('button', { name: 'Следующий месяц' })
+  await expect.element(next).toBeVisible()
+  next.element().focus()
+
+  await userEvent.keyboard('{Enter}')
+  await expect.element(screen.getByRole('heading', { level: 1, name: 'Ноябрь 2026' })).toBeVisible()
+  await expect.element(next).toHaveFocus()
+
+  await userEvent.keyboard('{Enter}')
+
+  await expect.element(screen.getByRole('heading', { level: 1, name: 'Декабрь 2026' })).toHaveFocus()
+})
+
+// Месяц меняют кнопками на том же экране: без живой области скринридер о нём не сказал бы (WCAG 4.1.3).
+test('announces the month chosen with the buttons', async () => {
+  const screen = await renderBudgetPage()
+
+  await expect.element(screen.getByRole('heading', { level: 1 })).toHaveAttribute('aria-live', 'polite')
 })
 
 // Так экран возвращается к месяцу, из которого открыли форму операции.

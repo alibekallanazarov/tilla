@@ -1,4 +1,4 @@
-import { useRef, type BaseSyntheticEvent } from 'react'
+import { useRef, type BaseSyntheticEvent, type ReactNode } from 'react'
 
 import {
   Alert,
@@ -96,6 +96,20 @@ export function GoalForm({ goal, icon, onSuccess }: Readonly<GoalFormProps>) {
     formState.isValid && parsedTarget.success && parsedSaved.success
       ? monthlyNeeded({ deadline, saved: parsedSaved.data, target: parsedTarget.data }).perMonth
       : null
+
+  let previewText: ReactNode = t('goals.previewEmpty')
+  if (perMonth === 0) {
+    // Сумму сохранённой цели уменьшили до накопленного: откладывать «0 сум в месяц» не просят.
+    previewText = t('goals.done')
+  } else if (perMonth !== null) {
+    previewText = (
+      <Trans
+        components={{ b: <strong className="font-semibold tabular-nums" /> }}
+        i18nKey="goals.preview"
+        values={{ amount: fmt.money(perMonth) }}
+      />
+    )
+  }
 
   // Форма закрывается после первого сохранения; второе нажатие до закрытия (двойное касание, кнопка Main
   // Telegram) создало бы цель ещё раз. handleSubmit вызывается в обработчике, а не при рендере:
@@ -294,21 +308,12 @@ export function GoalForm({ goal, icon, onSuccess }: Readonly<GoalFormProps>) {
         />
       </Card>
       {/* Строка видна с самого начала, пока суммы нет — с пояснением словами: появляясь при вводе, она сдвигала бы
-          кнопку под пальцем. */}
+          кнопку под пальцем. role="status": сумма меняется при вводе, без роли скринридер о ней не сказал бы
+          (WCAG 4.1.3), а role="alert" перебивала бы его на каждом символе. */}
       <Alert status="accent">
         <Alert.Indicator />
         <Alert.Content>
-          <Alert.Description>
-            {perMonth === null ? (
-              t('goals.previewEmpty')
-            ) : (
-              <Trans
-                components={{ b: <strong className="font-semibold tabular-nums" /> }}
-                i18nKey="goals.preview"
-                values={{ amount: fmt.money(perMonth) }}
-              />
-            )}
-          </Alert.Description>
+          <Alert.Description role="status">{previewText}</Alert.Description>
         </Alert.Content>
       </Alert>
       <PrimaryAction isNative={isNative} text={submitText} type="submit" />
