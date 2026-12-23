@@ -4,6 +4,14 @@ import { render } from 'vitest-browser-react'
 
 import styles from './index.css?raw'
 
+// «Потяните, чтобы обновить» перезагрузило бы страницу и стёрло введённое в форме. На прокрутку страницы свойство
+// действует с <html>: с <body> его переносит только Chrome до версии 140
+// (https://groups.google.com/a/chromium.org/g/blink-dev/c/an611rpPxLQ).
+test('turns off pull-to-refresh for the page', () => {
+  expect(getComputedStyle(document.documentElement).overscrollBehaviorY).toBe('none')
+  expect(getComputedStyle(document.body).overscrollBehaviorY).toBe('none')
+})
+
 // Общие компоненты в порядке блока «Shared Components» из @heroui/styles/dist/components/index.css.
 const SHARED_COMPONENTS = ['close-button', 'description', 'error-message', 'field-error', 'label']
 

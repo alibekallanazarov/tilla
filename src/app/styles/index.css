@@ -48,7 +48,8 @@
 /* (unicode-range). */
 @import '@fontsource-variable/wix-madefor-display/wght.css';
 
-/* Скиллы агентов содержат Markdown с именами классов; в сгенерированный CSS они не попадают. */
+/* Документация и скиллы агентов — Markdown с именами классов; в сгенерированный CSS они не попадают. */
+@source not '../../../*.md';
 @source not '../../../.agents';
 @source not '../../../.claude';
 
@@ -245,6 +246,12 @@
 
   body {
     min-height: var(--tg-viewport-stable-height, 100dvh);
+  }
+
+  /* Без «потяните, чтобы обновить»: перезагрузка стёрла бы введённое в форме. На прокрутку страницы действует */
+  /* свойство <html>, а в Chrome до версии 140 — и <body>. */
+  html,
+  body {
     overscroll-behavior-y: none;
   }
 }
