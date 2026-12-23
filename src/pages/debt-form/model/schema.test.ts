@@ -37,13 +37,20 @@ describe('debtFormSchema', () => {
     expect(debtFormSchema.parse({ ...valid, rate }).rate).toBe(expected)
   })
 
-  test.for(['100,1', '-1', '1,25', 'abc', '1000'])('asks for a rate from 0 to 100, not "%s"', (rate) => {
+  test.for(['100,1', '-1', 'abc', '1000', '1000,5'])('asks for a rate from 0 to 100, not "%s"', (rate) => {
     const result = debtFormSchema.safeParse({ ...valid, rate })
 
     expect(result.error?.issues.map((issue) => issue.message)).toStrictEqual(['validation.rate'])
   })
 
-  // Остаток за 30 лет платежей должен поместиться в 12 цифр.
+  // Ставка из договора бывает с сотыми: «от 0 до 100» не сказало бы, что исправить.
+  test.for(['1,25', '26.75', '7,'])('asks for one digit after the decimal point, not "%s"', (rate) => {
+    const result = debtFormSchema.safeParse({ ...valid, rate })
+
+    expect(result.error?.issues.map((issue) => issue.message)).toStrictEqual(['validation.rateDecimals'])
+  })
+
+  // Остаток за все платежи до самого позднего месяца формы должен поместиться в 12 цифр.
   test('accepts a payment below a billion and rejects a billion', () => {
     expect(debtFormSchema.safeParse({ ...valid, payment: '999 999 999' }).success).toBe(true)
 

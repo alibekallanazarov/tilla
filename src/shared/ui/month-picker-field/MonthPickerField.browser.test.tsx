@@ -88,6 +88,24 @@ test('picks a month from the keyboard', async () => {
   await expect.element(screen.getByRole('status')).toHaveTextContent('2026-12')
 })
 
+// Два списка — одно поле: форма проверяет его после ухода из поля, а не между списками.
+test('reports blur only when focus leaves both lists', async () => {
+  const onBlur = vi.fn()
+  await render(
+    <>
+      <MonthPickerField label="Срок" min="2026-12" onBlur={onBlur} onChange={vi.fn()} value="" years={30} />
+      <button type="button">Дальше</button>
+    </>,
+  )
+
+  await userEvent.tab()
+  await userEvent.tab()
+  expect(onBlur).not.toHaveBeenCalled()
+
+  await userEvent.tab()
+  expect(onBlur).toHaveBeenCalledOnce()
+})
+
 // Описание группы скринридеры при переходе в неё обычно не читают, поэтому ошибка — описание каждого списка.
 test('describes each list with the error', async () => {
   const screen = await render(

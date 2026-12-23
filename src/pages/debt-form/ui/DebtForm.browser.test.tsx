@@ -126,14 +126,18 @@ test('shows what is missing on submit and does not create the debt', async () =>
   expect(useDebtStore.getState().debts).toStrictEqual([])
 })
 
-test('asks for a rate from 0 to 100', async () => {
+// Ставка 26,75 в пределах, но поле принимает десятые: сообщение говорит, что исправить.
+test.for([
+  ['120', 'Введите ставку от 0 до 100'],
+  ['26,75', 'Введите ставку с одним знаком после запятой'],
+] as const)('tells what is wrong with the rate %s', async ([value, message]) => {
   const screen = await render(<DebtForm onSuccess={vi.fn()} />)
   const rate = screen.getByRole('textbox', { name: 'Ставка, % годовых' })
 
-  await rate.fill('120')
+  await rate.fill(value)
   await userEvent.tab()
 
-  await expect.element(rate).toHaveAccessibleDescription('Введите ставку от 0 до 100')
+  await expect.element(rate).toHaveAccessibleDescription(message)
 })
 
 // Двойное касание отправляет форму второй раз, пока она ещё не закрылась.

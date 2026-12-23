@@ -80,7 +80,12 @@ export function MonthPickerField({
       aria-label={t(`common.${part}`)}
       fullWidth
       isInvalid={isInvalid}
-      onBlur={onBlur}
+      // Переход между списками — ещё не уход из поля: иначе ошибка появилась бы, пока месяц выбирают.
+      onBlur={(event) => {
+        if (!groupRef.current?.contains(event.relatedTarget)) {
+          onBlur?.()
+        }
+      }}
       onChange={(key) => {
         if (key !== null) {
           handleChange(part, Number(key))

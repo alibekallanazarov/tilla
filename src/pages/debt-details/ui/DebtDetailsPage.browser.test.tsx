@@ -1,6 +1,6 @@
 import { Toast, toast } from '@heroui/react'
 import { createMemoryHistory, createRootRoute, createRoute, createRouter, RouterProvider } from '@tanstack/react-router'
-import { beforeEach, expect, test, vi } from 'vitest'
+import { beforeEach, expect, onTestFinished, test, vi } from 'vitest'
 import { render } from 'vitest-browser-react'
 import { page, userEvent } from 'vitest/browser'
 
@@ -99,21 +99,27 @@ test('shows what is left to pay, the payment and the next payment date', async (
   ])
 })
 
-// Пустая ставка сохраняется как 0: это не ставка из договора.
-test('names a debt without interest', async () => {
+// Пустая ставка сохраняется как 0: сказать, что долг без процентов, нельзя.
+test('says that the rate is not set', async () => {
   const { screen } = await renderDetailsPage(addDebt({ rate: 0 }))
 
-  await expect.element(screen.getByText('Без процентов')).toBeVisible()
+  await expect.element(screen.getByText('Ближайший платёж')).toBeVisible()
+  expect(detailsOf(screen.getByText('Ближайший платёж').element().closest('dl'))).toContain('СтавкаНе указана')
 })
 
 // Самый большой остаток — 12 цифр: на узком экране он помещается в ширину, а не вылезает за край.
+// Страница здесь без контейнера экрана RootLayout (px-4): 288px — ширина её содержимого на экране 320px. Она задана
+// странице, а не окну: полоса прокрутки тестового браузера отнимает место, а на телефоне лежит поверх экрана.
 test('fits the largest balance on a narrow screen', async () => {
   await page.viewport(320, 640)
-  const { screen } = await renderDetailsPage(addDebt({ endMonth: '2057-01', payment: 999_999_999 }))
+  // 414×896 — размер окна тестов по умолчанию.
+  onTestFinished(() => page.viewport(414, 896))
+  const { screen } = await renderDetailsPage(addDebt({ endMonth: '2057-12', payment: 999_999_999 }))
+  screen.container.style.width = '288px'
 
-  const figure = screen.getByText('359 999 999 640', { exact: false }).element().closest('p')
+  const figure = screen.getByText('370 999 999 629', { exact: false }).element().closest('p')
 
-  await expect.poll(() => figure?.textContent.replaceAll(/\s/gu, '')).toBe('359999999640сум')
+  await expect.poll(() => figure?.textContent.replaceAll(/\s/gu, '')).toBe('370999999629сум')
   expect(figure?.scrollWidth).toBeLessThanOrEqual(figure?.clientWidth ?? 0)
 })
 

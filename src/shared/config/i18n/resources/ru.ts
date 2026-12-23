@@ -103,7 +103,7 @@ export const ru = {
     nextPaymentOn: 'Ближайший платёж: {{date}}',
     noIncome: 'Запишите доход за этот месяц, чтобы увидеть, какую долю дохода занимают платежи.',
     noPayments: 'Платежей больше нет',
-    noRate: 'Без процентов',
+    noRate: 'Не указана',
     notFound: 'Долг не найден',
     notFoundText: 'Возможно, его удалили.',
     payment: 'Платёж в месяц, сум',
@@ -400,6 +400,7 @@ export const ru = {
     // Граница — MAX_DEBT_PAYMENT в pages/debt-form/model/schema.ts.
     paymentMax: 'Введите платёж меньше 1\u00a0млрд сум',
     rate: 'Введите ставку от 0 до 100',
+    rateDecimals: 'Введите ставку с одним знаком после запятой',
     savedBelowTarget: 'Введите сумму меньше суммы цели',
     titleMissing: 'Введите название',
     withdraw: 'Введите сумму не больше накопленной',

@@ -55,7 +55,7 @@ export function DebtDetailsPage() {
     { label: t('debts.paymentShort'), value: fmt.money(debt.payment) },
     { label: t('debts.nextPayment'), value: nextPayment === null ? t('debts.noPayments') : fmt.day(nextPayment) },
     { label: t('debts.lastPayment'), value: fmt.month(debt.endMonth) },
-    // Пустая ставка сохраняется как 0: «0 % годовых» читалось бы как ставка из договора.
+    // Пустая ставка сохраняется как 0: «0 % годовых» или «Без процентов» читалось бы как условие договора.
     {
       label: t('debts.rateLabel'),
       value: debt.rate === 0 ? t('debts.noRate') : t('debts.rateValue', { rate: fmt.rate(debt.rate) }),
