@@ -49,7 +49,8 @@ export default defineConfig({
     tsconfigPaths: true,
   },
   // Дополнение: dev-сервер на порту 3000. Доступен только с этой машины (localhost);
-  // для доступа из сети — pnpm run dev --host.
+  // для доступа из сети — pnpm run dev --host. По адресу из сети приложение откроется, но операции, цели и долги
+  // не создадутся: crypto.randomUUID браузер даёт только на localhost и по HTTPS.
   server: {
     port: 3000,
   },
