@@ -106,7 +106,7 @@ export const uz = {
     paymentDay: 'Toʻlov kuni',
     paymentRecorded: 'Toʻlov xarajatlarga yozildi',
     paymentRecordedEarly:
-      'Agar bu {{date}} kungi toʻlov boʻlsa, qayta toʻlash shart emas: shu kundan keyin qolgan qarz kamayadi.',
+      'Agar bu {{date}} kungi toʻlov boʻlsa, qayta toʻlash shart emas: shu kundan keyin qoldiq kamayadi.',
     paymentRecordedText: 'Shu oy toʻlovi byudjetga yozildi.',
     paymentShort: 'Oylik toʻlov',
     paymentsLeft_one: '{{amount}}dan {{count}} ta toʻlov',
@@ -134,7 +134,7 @@ export const uz = {
     startMonth: 'Birinchi toʻlov',
     title: 'Qarzlar',
     toDebts: 'Qarzlarga',
-    totalBalance: 'Qolgan qarz',
+    totalBalance: 'Qolgan toʻlovlar',
     typeLabel: 'Qarz turi',
     types: { credit: 'Kredit', installment: 'Nasiya', microloan: 'Mikroqarz', personal: 'Shaxsiy qarz' },
   },
