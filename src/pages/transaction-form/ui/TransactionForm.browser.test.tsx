@@ -77,8 +77,7 @@ test.for([8, 9, 12])('shows every digit of a %i-digit amount on a narrow screen'
   await document.fonts.ready
 
   const input = amount.element()
-  // Сумма из одних четвёрок на узбекском шире поля меньше чем на пиксель: первая цифра при этом видна.
-  expect(input.scrollWidth).toBeLessThanOrEqual(input.clientWidth + 1)
+  expect(input.scrollWidth).toBeLessThanOrEqual(input.clientWidth)
 })
 
 // Двойное касание отправляет форму второй раз, пока она ещё не закрылась.

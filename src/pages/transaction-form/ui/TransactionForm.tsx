@@ -166,8 +166,10 @@ export function TransactionForm({ children, date, onSuccess, transaction }: Read
             <InputGroup fullWidth>
               {/* Сумма дохода зелёная, как в списке операций: тип виден и по самой сумме. */}
               <InputGroup.Input
+                // ps-1: на экране 320px длинной сумме нужен почти весь отступ слева, а ширина поля зависит от
+                // системного шрифта, которым набрана валюта.
                 className={classNames(
-                  'min-w-0 py-3 text-end font-display font-semibold tracking-tight tabular-nums',
+                  'min-w-0 py-3 ps-1 text-end font-display font-semibold tracking-tight tabular-nums',
                   field.value.length >= LONG_AMOUNT_LENGTH ? 'text-2xl' : 'text-figure',
                   type === 'income' && 'text-success-soft-foreground',
                 )}
