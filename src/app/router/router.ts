@@ -17,7 +17,7 @@ export const router = createRouter({
   // Селекторы (useLoaderData, useSearch и т. п.) возвращают прежние ссылки на неизменившиеся данные,
   // поэтому компонент не перерисовывается, если выбранные данные не изменились.
   defaultStructuralSharing: true,
-  // defaultViewTransition из шаблона не включён: появление экрана анимирует RootLayout
+  // defaultViewTransition не включён: появление экрана анимирует RootLayout
   // (motion-safe:animate-screen-in). Вариант motion-safe из HeroUI учитывает и data-reduce-motion
   // слабых Android-устройств, и prefers-reduced-motion, а анимация document.startViewTransition() по умолчанию
   // data-reduce-motion не учитывает.
