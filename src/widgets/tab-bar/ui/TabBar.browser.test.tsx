@@ -61,6 +61,18 @@ test('marks only the open tab as current', async () => {
   await expect.element(screen.getByRole('link', { name: 'Главная' })).not.toHaveAttribute('aria-current')
 })
 
+// По --tab-bar-height считаются отступ экрана, место тоста и прокрутка к элементу в фокусе
+// (src/app/styles/index.css): если панель выше, она закрывает их нижний край.
+test('is as high as the layout expects', async () => {
+  const screen = await renderTabBar('/')
+  const tabBar = screen.getByRole('navigation')
+  await expect.element(tabBar).toBeVisible()
+
+  screen.container.style.height = 'calc(var(--tab-bar-height) + var(--safe-bottom))'
+
+  expect(tabBar.element().getBoundingClientRect().height).toBe(screen.container.getBoundingClientRect().height)
+})
+
 test('keeps the tab current whatever its search params', async () => {
   const screen = await renderTabBar('/budget?month=2026-01')
 

@@ -166,8 +166,8 @@
     --field-shadow: 0 0 0 0 transparent;
     --radius: 0.75rem;
 
-    /* Раскладка приложения */
-    --tab-bar-height: 4rem;
+    /* Раскладка приложения. Высота панели вкладок — вместе с её верхней границей (TabBar.browser.test.tsx). */
+    --tab-bar-height: calc(4.375rem + 1px);
     /* Полноэкранный режим: вырез устройства и элементы управления Telegram; в обычном режиме оба равны 0. */
     --safe-top: calc(var(--tg-viewport-safe-area-inset-top, 0px) + var(--tg-viewport-content-safe-area-inset-top, 0px));
     --safe-bottom: max(var(--tg-viewport-safe-area-inset-bottom, 0px), env(safe-area-inset-bottom, 0px));
