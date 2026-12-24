@@ -26,11 +26,11 @@ const DEBT_PAYMENTS_LINK_CLASS_NAME = classNames(
 const ADD_TO_DEBTS_CLASS_NAME = classNames(buttonVariants({ size: 'lg', variant: 'tertiary' }), 'self-start')
 
 interface DebtLoadMessages {
-  // Записанные долги сами выше нормы ({{share}} — их доля): никакой новый платёж нагрузку в неё не вернёт.
+  // Остальные долги сами выше нормы ({{share}} — их доля): никакой новый платёж нагрузку в неё не вернёт.
   debtsHigh: ParseKeys
   // Совет, когда нагрузку выше нормы делает новый платёж.
   high: ParseKeys
-  // Доля дохода ({{share}}) на новый платёж вместе с долгами и без них.
+  // Доля дохода ({{share}}) на новый платёж вместе с остальными долгами и без них.
   shareAll: ParseKeys
   shareNew: ParseKeys
 }
@@ -74,7 +74,7 @@ export function DebtLoad({ children, load, messages, newDebt }: Readonly<DebtLoa
         )}
       </div>
       {/* Строка ведёт к долгам: из них сложилась сумма, там их меняют. */}
-      {load.hasDebts ? (
+      {load.debtPayments > 0 ? (
         <Link className={DEBT_PAYMENTS_LINK_CLASS_NAME} to="/debts">
           <span className="text-muted">{t('tools.debtPayments')}</span>
           <span className="text-end font-semibold tabular-nums">{fmt.money(load.debtPayments)}</span>
@@ -93,10 +93,11 @@ export function DebtLoad({ children, load, messages, newDebt }: Readonly<DebtLoa
         {/* Вывод меняется с каждым шагом слайдера: role="status" озвучивает его, не перебивая скринридер,
             как перебивал бы role="alert" (AGENTS.md, «Сообщения по событию»). */}
         <p className={classNames('text-sm', load.isOk ? 'text-muted' : 'text-danger')} role="status">
-          {/* Доля названа вместе с долгами, если они есть: иначе 60 % выглядели бы долей одного нового платежа. */}
-          {t(load.hasDebts ? messages.shareAll : messages.shareNew, { share: fmt.percent(load.share) })}{' '}
-          {exceedsDstiLimit(load.debtsShare)
-            ? t(messages.debtsHigh, { share: fmt.percent(load.debtsShare) })
+          {/* Доля названа вместе с остальными долгами, если они есть: иначе 60 % выглядели бы долей одного нового
+              платежа. */}
+          {t(load.otherPayments > 0 ? messages.shareAll : messages.shareNew, { share: fmt.percent(load.share) })}{' '}
+          {exceedsDstiLimit(load.otherShare)
+            ? t(messages.debtsHigh, { share: fmt.percent(load.otherShare) })
             : t(adviceKey(load.isOk, messages))}
           {children}
         </p>

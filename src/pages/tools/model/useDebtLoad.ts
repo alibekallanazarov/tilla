@@ -1,10 +1,11 @@
-import { monthlyDebtPayments, useDebtStore } from '~/entities/debt'
+import { monthlyDebtPayments, useDebtStore, type Debt } from '~/entities/debt'
 import { summarizeMonth, useTransactionStore } from '~/entities/transaction'
 
 import { monthKeyOf, todayIso } from '~/shared/lib/date'
 import { exceedsDstiLimit } from '~/shared/lib/finance'
 
 import { CALCULATOR_DEFAULTS } from './defaults'
+import type { NewDebtSearch } from './newDebtSearch'
 import { useCalculatorStore } from './store'
 
 // Диапазон поля дохода как у суммы кредита: доход из бюджета может быть больше 100 млн.
@@ -12,26 +13,27 @@ export const INCOME_MAX = 1_000_000_000
 export const INCOME_MIN = 1_000_000
 
 export interface DebtLoadState {
-  // Платежи по уже записанным долгам в месяц.
+  // Платежи по всем записанным долгам в месяц.
   debtPayments: number
-  // Доля дохода на записанные долги без нового платежа.
-  debtsShare: number
   // Доход, пока его не вводили: из бюджета или CALCULATOR_DEFAULTS.income.
   defaultIncome: number
-  hasDebts: boolean
   // Доход, от которого считается нагрузка.
   income: number
   // Откуда доход: из бюджета, значение по умолчанию или введён в калькулятор.
   incomeSource: 'budget' | 'default' | 'typed'
   // Нагрузка вместе с новым платежом не выше нормы.
   isOk: boolean
+  // Платежи в месяц по остальным долгам: без долга, которым уже записан этот расчёт.
+  otherPayments: number
+  // Доля дохода на остальные долги без нового платежа.
+  otherShare: number
   setIncome: (income: number) => void
-  // Доля дохода на записанные долги вместе с новым платежом.
+  // Доля дохода на остальные долги вместе с новым платежом.
   share: number
 }
 
 // Долговая нагрузка с новым платежом в месяц: банк считает её по всем платежам вместе с новым.
-export function useDebtLoad(payment: number): DebtLoadState {
+export function useDebtLoad(newDebt: NewDebtSearch): DebtLoadState {
   // Доход по умолчанию — доход этого месяца из бюджета; без него — средний доход из CALCULATOR_DEFAULTS.
   // Доход из бюджета не поднимается до минимума поля: доля долгов совпадает с долей на главном экране, а поле
   // ниже минимума ошибки не показывает. Выше максимума (1 млрд сумов в месяц) он ограничивается максимумом:
@@ -44,22 +46,36 @@ export function useDebtLoad(payment: number): DebtLoadState {
   const income = typedIncome ?? defaultIncome
 
   const debtPayments = useDebtStore((s) => monthlyDebtPayments(s.debts, todayIso()))
+  // Расчёт, добавленный в долги, уже есть в их платежах: без вычета он считался бы дважды.
+  const isRecorded = useDebtStore((s) => s.debts.some((debt) => hasSameTerms(debt, newDebt)))
+  const otherPayments = isRecorded ? debtPayments - newDebt.payment : debtPayments
 
   // Доход больше нуля: введённый AmountField приводит к минимуму поля, а по умолчанию берётся только
   // положительный. Поэтому деления на ноль нет.
-  const share = (debtPayments + payment) / income
+  const share = (otherPayments + newDebt.payment) / income
 
   return {
     debtPayments,
-    debtsShare: debtPayments / income,
     defaultIncome,
-    hasDebts: debtPayments > 0,
     income,
     incomeSource: incomeSourceOf(typedIncome, budgetIncome),
     isOk: !exceedsDstiLimit(share),
+    otherPayments,
+    otherShare: otherPayments / income,
     setIncome,
     share,
   }
+}
+
+// Долг записан по этому расчёту: совпадают вид, платёж и месяцы первого и последнего платежа. Долг, условия которого
+// изменили в форме, уже другой, и калькулятор складывает оба.
+function hasSameTerms(debt: Debt, newDebt: NewDebtSearch): boolean {
+  return (
+    debt.type === newDebt.type &&
+    debt.payment === newDebt.payment &&
+    debt.startMonth === newDebt.startMonth &&
+    debt.endMonth === newDebt.endMonth
+  )
 }
 
 function incomeSourceOf(typedIncome: null | number, budgetIncome: number): DebtLoadState['incomeSource'] {

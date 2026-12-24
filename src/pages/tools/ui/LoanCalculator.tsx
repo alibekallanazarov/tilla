@@ -34,10 +34,11 @@ export function LoanCalculator() {
   const firstAnnuity = annuity.payments[0]?.payment ?? 0
   const interestShare = firstAnnuity > 0 ? (annuity.payments[0]?.interest ?? 0) / firstAnnuity : 0
   const firstDifferentiated = diff.payments[0]?.payment ?? 0
-  // Нагрузка по аннуитету, как главный платёж выше.
-  const load = useDebtLoad(firstAnnuity)
+  // Новый долг и нагрузка — по аннуитету, как главный платёж выше.
+  const newDebt = newDebtSearch({ months, payment: firstAnnuity, rate, type: 'credit' })
+  const load = useDebtLoad(newDebt)
   // Первый убывающий платёж выше аннуитета: при нагрузке в норме по аннуитету он может выйти за неё.
-  const diffDsti = (load.debtPayments + firstDifferentiated) / load.income
+  const diffDsti = (load.otherPayments + firstDifferentiated) / load.income
   const isDiffDstiHigh = load.isOk && exceedsDstiLimit(diffDsti)
   // На максимальном сроке совет «увеличьте срок» невыполним: совет называет только то, что можно изменить.
   const isMaxTerm = months >= MAX_MONTHS
@@ -120,12 +121,12 @@ export function LoanCalculator() {
           shareAll: 'tools.dstiShareAll',
           shareNew: 'tools.dstiShareNew',
         }}
-        newDebt={newDebtSearch({ months, payment: firstAnnuity, rate, type: 'credit' })}
+        newDebt={newDebt}
       >
         {isDiffDstiHigh ? (
           <span className="text-danger">
             {' '}
-            {t(load.hasDebts ? 'tools.dstiDiffShareAll' : 'tools.dstiDiffShareNew', {
+            {t(load.otherPayments > 0 ? 'tools.dstiDiffShareAll' : 'tools.dstiDiffShareNew', {
               share: fmt.percent(diffDsti),
             })}{' '}
             {t(isMaxTerm ? 'tools.dstiDiffAdviceMaxTerm' : 'tools.dstiDiffAdvice')}

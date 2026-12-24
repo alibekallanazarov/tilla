@@ -28,6 +28,9 @@ function addDebt(debt: Partial<Omit<Debt, 'id'>> = {}): void {
   })
 }
 
+// Кредит по умолчанию (50 млн под 24 % на 24 месяца), добавленный в долги: аннуитет 2 643 555 с января 2027.
+const ADDED_LOAN = { endMonth: '2028-12', payment: 2_643_555, startMonth: '2027-01', type: 'credit' } as const
+
 function addIncome(amount: number, date = '2026-12-05'): void {
   useTransactionStore.getState().addTransaction({ amount, categoryId: 'salary', date, note: '', type: 'income' })
 }
@@ -306,6 +309,72 @@ test.for([
   const screen = await renderCalculator()
 
   await expect.element(screen.getByRole('link', { name: 'Добавить в долги' })).toHaveAttribute('href', href)
+})
+
+// Добавленный кредит уже есть среди долгов: вывод тот же, что до добавления. С другой суммой это новый кредит:
+// 40 млн — аннуитет 2 114 844, вместе с записанным 59 % от 8 млн.
+test('counts the loan added to the debts once until its amount changes', async () => {
+  addDebt(ADDED_LOAN)
+  const screen = await renderCalculator()
+  const status = screen.getByRole('status').filter({ hasText: 'дохода' })
+  const debts = screen.getByRole('link', { exact: false, name: 'Текущие платежи по долгам' })
+
+  await expect.element(debts).toBeVisible()
+  expect(dstiText(debts.element())).toBe('Текущие платежи по долгам2 643 555 сум')
+  expect(dstiText(status.element())).toBe(
+    'Аннуитетный платёж занимает 33 % дохода. Норма Центрального банка: не больше 50 %.',
+  )
+
+  await screen.getByRole('textbox', { name: 'Сумма кредита, сум' }).fill('40000000')
+
+  await expect
+    .poll(() => dstiText(status.element()))
+    .toContain('Вместе с аннуитетным платежом долги займут 59 % дохода.')
+})
+
+// Кредит добавлен, и с ним есть долг 1 млн: 46 % по аннуитету, 51 % по первому убывающему платежу (3 083 333),
+// который заменяет аннуитетный, а не прибавляется к нему.
+test('replaces the payment of the added loan with the first differentiated payment', async () => {
+  addDebt({ payment: 1_000_000 })
+  addDebt(ADDED_LOAN)
+  const screen = await renderCalculator()
+
+  const status = screen.getByRole('status').filter({ hasText: 'долги займут' })
+  await expect.element(status).toBeVisible()
+  expect(dstiText(status.element())).toBe(
+    'Вместе с аннуитетным платежом долги займут 46 % дохода. Норма Центрального банка: не больше 50 %. ' +
+      'Вместе с первым убывающим платежом долги займут 51 % дохода, это выше нормы. ' +
+      'Банк может отказать: выберите аннуитет, уменьшите сумму или увеличьте срок.',
+  )
+})
+
+// Выше нормы сам добавленный кредит, а не другие долги: совет о его сумме и сроке, как до добавления.
+test('advises to change the added loan when only it is above the norm', async () => {
+  addDebt(ADDED_LOAN)
+  useCalculatorStore.getState().setIncome(4_000_000)
+  const screen = await renderCalculator()
+
+  const status = screen.getByRole('status').filter({ hasText: 'дохода' })
+  await expect.element(status).toBeVisible()
+  expect(dstiText(status.element())).toBe(
+    'Аннуитетный платёж занимает 66 % дохода. Это выше нормы Центрального банка в 50 %. ' +
+      'Банк может отказать: уменьшите сумму или увеличьте срок.',
+  )
+})
+
+// Долг с другими условиями — не этот кредит: 2 643 555 дважды из 8 млн — 66 %.
+test.for([
+  ['kind', { type: 'microloan' }],
+  ['payment', { payment: 2_643_556 }],
+  ['first month', { startMonth: undefined }],
+  ['last month', { endMonth: '2028-11' }],
+] as const)('adds the payment to a debt with another %s', async ([, debt]) => {
+  addDebt({ ...ADDED_LOAN, ...debt })
+  const screen = await renderCalculator()
+
+  const status = screen.getByRole('status').filter({ hasText: 'долги займут' })
+  await expect.element(status).toBeVisible()
+  expect(dstiText(status.element())).toContain('долги займут 66 % дохода')
 })
 
 // Платежей по долгу с прошедшим сроком больше нет: нагрузку он не увеличивает.

@@ -380,6 +380,10 @@ test.describe('core flows (browser mode, Uzbek by default)', () => {
     await expect(page.getByText('Qarz qoʻshildi')).toBeVisible()
     const debts = page.getByRole('link', { name: /Joriy qarzlar boʻyicha toʻlovlar.*300 000 soʻm/ })
     await expect(debts).toBeVisible()
+    // Добавленная рассрочка уже среди долгов: 300 тыс. из 8 млн — 4%, а не 8% с тем же платежом ещё раз.
+    await expect(
+      page.getByRole('status').filter({ hasText: 'Nasiya toʻlovi daromadning 4% qismini oladi' }),
+    ).toBeVisible()
 
     // Платежей столько же, сколько в расчёте: первый — в следующем месяце, хотя день платежа этого ещё впереди.
     await debts.click()

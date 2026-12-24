@@ -129,6 +129,18 @@ test('adds the payments of current debts to the installment payment', async () =
   )
 })
 
+// Рассрочка по умолчанию (12 платежей по 650 тыс.) добавлена в долги: вывод тот же, что до добавления.
+test('counts the installment added to the debts once', async () => {
+  addDebt({ endMonth: '2027-12', payment: 650_000, startMonth: '2027-01', type: 'installment' })
+  const screen = await renderCalculator()
+
+  const status = screen.getByRole('status').filter(DSTI_STATUS)
+  await expect.element(status).toBeVisible()
+  expect(dstiText(status.element())).toBe(
+    'Платёж рассрочки занимает 8 % дохода. Норма Центрального банка: не больше 50 %.',
+  )
+})
+
 // При доходе 1 млн платёж 650 тыс. — 65 %. Платёж вводят, а не считают из цены и срока: нагрузку снижает только
 // меньший платёж, поэтому совет называет его, на любом сроке.
 test.for([12, 36])('advises a smaller payment at a %i-month term', async (months) => {

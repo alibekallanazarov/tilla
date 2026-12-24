@@ -31,7 +31,8 @@ export function InstallmentCalculator() {
   const markup = total - price
   // null: сумма в рассрочку не больше цены за наличные, переплаты нет.
   const rate = annuityRate(price, payment, months)
-  const load = useDebtLoad(payment)
+  const newDebt = newDebtSearch({ months, payment, rate, type: 'installment' })
+  const load = useDebtLoad(newDebt)
 
   return (
     <>
@@ -109,7 +110,7 @@ export function InstallmentCalculator() {
           shareAll: 'tools.installmentShareAll',
           shareNew: 'tools.installmentShareNew',
         }}
-        newDebt={newDebtSearch({ months, payment, rate, type: 'installment' })}
+        newDebt={newDebt}
       />
     </>
   )
