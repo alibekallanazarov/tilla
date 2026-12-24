@@ -39,14 +39,30 @@ beforeEach(() => {
 test('tops up from the keyboard and records the top-up as a savings expense of today', async () => {
   vi.setSystemTime(new Date(2026, 11, 15, 12))
   const screen = await render(<ContributionScreen />)
+  const amount = screen.getByRole('textbox', { name: 'Другая сумма' })
 
-  await screen.getByRole('textbox', { name: 'Другая сумма' }).fill('300000')
+  await amount.fill('300000')
   await userEvent.keyboard('{Enter}')
 
   await expect.poll(savedOf).toBe(1_300_000)
   expect(transactions()).toMatchObject([
     { amount: 300_000, categoryId: 'savings', date: '2026-12-15', note: 'Подушка', type: 'expense' },
   ])
+  // Поле пустое: повторное нажатие не запишет ту же сумму ещё раз.
+  await expect.element(amount).toHaveValue('')
+})
+
+test('keeps the caret in the middle of the amount', async () => {
+  const screen = await render(<ContributionScreen />)
+  const amount = screen.getByRole('textbox', { name: 'Другая сумма' })
+  await amount.fill('1500000')
+  const input = amount.element() as HTMLInputElement
+  input.setSelectionRange(3, 3)
+
+  await userEvent.keyboard('{Backspace}')
+
+  await expect.element(amount).toHaveValue('100 000')
+  expect(input.selectionStart).toBe(1)
 })
 
 // На узком экране поле суммы сжимается и не заходит под кнопку снятия.

@@ -28,9 +28,10 @@ beforeEach(() => {
   useTransactionStore.getState().reset()
 })
 
+// Зарплата записана задним числом, после покупки: порядок задаёт дата, а не порядок записи.
 test('lists operations of the current month by day, newest day first', async () => {
-  add({ amount: 5_000_000, categoryId: 'salary', date: '2026-12-01', note: 'Зарплата', type: 'income' })
   add({ amount: 150_000, categoryId: 'food', date: '2026-12-10', note: 'Рынок', type: 'expense' })
+  add({ amount: 5_000_000, categoryId: 'salary', date: '2026-12-01', note: 'Зарплата', type: 'income' })
   add({ amount: 30_000, categoryId: 'cafe', date: '2026-11-20', note: 'Ноябрьский обед', type: 'expense' })
   const screen = await renderBudgetPage()
 

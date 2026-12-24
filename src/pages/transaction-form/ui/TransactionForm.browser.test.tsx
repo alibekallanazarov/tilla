@@ -23,6 +23,7 @@ test('saves a valid expense, grants XP and reports success', async () => {
   await expect.element(amount).toHaveValue('1 250 000')
 
   await screen.getByText('Кафе').click()
+  await screen.getByRole('textbox', { name: 'Комментарий' }).fill('Обед')
   await screen.getByRole('button', { name: 'Сохранить' }).click()
 
   await vi.waitFor(() => {
@@ -31,6 +32,7 @@ test('saves a valid expense, grants XP and reports success', async () => {
   expect(useTransactionStore.getState().transactions[0]).toMatchObject({
     amount: 1_250_000,
     categoryId: 'cafe',
+    note: 'Обед',
     type: 'expense',
   })
   expect(useProgressStore.getState().xp).toBe(XP.transaction)

@@ -2,7 +2,7 @@ import { createMemoryHistory, createRootRoute, createRoute, createRouter, Router
 import { expect, test, vi } from 'vitest'
 import { render } from 'vitest-browser-react'
 
-import { isTelegramEnv } from '~/shared/lib/telegram'
+import { isTelegramEnv, openExternalLink } from '~/shared/lib/telegram'
 
 import { SettingsPage } from './SettingsPage'
 
@@ -24,6 +24,15 @@ test('shows the theme choice inside Telegram', async () => {
   const screen = await renderSettings()
 
   await expect.element(screen.getByRole('radiogroup', { name: 'Тема' })).toBeVisible()
+})
+
+test('opens the site of a source', async () => {
+  vi.mocked(openExternalLink).mockReturnValue()
+  const screen = await renderSettings()
+
+  await screen.getByRole('link', { name: 'lex.uz' }).click()
+
+  expect(openExternalLink).toHaveBeenCalledExactlyOnceWith('https://lex.uz')
 })
 
 // Вне Telegram выбирать не из чего: там всегда палитра приложения.

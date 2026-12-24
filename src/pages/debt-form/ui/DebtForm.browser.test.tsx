@@ -79,6 +79,20 @@ test('creates a debt from the given terms', async () => {
   expect(useDebtStore.getState().debts).toMatchObject([{ ...DRAFT, lender: 'Магазин', paymentDay: 10 }])
 })
 
+// Поле управляет React Hook Form: курсор остаётся у правки и после группировки.
+test('keeps the caret in the middle of the amount', async () => {
+  const screen = await render(<DebtForm onSuccess={vi.fn()} />)
+  const amount = screen.getByRole('textbox', { name: 'Платёж в месяц, сум' })
+  await amount.fill('1500000')
+  const input = amount.element() as HTMLInputElement
+  input.setSelectionRange(3, 3)
+
+  await userEvent.keyboard('{Backspace}')
+
+  await expect.element(amount).toHaveValue('100 000')
+  expect(input.selectionStart).toBe(1)
+})
+
 // Месяц первого платежа виден в форме: другой месяц последнего его не меняет.
 test('keeps the calculated first month when the last one is changed', async () => {
   const onSuccess = vi.fn()

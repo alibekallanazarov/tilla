@@ -30,6 +30,20 @@ test('creates the goal once when submitted twice', async () => {
   expect(useProgressStore.getState().xp).toBe(XP.goalCreated)
 })
 
+// Поле управляет React Hook Form: курсор остаётся у правки и после группировки.
+test('keeps the caret in the middle of the amount', async () => {
+  const screen = await render(<GoalForm onSuccess={vi.fn()} />)
+  const amount = screen.getByRole('textbox', { name: 'Сумма цели, сум' })
+  await amount.fill('1500000')
+  const input = amount.element() as HTMLInputElement
+  input.setSelectionRange(3, 3)
+
+  await userEvent.keyboard('{Backspace}')
+
+  await expect.element(amount).toHaveValue('100 000')
+  expect(input.selectionStart).toBe(1)
+})
+
 // Иначе цель создалась бы выполненной, а подсказка просила бы откладывать 0 сум в месяц.
 test('does not create a goal that is already saved up', async () => {
   const onSuccess = vi.fn()

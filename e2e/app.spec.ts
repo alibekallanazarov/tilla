@@ -62,8 +62,11 @@ test.describe('core flows (browser mode, Uzbek by default)', () => {
     ]
 
     for (const tab of tabs) {
-      await page.getByRole('navigation').getByRole('link', { name: tab.name }).click()
+      const link = page.getByRole('navigation').getByRole('link', { name: tab.name })
+      await link.click()
       await expect(page.getByRole('heading', { level: 1, name: tab.heading })).toBeVisible()
+      // Панель вкладок остаётся на каждом из этих экранов: маршрут без isTab её скрыл бы.
+      await expect(link).toHaveAttribute('aria-current', 'page')
       await expect(page.locator('main')).not.toContainText(RAW_I18N_KEY)
     }
   })
