@@ -148,6 +148,7 @@ test('names the debt to pay off first and what it saves', async () => {
 test.for<{ debt: Partial<Omit<Debt, 'id'>>; name: string }>([
   { debt: { lender: 'Без ставки', rate: 0, type: 'microloan' }, name: 'a microloan without a rate' },
   { debt: { lender: 'Друг', rate: 60, type: 'personal' }, name: 'a personal debt with a higher rate' },
+  { debt: { lender: 'С отсрочкой', rate: 60, startMonth: '2027-06' }, name: 'a loan whose payments start later' },
 ])('says which debts it compares when it leaves out $name', async ({ debt }) => {
   addDebt()
   addDebt(debt)
@@ -155,7 +156,12 @@ test.for<{ debt: Partial<Omit<Debt, 'id'>>; name: string }>([
 
   await expect.element(screen.getByRole('paragraph').filter({ hasText: 'годовых' })).toMatchTextContent('Банк')
   await expect
-    .element(screen.getByText('Сравниваем кредиты и микрозаймы, у которых указана ставка.', { exact: false }))
+    .element(
+      screen.getByText(
+        'Сравниваем кредиты и микрозаймы, у которых указана ставка, а ближайший платёж в этом или следующем месяце.',
+        { exact: false },
+      ),
+    )
     .toBeVisible()
 })
 

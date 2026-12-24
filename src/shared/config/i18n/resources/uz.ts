@@ -117,7 +117,8 @@ export const uz = {
       'Shartnomadagi jadval hisobimizdan farq qilishi mumkin. ' +
       'Ortiqcha toʻlangan pul qarzning oʻzini kamaytirishini tekshiring.',
     payoffReason:
-      'Stavkasi koʻrsatilgan kredit va mikroqarzlarni solishtiramiz. ' +
+      'Stavkasi koʻrsatilgan, navbatdagi toʻlovi shu yoki keyingi oyda boʻlgan ' +
+      'kredit va mikroqarzlarni solishtiramiz. ' +
       'Stavka qancha yuqori boʻlsa, ortiqcha toʻlangan har bir soʻm shuncha koʻp foizni kamaytiradi.',
     payoffSavings: 'Qarz yopilguncha har oy {{extra}} koʻproq toʻlasangiz, taxminan {{savings}} tejaysiz.',
     payoffTitle: 'Avval qaysi qarzni uzish kerak',

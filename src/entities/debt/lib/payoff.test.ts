@@ -47,6 +47,7 @@ describe('advisePayoff', () => {
     { name: 'a personal debt', top: { type: 'personal' } },
     { name: 'a debt with one payment left', top: { endMonth: '2027-01' } },
     { name: 'an ended debt', top: { endMonth: '2026-11' } },
+    { name: 'a debt whose payments start after the next month', top: { startMonth: '2027-02' } },
   ] as const)('skips $name with the highest rate', ({ top }) => {
     const debts = [debt({ id: 'top', rate: 60, ...top }), debt({ id: 'loan' }), debt({ id: 'other', rate: 0 })]
 
@@ -59,10 +60,18 @@ describe('advisePayoff', () => {
     { name: 'a personal debt', other: { type: 'personal' } },
     { name: 'an interest-free debt', other: { rate: 0 } },
     { name: 'a debt with one payment left', other: { endMonth: '2027-01' } },
+    { name: 'a debt whose payments start later', other: { startMonth: '2027-02' } },
   ] as const)('counts $name as the second debt', ({ other }) => {
     expect(firstDebtId([debt({ id: 'other', ...other }), debt({ id: 'microloan', type: 'microloan' })])).toBe(
       'microloan',
     )
+  })
+
+  // Обычный новый кредит: первый платёж в следующем месяце.
+  test('includes a debt whose payments start next month', () => {
+    const debts = [debt({ id: 'new', rate: 60, startMonth: '2027-01' }), debt({ id: 'loan' })]
+
+    expect(firstDebtId(debts)).toBe('new')
   })
 
   test('includes a debt with two payments left', () => {
@@ -79,6 +88,10 @@ describe('advisePayoff', () => {
     {
       debts: [debt({ endMonth: '2027-01' }), debt({ endMonth: '2027-01', id: 'b' })],
       name: 'when every debt has one payment left',
+    },
+    {
+      debts: [debt({ startMonth: '2027-02' }), debt({ id: 'b', startMonth: '2027-02' })],
+      name: 'when the payments of every debt start after the next month',
     },
     {
       debts: [debt({ type: 'installment' }), debt({ id: 'b', type: 'personal' })],

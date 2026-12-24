@@ -1,3 +1,4 @@
+import { monthKeyOf, shiftMonth } from '~/shared/lib/date'
 import { annuityPrincipal, extraPaymentSavings } from '~/shared/lib/finance'
 
 import type { Debt } from '../model/types'
@@ -37,8 +38,11 @@ export function advisePayoff(debts: readonly Debt[], extra: number, today: strin
     return null
   }
 
+  const nextMonth = shiftMonth(monthKeyOf(today), 1)
   const [first] = active
     .filter(({ debt, months }) => SAVES_ON_EARLY_PAYOFF[debt.type] && debt.rate > 0 && months >= MIN_PAYMENTS)
+    // Раньше первого платежа платить больше обычного не от чего.
+    .filter(({ debt }) => (debt.startMonth ?? '') <= nextMonth)
     .map(({ debt, months }) => ({ debt, months, principal: annuityPrincipal(debt.payment, debt.rate, months) }))
     .toSorted((a, b) => b.debt.rate - a.debt.rate || a.principal - b.principal)
 
