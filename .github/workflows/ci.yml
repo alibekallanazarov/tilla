@@ -42,10 +42,11 @@ jobs:
           retention-days: 7
 
   # Сообщения коммитов — по руководству commitlint (https://commitlint.js.org/guides/ci-setup.html): хук commit-msg
-  # обходится через git commit --no-verify, поэтому они проверяются и здесь. При push проверяется последний коммит,
-  # в pull request — все его коммиты. Коммиты Dependabot пропускаются (условие для pull request — как в документации
-  # GitHub): в их теле ссылки длиннее 100 символов, а это нарушает body-max-line-length. Merge-коммиты commitlint
-  # пропускает сам. Неверное сообщение коммита блокирует публикацию, как в ui-kit.
+  # обходится через git commit --no-verify, поэтому они проверяются и здесь. При push и ручном запуске проверяется
+  # последний коммит, в pull request — все его коммиты. Коммиты Dependabot пропускаются (условие для pull request —
+  # как в документации GitHub, а автор последнего коммита берётся из git: при ручном запуске в событии его нет):
+  # в их теле ссылки длиннее 100 символов, а это нарушает body-max-line-length. Merge-коммиты commitlint пропускает
+  # сам. Неверное сообщение коммита блокирует публикацию, как в ui-kit.
   commitlint:
     runs-on: ubuntu-latest
     steps:
@@ -57,8 +58,8 @@ jobs:
       - uses: pnpm/setup@731dfb6463bbd11c11fd0ee11fe00ed0e36d48a1 # v3.2.0
         with:
           cache: true
-      - if: github.event_name == 'push' && github.event.head_commit.author.name != 'dependabot[bot]'
-        run: pnpm exec commitlint --last --verbose
+      - if: github.event_name != 'pull_request'
+        run: test "$(git log -1 --format=%an)" = 'dependabot[bot]' || pnpm exec commitlint --last --verbose
       - env:
           # Значения контекста передаются через переменные окружения, а не подставляются в команду (рекомендация GitHub
           # по безопасности скриптов).
@@ -104,7 +105,10 @@ jobs:
       # Публикация уже собранного каталога (--prebuilt) не запускает сборку на Vercel.
       # В config.json — маршрут с заголовком кэша для assets/ и версия формата. У файлов assets/ хеш в имени, поэтому
       # браузер хранит их год без перепроверки (immutable); favicon.svg и index.html остаются с заголовком Vercel
-      # по умолчанию (max-age=0, must-revalidate), и новая сборка видна сразу. continue: true продолжает маршрутизацию
+      # по умолчанию (max-age=0, must-revalidate), и новая сборка видна сразу. Маршрут стоит в фазе hit, поэтому
+      # заголовок получают только найденные файлы: иначе браузер год хранил бы и ответ 404 на чанк прошлой сборки,
+      # и после отката на неё экран не загрузился бы. Порядок маршрутов важен: фаза относится ко всем следующим
+      # (https://vercel.com/docs/build-output-api/configuration#handler-route). continue: true продолжает маршрутизацию
       # после совпадения, и файл отдаётся как обычно (https://vercel.com/docs/project-configuration/vercel-json#routes).
       # Ключи JSON — по алфавиту, как в остальных JSON проекта.
       - env:
@@ -121,6 +125,7 @@ jobs:
           cat > .vercel/output/config.json <<'EOF'
           {
             "routes": [
+              { "handle": "hit" },
               {
                 "continue": true,
                 "headers": { "Cache-Control": "public, max-age=31536000, immutable" },
