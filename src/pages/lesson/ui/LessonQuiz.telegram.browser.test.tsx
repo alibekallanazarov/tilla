@@ -14,6 +14,7 @@ const sdk = vi.hoisted(() => {
   const clicks: { listener?: () => void } = {}
 
   return {
+    backButton: { show: { isAvailable: vi.fn(() => true) } },
     clicks,
     hapticFeedback: { notificationOccurred: { ifAvailable: vi.fn() } },
     isTMA: vi.fn(() => true),

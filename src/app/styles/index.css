@@ -230,6 +230,11 @@
     }
   }
 
+  /* HeroUI показывает кнопку закрытия тоста только при наведении: с фокусом клавиатуры она тоже видна (WCAG 2.4.7). */
+  .toast__close-button[data-focus-visible='true'] {
+    opacity: 1;
+  }
+
   /* Заголовки экранов набраны отдельной гарнитурой (суммы — утилитой `font-display`). */
   .typography--h1 {
     font-family: var(--font-display);
@@ -238,8 +243,6 @@
 
 @layer base {
   html {
-    -webkit-text-size-adjust: 100%;
-    -webkit-tap-highlight-color: transparent;
     /* Появление полосы прокрутки в браузере не сдвигает экран вбок. */
     scrollbar-gutter: stable;
   }

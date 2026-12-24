@@ -91,6 +91,17 @@ test('shows the Back button on nested screens only and goes back with it', async
   expect(sdk.backButton.hide.ifAvailable).toHaveBeenCalled()
 })
 
+// Кнопка «Назад» Telegram появилась в Mini Apps 6.1: в клиенте 6.0 без своей кнопки с вложенного экрана не уйти.
+test('shows its own Back button when the client has none', async () => {
+  sdk.backButton.show.isAvailable.mockReturnValue(false)
+  const screen = await renderApp()
+
+  await screen.getByRole('link', { name: 'Настройки' }).click()
+  await screen.getByRole('button', { name: 'Назад' }).click()
+
+  await expect.element(screen.getByRole('navigation', { name: 'Разделы' })).toBeVisible()
+})
+
 // Ссылка «Настройки» исчезает вместе с главным экраном: фокус переходит на заголовок нового экрана (WCAG 2.4.3).
 test('moves focus to the heading of the next screen when the focused control is gone', async () => {
   const screen = await renderApp()
@@ -332,6 +343,25 @@ test('names the toasts region and close button in the app language', async () =>
   await expect.element(screen.getByRole('button', { name: 'Yopish' })).toBeVisible()
 })
 
+// HeroUI показывает кнопку закрытия только при наведении на тост: с фокусом клавиатуры её тоже должно быть видно
+// (WCAG 2.4.7).
+test('shows the toast close button while it has keyboard focus', async () => {
+  onTestFinished(() => {
+    toast.clear()
+  })
+  const screen = await renderApp()
+  showUndoToast('Операция сохранена', 'Отменить', vi.fn())
+  const undo = screen.getByRole('button', { name: 'Отменить' })
+  await expect.element(undo).toBeVisible()
+
+  undo.element().focus()
+  await userEvent.tab()
+
+  const close = screen.getByRole('button', { name: 'Закрыть' })
+  await expect.element(close).toHaveFocus()
+  await expect.element(close).toHaveStyle({ opacity: '1' })
+})
+
 // Кнопка исчезает вместе с тостом, а с ней и область тостов: фокус не должен упасть на <body>.
 test.for(['Закрыть', 'Отменить'])('moves focus to the screen heading after "%s" in a toast', async (button) => {
   onTestFinished(() => {
@@ -489,7 +519,7 @@ test.for(LANGUAGES)('keeps every undo toast within the reserved height in %s at 
   expect(tooHigh).toEqual([])
 })
 
-test('warns that saved data could not be loaded', async () => {
+test('warns that saved data could not be loaded and restarts on retry', async () => {
   vi.spyOn(keyValueStorage, 'getItem').mockRejectedValueOnce(new Error('DeviceStorage did not answer'))
   vi.spyOn(console, 'error').mockImplementation(() => undefined)
   // Стор после сбоя чтения не пишет, а предупреждение остаётся, пока запись не удалят.
@@ -504,7 +534,22 @@ test('warns that saved data could not be loaded', async () => {
   const alert = screen.getByRole('alert')
   await expect.element(alert).toMatchTextContent('Не удалось загрузить данные')
   await expect.element(alert.getByRole('button')).not.toBeInTheDocument()
-  await expect.element(screen.getByRole('button', { name: 'Повторить' })).toBeVisible()
+
+  // «Повторить» читает данные заново перезапуском. Событие navigate сообщает о перезагрузке и отменяет её: иначе
+  // перезагрузилась бы страница теста.
+  const navigations: string[] = []
+  const cancelNavigation = (event: NavigateEvent) => {
+    event.preventDefault()
+    navigations.push(event.navigationType)
+  }
+  window.navigation.addEventListener('navigate', cancelNavigation)
+  onTestFinished(() => {
+    window.navigation.removeEventListener('navigate', cancelNavigation)
+  })
+
+  await screen.getByRole('button', { name: 'Повторить' }).click()
+
+  await expect.poll(() => navigations).toStrictEqual(['reload'])
 })
 
 // Изменения не записались: предупреждение появляется сразу, «Повторить» записывает их ещё раз и убирает его.

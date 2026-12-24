@@ -90,15 +90,21 @@ export function initTelegram(): boolean {
   backButton.hide.ifAvailable()
   mainButton.setParams.ifAvailable({ isVisible: false })
   settingsButton.mount.ifAvailable()
+  // Клиент для Android при перезагрузке страницы сам убирает пункт «Настройки», а SDK считает его показанным
+  // и повторный show() клиенту не отправил бы.
+  settingsButton.hide.ifAvailable()
   swipeBehavior.mount.ifAvailable()
   // Чтобы приложение не закрылось от случайного вертикального свайпа при прокрутке длинных списков.
   swipeBehavior.disableVertical.ifAvailable()
 
   // Одна синхронизация на всё состояние темы: цвет шапки зависит и от выбора, и от светлой или тёмной темы.
   // Подписка на всю тему, а не на isDark: без фона isDark уже true, и тёмный фон, пришедший после старта,
-  // не изменил бы его, подписчик не сработал бы.
+  // не изменил бы его, подписчик не сработал бы. Синхронизация откладывается до конца рассылки: SDK сообщает о новой
+  // теме (state) раньше, чем обновляет отдельные цвета и isDark, и сразу здесь прочитались бы прежние.
   syncTheme()
-  themeParams.state.sub(syncTheme)
+  themeParams.state.sub(() => {
+    queueMicrotask(syncTheme)
+  })
 
   return true
 }

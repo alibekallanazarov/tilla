@@ -5,7 +5,7 @@ import { Button, Typography } from '@heroui/react'
 import { useTranslation } from 'react-i18next'
 
 import { useGoBack } from '~/shared/lib/router'
-import { isTelegramEnv } from '~/shared/lib/telegram'
+import { isBackButtonAvailable } from '~/shared/lib/telegram'
 
 interface ScreenHeaderProps {
   // Содержимое справа от заголовка, например быстрые действия.
@@ -25,7 +25,7 @@ export function ScreenHeader({ actions, hasBack = true, leading, subtitle, title
 
   return (
     <header className="flex flex-col gap-1 px-1 pb-2">
-      {hasBack && !isTelegramEnv() ? (
+      {hasBack && !isBackButtonAvailable() ? (
         // ghost, а не tertiary: кнопка заменяет нативную «Назад» Telegram и не относится к действиям экрана.
         <Button className="-ms-3 self-start" onPress={handleBack} size="lg" variant="ghost">
           <ChevronLeft aria-hidden />

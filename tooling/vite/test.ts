@@ -60,7 +60,8 @@ export const test = {
         // Сюда попадают только тесты с суффиксом .browser.test.
         include: ['src/**/*.browser.test.{ts,tsx}'],
         name: 'browser',
-        // Стили приложения, StrictMode для render из vitest-browser-react, язык интерфейса и очистка localStorage.
+        // Стили приложения, StrictMode для render из vitest-browser-react, язык интерфейса и очистка
+        // localStorage и sessionStorage.
         setupFiles: ['./vitest.browser.setup.ts'],
       },
     },

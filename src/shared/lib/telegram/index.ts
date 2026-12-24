@@ -12,5 +12,11 @@ export {
   type Theme,
   THEMES,
 } from './environment'
-export { isSettingsButtonAvailable, useBackButton, useMainButton, useSettingsButton } from './hooks'
+export {
+  isBackButtonAvailable,
+  isSettingsButtonAvailable,
+  useBackButton,
+  useMainButton,
+  useSettingsButton,
+} from './hooks'
 export { keyValueStorage, StorageTimeoutError } from './storage'

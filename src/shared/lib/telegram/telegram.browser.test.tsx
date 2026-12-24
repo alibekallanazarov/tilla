@@ -155,8 +155,10 @@ function mainButtonColors() {
 }
 
 // Последний подписчик на тему клиента: так SDK сообщает о её смене после запуска.
-function onThemeChange(): void {
+async function onThemeChange(): Promise<void> {
   sdk.themeParams.state.sub.mock.lastCall?.[0]()
+  // Приложение применяет тему в микрозадаче.
+  await Promise.resolve()
 }
 
 describe('Telegram environment', () => {
@@ -251,10 +253,11 @@ describe('Telegram environment', () => {
   })
 
   // После перезагрузки SDK восстанавливает видимые кнопки прежнего экрана, а приложение начинает с главного.
-  test('hides the Back and Main buttons restored after a reload', () => {
+  test('hides the native buttons restored after a reload', () => {
     initTelegram()
 
     expect(sdk.backButton.hide.ifAvailable).toHaveBeenCalledOnce()
+    expect(sdk.settingsButton.hide.ifAvailable).toHaveBeenCalledOnce()
     expect(sdk.mainButton.setParams.ifAvailable).toHaveBeenCalledWith({ isVisible: false })
     // Скрывать имеет смысл только смонтированные кнопки: до mount SDK не знает их состояния.
     expect(sdk.backButton.mount.ifAvailable.mock.invocationCallOrder[0]).toBeLessThan(
@@ -285,13 +288,13 @@ describe('Telegram environment', () => {
   })
 
   // Цвет шапки зависит и от выбора, и от светлой или тёмной темы: он следует за обоими.
-  test('follows the theme of the Telegram client when it changes', () => {
+  test('follows the theme of the Telegram client when it changes', async () => {
     initTelegram()
     setTelegramTheme('app')
 
     sdk.themeParams.bgColor.mockReturnValue('#ffffff')
     sdk.themeParams.isDark.mockReturnValue(false)
-    onThemeChange()
+    await onThemeChange()
 
     expect(document.documentElement.dataset.theme).toBe('light')
     expect(clientColors().header).toBe(APP_BACKGROUND.light)
@@ -308,13 +311,13 @@ describe('Telegram environment', () => {
   })
 
   // isDark в SDK остаётся true и с пустым фоном, и с тёмным: смену видно только по фону.
-  test('applies a dark background that arrives after start', () => {
+  test('applies a dark background that arrives after start', async () => {
     document.documentElement.dataset.theme = 'light'
     sdk.themeParams.bgColor.mockReturnValue(undefined)
     initTelegram()
 
     sdk.themeParams.bgColor.mockReturnValue('#17212b')
-    onThemeChange()
+    await onThemeChange()
 
     expect(document.documentElement.dataset.theme).toBe('dark')
   })
@@ -339,7 +342,7 @@ describe('Telegram environment', () => {
     expect(document.documentElement).not.toHaveAttribute('data-telegram')
   })
 
-  test('switches to the Telegram colors when the theme arrives after start', () => {
+  test('switches to the Telegram colors when the theme arrives after start', async () => {
     sdk.themeParams.textColor.mockReturnValue(undefined)
     initTelegram()
     setTelegramTheme('telegram')
@@ -347,7 +350,7 @@ describe('Telegram environment', () => {
     expect(document.documentElement).not.toHaveAttribute('data-telegram')
 
     sdk.themeParams.textColor.mockReturnValue('#f5f5f5')
-    onThemeChange()
+    await onThemeChange()
 
     expect(document.documentElement).toHaveAttribute('data-telegram')
   })

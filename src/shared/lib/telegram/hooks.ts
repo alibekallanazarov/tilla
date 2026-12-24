@@ -9,6 +9,11 @@ interface MainButtonOptions {
   text: string
 }
 
+// true, если у клиента есть нативная кнопка «Назад» (Mini Apps 6.1).
+export function isBackButtonAvailable(): boolean {
+  return isTelegramEnv() && backButton.show.isAvailable()
+}
+
 // true, если Telegram показывает нативный пункт «Настройки» в меню Mini App.
 export function isSettingsButtonAvailable(): boolean {
   return isTelegramEnv() && settingsButton.show.isAvailable()
@@ -17,10 +22,10 @@ export function isSettingsButtonAvailable(): boolean {
 // Показывает нативную кнопку «Назад» Telegram, пока передан `onBack`.
 export function useBackButton(onBack: (() => void) | null): void {
   const handleBack = useEffectEvent(() => onBack?.())
-  const isEnabled = onBack !== null && isTelegramEnv()
+  const isEnabled = onBack !== null && isBackButtonAvailable()
 
   useEffect(() => {
-    if (!isEnabled || !backButton.show.isAvailable()) {
+    if (!isEnabled) {
       return
     }
 
