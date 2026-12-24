@@ -86,7 +86,7 @@ describe('by debts', () => {
   })
 
   test('skips a debt without payments ahead', () => {
-    expect(pick({ debts: [debt({ endMonth: '2026-11', type: 'microloan' })] })).toStrictEqual(['budget', null])
+    expect(pick({ debts: [debt({ endMonth: '2026-12', type: 'microloan' })] })).toStrictEqual(['budget', null])
   })
 
   // Один верный ответ из трёх — не зачёт, два — зачёт.

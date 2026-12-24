@@ -82,6 +82,9 @@ test('shows the monthly payment, the overpayment and the total of the loan', asy
   ])
   const overpayment = screen.getByRole('rowgroup').filter({ hasText: 'Переплата' })
   expect(digitsOf(overpayment.element().textContent)).toBe('Переплата1344531712500000')
+  // Последний убывающий платёж: 2 083 333 долга и 2 % от них.
+  const lastPayment = screen.getByRole('rowgroup').filter({ hasText: 'Последний платёж' })
+  expect(digitsOf(lastPayment.element().textContent)).toBe('Последнийплатёж26435552125000')
 })
 
 test('recalculates both schedules when the loan amount changes', async () => {
@@ -116,7 +119,8 @@ test('shows the early repayment hint only when the loan has interest', async () 
   const screen = await renderCalculator()
   const hint = screen.getByText('Досрочное погашение выгоднее всего', { exact: false })
 
-  await expect.element(hint).toBeVisible()
+  // Проценты первого месяца — 1 млн из платежа 2 643 555.
+  await expect.element(hint).toMatchTextContent('В первом аннуитетном платеже 38 % уходит на проценты.')
 
   await screen.getByRole('textbox', { name: 'Сумма кредита, сум' }).click()
   await userEvent.tab()

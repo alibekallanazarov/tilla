@@ -106,6 +106,8 @@ describe('averageMonthlyExpenses', () => {
     ]
 
     expect(averageMonthlyExpenses(transactions, '2026-12')).toBe(200)
+    // Стор ставит новую операцию в начало, а дату можно выбрать любую: порядок операций ничего не значит.
+    expect(averageMonthlyExpenses(transactions.toReversed(), '2026-12')).toBe(200)
   })
 
   test('returns zero without expenses', () => {

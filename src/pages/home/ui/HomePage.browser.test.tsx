@@ -129,6 +129,7 @@ describe('debts', () => {
   // Остаток — 12 платежей, с декабря по ноябрь; доля 2 млн из 8 млн — 25 %, в пределах нормы.
   test('sums the debts and compares their share of income with the norm', async () => {
     add({ amount: 8_000_000, categoryId: 'salary', type: 'income' })
+    add({ amount: 3_000_000, categoryId: 'rent', type: 'expense' })
     addDebt({ payment: 2_000_000 })
     const screen = await renderHomePage()
 
@@ -252,6 +253,8 @@ test('compares the emergency fund with its minimum as shown', async () => {
 
   const fund = screen.getByRole('meter', { name: 'Подушка безопасности' })
   await expect.element(fund).toHaveAttribute('aria-valuetext', 'Месяцев: 3. Ориентир от 3 до 6 месяцев')
+  // Шкала — 6 месяцев: заполнена половина.
+  await expect.element(fund).toHaveAttribute('aria-valuenow', '50')
   await expect.element(screen.getByText('Подушки безопасности хватит', { exact: false })).not.toBeInTheDocument()
 })
 

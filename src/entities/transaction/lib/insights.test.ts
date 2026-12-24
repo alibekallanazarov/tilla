@@ -56,6 +56,13 @@ describe('buildInsights', () => {
     expect(buildInsights(atLimits, 3, true)).toEqual([{ kind: 'allGood' }])
   })
 
+  // Текст совета называет порог: «больше 10 % дохода».
+  test('suggests planning celebrations as soon as they take more than 10% of income', () => {
+    const celebrations = summary({ byCategory: [{ amount: 101, categoryId: 'celebrations' }] })
+
+    expect(buildInsights(celebrations, 4, true)).toEqual([{ kind: 'celebrations' }])
+  })
+
   // 50,2% и 30,2% видно как «50%» и «30%»: совет «больше нормы» рядом с ними противоречил бы числу.
   test('does not warn about shares that round to the limits', () => {
     const nearLimits = summary({
@@ -87,6 +94,12 @@ describe('buildInsights', () => {
     const unsaved = summary({ balance: 600, buckets: { needs: 300, savings: 50, wants: 50 }, expenses: 400 })
 
     expect(buildInsights(unsaved, 4, true)).toEqual([{ amount: 150, kind: 'savingsLow' }])
+  })
+
+  test('asks to save the whole balance when it is just enough', () => {
+    const exact = summary({ balance: 200, buckets: { needs: 500, savings: 0, wants: 300 }, expenses: 800 })
+
+    expect(buildInsights(exact, 4, true)).toEqual([{ amount: 200, kind: 'savingsLow' }])
   })
 
   // 19,6% карточка правила показывает как «20% / 20%»: совет «дойти до 20%» спорил бы с ней.
@@ -135,7 +148,12 @@ describe('buildInsights', () => {
   })
 
   test('does not call a budget without income balanced', () => {
-    const noIncome = summary({ buckets: { needs: 600, savings: 0, wants: 400 }, expenses: 1000, income: 0 })
+    const noIncome = summary({
+      buckets: { needs: 600, savings: 0, wants: 400 },
+      byCategory: [{ amount: 400, categoryId: 'celebrations' }],
+      expenses: 1000,
+      income: 0,
+    })
 
     expect(buildInsights(noIncome, 3, true)).toEqual([])
   })
