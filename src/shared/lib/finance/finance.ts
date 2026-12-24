@@ -41,10 +41,7 @@ export interface GrowthPoint {
 
 export interface LoanPayment {
   interest: number
-  month: number
   payment: number
-  principal: number
-  remaining: number
 }
 
 export interface LoanSchedule {
@@ -137,7 +134,7 @@ export function compoundGrowth({ annualRate, initial, monthly, years }: Compound
 export function differentiatedSchedule(amount: number, annualRate: number, months: number): LoanSchedule {
   const principalPart = months > 0 ? amount / months : 0
 
-  return buildSchedule(amount, months, (_remaining, interest) => principalPart + interest, annualRate)
+  return buildSchedule(amount, months, (interest) => principalPart + interest, annualRate)
 }
 
 // Экономия, если к каждому из `months` платежей добавлять `extra`, пока долг не закроется: сумма платежей
@@ -168,32 +165,27 @@ export function requiredMonthlySaving(target: number, saved: number, months: num
 function buildSchedule(
   amount: number,
   months: number,
-  nextPayment: (remaining: number, interest: number) => number,
+  nextPayment: (interest: number) => number,
   annualRate: number,
 ): LoanSchedule {
   const rate = monthlyRate(annualRate)
   const payments: LoanPayment[] = []
   let remaining = amount
+  // Копятся точные платежи, а не округлённые: за сотни месяцев округление до тийинов набрало бы целый сум.
+  let overpayment = 0
+  let paid = 0
 
   for (let month = 1; month <= months; month++) {
     const interest = remaining * rate
     // Последний платёж закрывает кредит точно и забирает накопленную погрешность округления.
-    const principal = month === months ? remaining : nextPayment(remaining, interest) - interest
+    const principal = month === months ? remaining : nextPayment(interest) - interest
     remaining = Math.max(0, remaining - principal)
-    payments.push({
-      interest: roundMoney(interest),
-      month,
-      payment: roundMoney(principal + interest),
-      principal: roundMoney(principal),
-      remaining: roundMoney(remaining),
-    })
+    overpayment += interest
+    paid += principal + interest
+    payments.push({ interest: roundMoney(interest), payment: roundMoney(principal + interest) })
   }
 
-  const totalPaid = roundMoney(payments.reduce((sum, p) => sum + p.payment, 0))
-
-  // Переплата не бывает отрицательной. Без неё вышло бы −0,01 при ставке 0 (платежи округлены до тийинов)
-  // и минус вся сумма без срока, когда платежей нет.
-  return { overpayment: Math.max(0, roundMoney(totalPaid - amount)), payments, totalPaid }
+  return { overpayment: roundMoney(overpayment), payments, totalPaid: roundMoney(paid) }
 }
 
 // Округляет до сотых (тийин), чтобы в суммах на экране не было шума плавающей точки.

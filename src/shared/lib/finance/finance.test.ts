@@ -52,7 +52,6 @@ describe('loans', () => {
   test('annuity schedule fully repays the loan with equal payments', () => {
     const { overpayment, payments } = annuitySchedule(1_000_000, 12, 12)
 
-    expect(payments.at(-1)?.remaining).toBe(0)
     expect(payments[0]?.payment).toBeCloseTo(payments[5]?.payment ?? 0, 1)
     expect(overpayment).toBeCloseTo(66_185.46, 0)
   })
@@ -66,7 +65,6 @@ describe('loans', () => {
     const annuity = annuitySchedule(1_000_000, 12, 12)
 
     expect(diff.payments[0]?.payment).toBeGreaterThan(diff.payments.at(-1)?.payment ?? Infinity)
-    expect(diff.payments.at(-1)?.remaining).toBe(0)
     expect(diff.overpayment).toBeCloseTo(65_000, 0)
     expect(diff.overpayment).toBeLessThan(annuity.overpayment)
   })
@@ -78,12 +76,15 @@ describe('loans', () => {
     expect(overpayment).toBe(0)
   })
 
-  // Сумма не делится на срок: платежи округлены до тийинов, и без защиты переплата вышла бы −0,01.
+  // Сумма не делится на срок, и платежи графика округлены до тийинов. Итог по округлённым платежам разошёлся бы
+  // с суммой кредита: на 222 месяца вышла бы переплата в 1 сум, на 240 — недостача.
   test.for([
     ['annuity', annuitySchedule],
     ['differentiated', differentiatedSchedule],
   ] as const)('a zero-rate %s loan with rounded payments costs nothing extra', ([, schedule]) => {
-    expect(schedule(1_000_000, 0, 3).overpayment).toBe(0)
+    expect(schedule(1_000_000, 0, 3)).toMatchObject({ overpayment: 0, totalPaid: 1_000_000 })
+    expect(schedule(50_000_000, 0, 222)).toMatchObject({ overpayment: 0, totalPaid: 50_000_000 })
+    expect(schedule(50_000_000, 0, 240)).toMatchObject({ overpayment: 0, totalPaid: 50_000_000 })
   })
 
   // Без срока платежей нет: переплата не должна выйти отрицательной.
