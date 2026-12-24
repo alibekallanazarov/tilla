@@ -135,9 +135,10 @@ export const lessonsUz: Record<LessonId, LessonContent> = {
         heading: 'Qarz yuki meʼyori',
         text:
           'Markaziy bank qarz yukini cheklaydi. Odamning barcha kreditlari boʻyicha toʻlovlari, odatda, ' +
-          'daromadining 50% idan oshmasligi kerak. 2026-yil 1-martdan isteʼmol krediti yoki mikroqarz summasi ham ' +
-          'cheklangan: u oʻrtacha oylik daromadning 8 baravaridan, daromad tasdiqlanmagan boʻlsa 5 baravaridan ' +
-          'oshmasligi kerak. Xotirjam boʻlish uchun yukni bundan ham past, 30% gacha ushlagan maʼqul.',
+          'daromadining 50% idan oshmasligi kerak. 2026-yil 1-martdan isteʼmol kreditlari va mikroqarzlar boʻyicha ' +
+          'umumiy qarz ham cheklangan: yangisi bilan birga u oʻrtacha oylik daromadning 8 baravaridan, daromad ' +
+          'tasdiqlanmagan boʻlsa 5 baravaridan oshmasligi kerak. Xotirjam boʻlish uchun yukni bundan ham past, ' +
+          '30% gacha ushlagan maʼqul.',
       },
       {
         heading: 'Nasiya ham qarz',
