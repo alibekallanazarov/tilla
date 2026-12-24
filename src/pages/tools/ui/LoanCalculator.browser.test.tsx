@@ -45,7 +45,7 @@ function DebtsScreen() {
   return <h1>Debts</h1>
 }
 
-// Суммы форматируются с неразрывными пробелами: строка таблицы сверяется по цифрам.
+// Суммы форматируются с неразрывными пробелами: суммы в таблице сверяются по цифрам.
 function digitsOf(text: null | string): string {
   return (text ?? '').replaceAll(/\s/g, '')
 }
@@ -80,13 +80,13 @@ test('shows the monthly payment, the overpayment and the total of the loan', asy
     'Переплата13445317сум',
     'Всеговыплат63445317сум',
   ])
-  const overpayment = screen.getByRole('row', { exact: false, name: 'Переплата' })
+  const overpayment = screen.getByRole('rowgroup').filter({ hasText: 'Переплата' })
   expect(digitsOf(overpayment.element().textContent)).toBe('Переплата1344531712500000')
 })
 
 test('recalculates both schedules when the loan amount changes', async () => {
   const screen = await renderCalculator()
-  const firstPayment = screen.getByRole('row', { exact: false, name: 'Первый платёж' })
+  const firstPayment = screen.getByRole('rowgroup').filter({ hasText: 'Первый платёж' })
 
   await expect.poll(() => digitsOf(firstPayment.element().textContent)).toBe('Первыйплатёж26435553083333')
 
@@ -98,7 +98,7 @@ test('recalculates both schedules when the loan amount changes', async () => {
 
 test('recalculates the payments when the rate is changed from the keyboard', async () => {
   const screen = await renderCalculator()
-  const firstPayment = screen.getByRole('row', { exact: false, name: 'Первый платёж' })
+  const firstPayment = screen.getByRole('rowgroup').filter({ hasText: 'Первый платёж' })
 
   // Слайдер ставки идёт сразу за суммой кредита; Home ставит минимум, 0 %.
   await screen.getByRole('textbox', { name: 'Сумма кредита, сум' }).click()
@@ -130,8 +130,8 @@ test('shows the early repayment hint only when the loan has interest', async () 
 test('names both payment rows in full', async () => {
   const screen = await renderCalculator()
 
-  await expect.element(screen.getByRole('rowheader', { name: 'Первый платёж' })).toBeVisible()
-  await expect.element(screen.getByRole('rowheader', { name: 'Последний платёж' })).toBeVisible()
+  await expect.element(screen.getByText('Первый платёж')).toBeVisible()
+  await expect.element(screen.getByText('Последний платёж')).toBeVisible()
 })
 
 // Видимый срок сокращён («24 мес.»), а скринридер читает его полностью.

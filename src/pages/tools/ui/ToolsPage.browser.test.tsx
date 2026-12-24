@@ -11,6 +11,27 @@ beforeEach(() => {
   useCalculatorStore.getState().reset()
 })
 
+// Калькулятор с самыми большими суммами на экране 320px: 288px — ширина содержимого.
+async function renderLargestSums(language: string, tab: string) {
+  await i18n.changeLanguage(language)
+  await page.viewport(320, 640)
+  onTestFinished(async () => {
+    await i18n.changeLanguage('ru')
+    // Размер окна тестов по умолчанию.
+    await page.viewport(414, 896)
+  })
+  const { update } = useCalculatorStore.getState()
+  update('compound', { initial: 200_000_000, monthly: 20_000_000, period: 30, rate: 30 })
+  update('installment', { months: 36, payment: 100_000_000, price: 500_000_000 })
+  update('loan', { amount: 1_000_000_000, months: 240, rate: 60 })
+
+  const screen = await renderToolsPage()
+  screen.container.style.width = '288px'
+  await screen.getByRole('tab', { name: tab }).click()
+
+  return screen
+}
+
 // Шапка экрана использует роутер (кнопка «Назад»).
 async function renderToolsPage() {
   const rootRoute = createRootRoute()
@@ -41,33 +62,35 @@ test.for(['ru', 'uz'])('fits every calculator in one row on a narrow screen (%s)
   expect(scroller?.scrollWidth).toBe(scroller?.clientWidth)
 })
 
-// Самые большие суммы калькуляторов: они не переносятся, и на экране 320px две рядом не помещаются в карточку.
-// На узбекском они шире: «soʻm» длиннее, чем «сум».
+// Суммы не переносятся, и на экране 320px две рядом не помещаются в карточку. На узбекском они шире: «soʻm» длиннее,
+// чем «сум».
 test.for([
   { result: '30 yildan keyin', tab: 'Omonat' },
   { result: 'Oylik toʻlov (annuitet)', tab: 'Kredit' },
   { result: 'Nasiya stavkasi, yillik', tab: 'Nasiya' },
 ])('keeps the largest sums inside the result card on a narrow screen ($tab)', async ({ result, tab }) => {
-  await i18n.changeLanguage('uz')
-  await page.viewport(320, 640)
-  onTestFinished(async () => {
-    await i18n.changeLanguage('ru')
-    // Размер окна тестов по умолчанию.
-    await page.viewport(414, 896)
-  })
-  const { update } = useCalculatorStore.getState()
-  update('compound', { initial: 200_000_000, monthly: 20_000_000, period: 30, rate: 30 })
-  update('installment', { months: 36, payment: 100_000_000, price: 500_000_000 })
-  update('loan', { amount: 1_000_000_000, months: 240, rate: 60 })
-  const screen = await renderToolsPage()
-  screen.container.style.width = '288px'
-
-  await screen.getByRole('tab', { name: tab }).click()
+  const screen = await renderLargestSums('uz', tab)
 
   const card = screen.getByText(result).element().closest('.card')
   const sums = [...(card?.querySelectorAll('p.font-display, dl, dd') ?? [])]
   expect(sums.length).toBeGreaterThan(3)
   await expect.poll(() => sums.filter((sum) => sum.scrollWidth > sum.clientWidth)).toStrictEqual([])
+})
+
+// Переплата за 20 лет — больше миллиарда: в строке с подписью две такие суммы вышли бы за край карточки.
+test.for([
+  { language: 'ru', tab: 'Кредит' },
+  { language: 'uz', tab: 'Kredit' },
+])('keeps the largest loan comparison inside the card on a narrow screen ($language)', async ({ language, tab }) => {
+  const screen = await renderLargestSums(language, tab)
+
+  const table = screen.getByRole('table')
+  await expect.element(table).toBeVisible()
+  // Заголовок карточки занимает всю ширину её содержимого.
+  const header = table.element().closest('.card')?.querySelector('.card__header')
+  expect(table.element().getBoundingClientRect().width).toBe(header?.getBoundingClientRect().width)
+  const cells = [...table.element().querySelectorAll('td, th')]
+  expect(cells.filter((cell) => cell.scrollWidth > cell.clientWidth)).toStrictEqual([])
 })
 
 test('opens the savings calculator by default', async () => {

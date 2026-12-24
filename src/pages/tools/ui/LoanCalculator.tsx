@@ -136,40 +136,36 @@ export function LoanCalculator() {
 
       <Card>
         <Card.Header>
-          <CardHeading>{t('tools.compareTitle')}</CardHeading>
+          <CardHeading>{amountLabel(t('tools.compareTitle'))}</CardHeading>
         </Card.Header>
-        {/* Статичное сравнение: обычная таблица (Table из React Aria — для интерактивных гридов). */}
-        <table className="w-full border-collapse text-sm tabular-nums">
+        {/* Статичное сравнение: обычная таблица (Table из React Aria — для интерактивных гридов). Подпись стоит над
+            суммами: рядом с ней две суммы больше миллиарда не помещаются на экране 320px. */}
+        <table className="w-full table-fixed text-sm tabular-nums">
           <thead>
-            <tr className="border-b border-separator">
-              {/* Единица одна на всю таблицу: полные суммы в каждой ячейке не помещаются на экране 320px. */}
-              <td className="py-2 pe-1 text-muted">{t('common.currency')}</td>
-              <th className="py-2 ps-3 text-end font-semibold" scope="col">
+            <tr>
+              <th className="pb-2 text-start font-semibold" scope="col">
                 {t('tools.annuity')}
               </th>
-              <th className="py-2 ps-3 text-end font-semibold" scope="col">
+              <th className="ps-3 pb-2 text-start font-semibold" scope="col">
                 {t('tools.differentiated')}
               </th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-separator">
-            {rows.map((row) => (
-              <tr key={row.label}>
-                <th className="py-2 pe-1 text-start font-normal text-muted" scope="row">
+          {rows.map((row) => (
+            <tbody className="border-t border-separator" key={row.label}>
+              <tr>
+                <th className="pt-2 text-start font-normal text-muted" colSpan={2} scope="rowgroup">
                   {row.label}
                 </th>
-                <td className="py-2 ps-3 text-end whitespace-nowrap">{fmt.amount(row.annuity)}</td>
-                <td
-                  className={classNames(
-                    'py-2 ps-3 text-end whitespace-nowrap',
-                    row.isSaving && 'text-success-soft-foreground',
-                  )}
-                >
+              </tr>
+              <tr>
+                <td className="pb-2">{fmt.amount(row.annuity)}</td>
+                <td className={classNames('ps-3 pb-2', row.isSaving && 'text-success-soft-foreground')}>
                   {fmt.amount(row.differentiated)}
                 </td>
               </tr>
-            ))}
-          </tbody>
+            </tbody>
+          ))}
         </table>
         {/* Без процентов досрочное погашение ничего не экономит: совет о нём неверен. */}
         {interestShare > 0 ? (
