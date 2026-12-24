@@ -2,7 +2,7 @@ import { createMemoryHistory, createRootRoute, createRoute, createRouter, Router
 import i18n from 'i18next'
 import { beforeEach, expect, onTestFinished, test } from 'vitest'
 import { render } from 'vitest-browser-react'
-import { userEvent } from 'vitest/browser'
+import { page, userEvent } from 'vitest/browser'
 
 import { useCalculatorStore } from '../model/store'
 import { ToolsPage } from './ToolsPage'
@@ -39,6 +39,35 @@ test.for(['ru', 'uz'])('fits every calculator in one row on a narrow screen (%s)
   await expect.element(screen.getByRole('tab')).toHaveLength(4)
   const scroller = screen.getByRole('tablist').element().parentElement
   expect(scroller?.scrollWidth).toBe(scroller?.clientWidth)
+})
+
+// Самые большие суммы калькуляторов: они не переносятся, и на экране 320px две рядом не помещаются в карточку.
+// На узбекском они шире: «soʻm» длиннее, чем «сум».
+test.for([
+  { result: '30 yildan keyin', tab: 'Omonat' },
+  { result: 'Oylik toʻlov (annuitet)', tab: 'Kredit' },
+  { result: 'Nasiya stavkasi, yillik', tab: 'Nasiya' },
+])('keeps the largest sums inside the result card on a narrow screen ($tab)', async ({ result, tab }) => {
+  await i18n.changeLanguage('uz')
+  await page.viewport(320, 640)
+  onTestFinished(async () => {
+    await i18n.changeLanguage('ru')
+    // Размер окна тестов по умолчанию.
+    await page.viewport(414, 896)
+  })
+  const { update } = useCalculatorStore.getState()
+  update('compound', { initial: 200_000_000, monthly: 20_000_000, period: 30, rate: 30 })
+  update('installment', { months: 36, payment: 100_000_000, price: 500_000_000 })
+  update('loan', { amount: 1_000_000_000, months: 240, rate: 60 })
+  const screen = await renderToolsPage()
+  screen.container.style.width = '288px'
+
+  await screen.getByRole('tab', { name: tab }).click()
+
+  const card = screen.getByText(result).element().closest('.card')
+  const sums = [...(card?.querySelectorAll('p.font-display, dl, dd') ?? [])]
+  expect(sums.length).toBeGreaterThan(3)
+  await expect.poll(() => sums.filter((sum) => sum.scrollWidth > sum.clientWidth)).toStrictEqual([])
 })
 
 test('opens the savings calculator by default', async () => {

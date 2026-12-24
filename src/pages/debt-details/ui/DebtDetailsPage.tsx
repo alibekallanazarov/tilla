@@ -110,8 +110,8 @@ export function DebtDetailsPage() {
         subtitle={t(`debts.types.${debt.type}`)}
         title={debt.lender}
       />
-      {/* Остаток стоит прямо на странице, как баланс на главной: в карточке не поместилась бы сумма из 12 цифр.
-          Под ним — из чего он сложился: остаток не вводят, а считают по оставшимся платежам. */}
+      {/* Остаток стоит прямо на странице, как баланс на главной. Под ним — из чего он сложился: остаток не вводят,
+          а считают по оставшимся платежам. */}
       <div className="flex flex-col gap-1.5 px-1 pt-3 pb-2">
         <p className="text-sm text-muted">{t('debts.totalBalance')}</p>
         <MoneyFigure value={paymentsLeft * debt.payment} />

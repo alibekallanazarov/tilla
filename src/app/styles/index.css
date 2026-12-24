@@ -279,6 +279,12 @@
   font-size: clamp(2.25rem, 11vw, 3rem);
 }
 
+/* Две суммы под крупным числом. Не сетка: на экране 320px большие суммы рядом не помещаются, и вторая */
+/* переходит на новую строку. */
+@utility figure-pair {
+  @apply flex flex-wrap gap-3 text-sm *:flex-1;
+}
+
 /* Строка списка, которая является ссылкой: одинаковые наведение, нажатие и фокус во всех списках. */
 @utility row-link {
   @apply transition-colors hover:bg-surface-secondary active:bg-surface-secondary;

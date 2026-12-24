@@ -1,5 +1,6 @@
 import { createMemoryHistory, createRootRoute, createRoute, createRouter, RouterProvider } from '@tanstack/react-router'
-import { beforeEach, describe, expect, test, vi } from 'vitest'
+import i18n from 'i18next'
+import { beforeEach, describe, expect, onTestFinished, test, vi } from 'vitest'
 import { render } from 'vitest-browser-react'
 
 import { useDebtStore, type Debt } from '~/entities/debt'
@@ -77,6 +78,24 @@ describe('balance', () => {
     const screen = await renderHomePage()
 
     await expect.poll(() => balanceOf(screen.container)).toContain('Потрачено в этом месяце50 000сум')
+  })
+
+  // Доход и расходы по 12 цифр не помещаются рядом на экране 320px (288px — ширина содержимого). На узбекском суммы
+  // шире: «soʻm» длиннее, чем «сум».
+  test('fits the largest sums on a narrow screen', async () => {
+    await i18n.changeLanguage('uz')
+    onTestFinished(async () => {
+      await i18n.changeLanguage('ru')
+    })
+    add({ amount: 999_999_999_999, categoryId: 'salary', type: 'income' })
+    add({ amount: 111_111_111_111, categoryId: 'rent', type: 'expense' })
+    const screen = await renderHomePage()
+    screen.container.style.width = '288px'
+
+    await expect.element(screen.getByText('999 999 999 999 soʻm')).toBeVisible()
+    const sums = [...screen.container.querySelectorAll('section dl, section dd')]
+    expect(sums).toHaveLength(3)
+    expect(sums.filter((sum) => sum.scrollWidth > sum.clientWidth)).toStrictEqual([])
   })
 
   // Минус уже назван словом «Перерасход».

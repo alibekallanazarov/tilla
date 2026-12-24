@@ -186,7 +186,7 @@ export function HomePage() {
           </Typography.Heading>
           <MoneyFigure className={isOverspent ? 'text-danger' : ''} value={Math.abs(summary.balance)} />
         </div>
-        <dl className="grid grid-cols-2 gap-3 text-sm">
+        <dl className="figure-pair">
           <div>
             <dt className="text-muted">{t('home.income')}</dt>
             {/* Зелёный — только у записанного дохода: нулю нечем радовать. */}

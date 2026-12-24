@@ -65,7 +65,7 @@ export function LoanCalculator() {
         </Card.Header>
         <Card.Content className="gap-4">
           <MoneyFigure durationMs={400} value={firstAnnuity} />
-          <dl className="grid grid-cols-2 gap-3 text-sm">
+          <dl className="figure-pair">
             <div>
               <dt className="text-muted">{t('tools.overpayment')}</dt>
               <dd className="font-semibold tabular-nums">{fmt.money(annuity.overpayment)}</dd>

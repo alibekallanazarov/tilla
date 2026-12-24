@@ -48,7 +48,7 @@ export function InstallmentCalculator() {
               <AnimatedNumber durationMs={400} format={fmt.rate} value={rate} />
             </p>
           )}
-          <dl className="grid grid-cols-2 gap-3 text-sm">
+          <dl className="figure-pair">
             <div>
               <dt className="text-muted">{t('tools.installmentTotal')}</dt>
               <dd className="font-semibold tabular-nums">{fmt.money(total)}</dd>

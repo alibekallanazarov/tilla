@@ -37,7 +37,7 @@ export function CompoundCalculator() {
         </Card.Header>
         <Card.Content className="gap-4">
           <MoneyFigure durationMs={400} value={last.balance} />
-          <dl className="grid grid-cols-2 gap-3 text-sm">
+          <dl className="figure-pair">
             <div>
               <dt className="text-muted">{t('tools.invested')}</dt>
               <dd className="font-semibold tabular-nums">{fmt.money(last.contributed)}</dd>
