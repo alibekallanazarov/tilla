@@ -1,7 +1,8 @@
 import { Toast, toast } from '@heroui/react'
-import { beforeEach, expect, test, vi } from 'vitest'
+import i18n from 'i18next'
+import { beforeEach, expect, onTestFinished, test, vi } from 'vitest'
 import { render } from 'vitest-browser-react'
-import { userEvent } from 'vitest/browser'
+import { page, userEvent } from 'vitest/browser'
 
 import { useProgressStore, XP } from '~/entities/progress'
 import { useTransactionStore } from '~/entities/transaction'
@@ -58,6 +59,26 @@ test('keeps the caret in the middle of the amount and saves the edited sum', asy
     expect(onSuccess).toHaveBeenCalledOnce()
   })
   expect(useTransactionStore.getState().transactions[0]?.amount).toBe(100_000)
+})
+
+// Не поместившийся текст поле прокручивает, и первые цифры суммы пропадают из виду. 288px — ширина содержимого
+// на экране 320px, валюта на узбекском шире, чем на русском, а четвёрка — самая широкая цифра шрифта.
+test.for([8, 9, 12])('shows every digit of a %i-digit amount on a narrow screen', async (digits) => {
+  await page.viewport(288, 640)
+  await i18n.changeLanguage('uz')
+  onTestFinished(async () => {
+    await page.viewport(414, 896)
+    await i18n.changeLanguage('ru')
+  })
+  const screen = await render(<TransactionForm onSuccess={vi.fn()} />)
+  const amount = screen.getByRole('textbox').first()
+
+  await amount.fill('4'.repeat(digits))
+  await document.fonts.ready
+
+  const input = amount.element()
+  // Сумма из одних четвёрок на узбекском шире поля меньше чем на пиксель: первая цифра при этом видна.
+  expect(input.scrollWidth).toBeLessThanOrEqual(input.clientWidth + 1)
 })
 
 // Двойное касание отправляет форму второй раз, пока она ещё не закрылась.
@@ -145,6 +166,7 @@ test('confirms with undo only an edit that moves the operation to another month'
     </>,
   )
 
+  await screen.getByRole('textbox', { name: 'Сумма, сум' }).fill('420000')
   await screen.getByRole('button', { exact: false, name: 'Месяц' }).click()
   await screen.getByRole('option', { name: 'Февраль' }).click()
   await screen.getByRole('button', { name: 'Сохранить' }).click()
@@ -169,11 +191,14 @@ test('shows no toast for an edit within the same month', async () => {
     </>,
   )
 
+  await screen.getByRole('button', { exact: false, name: 'День' }).click()
+  await screen.getByRole('option', { exact: true, name: '16' }).click()
   await screen.getByRole('button', { name: 'Сохранить' }).click()
 
   await vi.waitFor(() => {
     expect(onSuccess).toHaveBeenCalledOnce()
   })
+  expect(useTransactionStore.getState().transactions[0]?.date).toBe('2026-01-16')
   await expect.element(screen.getByRole('button', { name: 'Отменить' })).not.toBeInTheDocument()
 })
 

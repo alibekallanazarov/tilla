@@ -48,6 +48,10 @@ interface TransactionFormProps {
   transaction?: Transaction
 }
 
+// С 9 цифр (11 знаков с пробелами) сумма крупным кеглем не помещается в поле на экране 320px: она набирается мельче,
+// как в MoneyFigure.
+const LONG_AMOUNT_LENGTH = 11
+
 // Одна форма для новой операции и для редактирования сохранённой.
 export function TransactionForm({ children, date, onSuccess, transaction }: Readonly<TransactionFormProps>) {
   const { t } = useTranslation()
@@ -163,7 +167,8 @@ export function TransactionForm({ children, date, onSuccess, transaction }: Read
               {/* Сумма дохода зелёная, как в списке операций: тип виден и по самой сумме. */}
               <InputGroup.Input
                 className={classNames(
-                  'min-w-0 py-3 text-end font-display text-figure font-semibold tracking-tight tabular-nums',
+                  'min-w-0 py-3 text-end font-display font-semibold tracking-tight tabular-nums',
+                  field.value.length >= LONG_AMOUNT_LENGTH ? 'text-2xl' : 'text-figure',
                   type === 'income' && 'text-success-soft-foreground',
                 )}
                 // Метка для RootLayout: при открытии экрана фокус ставится сюда, а не на заголовок.
