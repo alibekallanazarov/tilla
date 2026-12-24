@@ -107,9 +107,12 @@ jobs:
       # браузер хранит их год без перепроверки (immutable); favicon.svg и index.html остаются с заголовком Vercel
       # по умолчанию (max-age=0, must-revalidate), и новая сборка видна сразу. Маршрут стоит в фазе hit, поэтому
       # заголовок получают только найденные файлы: иначе браузер год хранил бы и ответ 404 на чанк прошлой сборки,
-      # и после отката на неё экран не загрузился бы. Порядок маршрутов важен: фаза относится ко всем следующим
-      # (https://vercel.com/docs/build-output-api/configuration#handler-route). continue: true продолжает маршрутизацию
-      # после совпадения, и файл отдаётся как обычно (https://vercel.com/docs/project-configuration/vercel-json#routes).
+      # и после отката на неё экран не загрузился бы. Документация Vercel фазу hit только называет; что её маршруты
+      # выполняются после совпадения с файлом, сказано в сборщике Next.js, который так же кэширует _next/static
+      # (https://github.com/vercel/vercel/blob/main/packages/next/src/index.ts). Порядок маршрутов важен: фаза
+      # относится ко всем следующим (https://vercel.com/docs/build-output-api/configuration#handler-route).
+      # continue: true продолжает маршрутизацию после совпадения, и файл отдаётся как обычно
+      # (https://vercel.com/docs/project-configuration/vercel-json#routes).
       # Ключи JSON — по алфавиту, как в остальных JSON проекта.
       - env:
           # Команда Vercel (Team ID), проект (Project ID) и токен доступа — секреты окружения production.
