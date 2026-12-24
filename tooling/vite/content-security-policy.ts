@@ -4,8 +4,8 @@ import type { Plugin } from 'vite'
 // Сборка публикуется на Vercel готовой (vercel deploy --prebuilt), без своих HTTP-заголовков, поэтому политика
 // передаётся через <meta>. frame-ancestors в <meta> не действует и заголовком не задаётся намеренно: Telegram
 // не публикует адреса клиентов, которые встраивают мини-приложение (README, «Безопасность»).
-// style-src 'unsafe-inline' нужен атрибутам style: через них React Aria позиционирует бегунки слайдеров
-// и всплывающие элементы, а Telegram задаёт свои стили.
+// style-src 'unsafe-inline' нужен элементам <style>, которые вставляют React Aria (нажатия, запрет прокрутки)
+// и SDK Telegram (стили клиента). Стили из пропа style React задаёт через CSSOM, политика их не касается.
 const CONTENT_SECURITY_POLICY = [
   "base-uri 'none'",
   "connect-src 'self'",

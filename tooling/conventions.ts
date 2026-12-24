@@ -123,40 +123,14 @@ const checkPinnedActions = (): void => {
   }
 }
 
-// Образы GitLab CI: Node.js — той же мажорной версии, что в .nvmrc, Playwright — версии playwright (в образе только
-// браузеры своей версии).
-const checkGitlabImages = (node: string | undefined): void => {
-  const playwright = version('node_modules/playwright/package.json')
-  for (const [index, line] of lines('.gitlab-ci.yml').entries()) {
-    const at = `.gitlab-ci.yml:${String(index + 1)}`
-    const nodeImage = /image: node:(\d+)/.exec(line)?.[1]
-    const runtime = /pnpm runtime set node (\d+)/.exec(line)?.[1]
-    const playwrightImage = /mcr\.microsoft\.com\/playwright:v([\d.]+)-/.exec(line)?.[1]
-
-    if (nodeImage !== undefined) {
-      compare(at, 'образ Node.js', nodeImage, node)
-    }
-    if (runtime !== undefined) {
-      compare(at, 'pnpm runtime set node', runtime, node)
-    }
-    if (playwrightImage !== undefined) {
-      compare(at, 'образ Playwright', playwrightImage, playwright)
-    }
-  }
-}
-
 // Версии, которые обновляются вместе (AGENTS.md, «Общее»): точная версия Node.js в devEngines.runtime (на другой pnpm
-// прерывает установку), .nvmrc и README.md, мажорная — в @types/node и образах CI; @tanstack/router-core — той версии,
-// от которой зависит @tanstack/react-router.
+// прерывает установку), .nvmrc и README.md, мажорная — в @types/node; @tanstack/router-core — той версии, от которой
+// зависит @tanstack/react-router.
 const checkVersions = (): void => {
   const exact = pkg.devEngines.runtime.version
-  const node = major(exact)
   compare('.nvmrc', 'версия Node.js', read('.nvmrc').trim(), exact)
   compare('README.md', 'версия Node.js', /Node\.js (\d+\.\d+\.\d+)/.exec(read('README.md'))?.[1], exact)
-  compare('package.json', 'мажорная версия @types/node', major(pkg.devDependencies['@types/node']), node)
-  if (existsSync('.gitlab-ci.yml')) {
-    checkGitlabImages(node)
-  }
+  compare('package.json', 'мажорная версия @types/node', major(pkg.devDependencies['@types/node']), major(exact))
 
   const router = readJson('node_modules/@tanstack/react-router/package.json') as {
     dependencies: Record<string, string>
