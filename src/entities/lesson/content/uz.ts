@@ -362,6 +362,14 @@ export const lessonsUz: Record<LessonId, LessonContent> = {
           'yuqori emasligini tekshiring.',
       },
       {
+        heading: '2027-yildan yangi qoidalar',
+        text:
+          '2027-yil 1-yanvardan doʻkonga sizning oʻrningizga toʻlaydigan nasiya xizmatlari uchun yangi qoidalar ' +
+          'amal qiladi. Muddat 12 oydan oshmasligi kerak, undan uzoqroq muddatga tuzilgan shartnoma kredit ' +
+          'hisoblanadi. Bir yillik ustama, komissiya va jarimalar nasiya summasining yarmidan oshmasligi kerak. ' +
+          'Doʻkonning oʻzi beradigan nasiyaga bu qoidalar har doim ham amal qilmaydi.',
+      },
+      {
         heading: 'Muddatidan oldin toʻlasangiz',
         text:
           'Nasiyani istalgan payt toʻlab yopish mumkin, buning uchun jarima yoʻq. Lekin ustama shu bilan ' +
