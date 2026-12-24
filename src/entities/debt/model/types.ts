@@ -24,8 +24,8 @@ export const debtSchema = z.object({
   payment: z.number().int().positive(),
   paymentDay: z.number().int().min(1).max(MAX_PAYMENT_DAY),
   rate: z.number().nonnegative().max(MAX_DEBT_RATE),
-  // Месяц первого платежа, YYYY-MM: он есть только у долга, условия которого рассчитал калькулятор, пока месяц
-  // последнего платежа не изменили. Без него платежи уже идут.
+  // Месяц первого платежа, YYYY-MM: он есть только у долга, платежи по которому ещё не начались, когда его записали.
+  // Без него платежи уже идут.
   startMonth: z.string().regex(MONTH_KEY_PATTERN).optional(),
   type: z.enum(DEBT_TYPES),
 })

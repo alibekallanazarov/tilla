@@ -21,6 +21,7 @@ export function DebtsPage() {
   const { t } = useTranslation()
   const fmt = useFormatters()
   const debts = useDebtStore((s) => s.debts)
+  const today = todayIso()
 
   return (
     <div className="flex flex-col gap-3">
@@ -35,7 +36,7 @@ export function DebtsPage() {
       ) : (
         <Card className="overflow-hidden p-0">
           <ul className="divide-y divide-separator">
-            {sortByNextPayment(debts, todayIso()).map(({ debt, nextPayment }) => (
+            {sortByNextPayment(debts, today).map(({ debt, nextPayment }) => (
               <li key={debt.id}>
                 <Link className={DEBT_ROW_CLASS_NAME} params={{ debtId: debt.id }} to="/debts/$debtId">
                   <IconTile icon={DEBT_TYPE_ICONS[debt.type]} />
@@ -50,7 +51,7 @@ export function DebtsPage() {
                       {t(`debts.types.${debt.type}`)} ·{' '}
                       {nextPayment === null
                         ? t('debts.ended')
-                        : t('debts.nextPaymentOn', { date: fmt.day(nextPayment) })}
+                        : t('debts.nextPaymentOn', { date: fmt.day(nextPayment, today) })}
                     </span>
                   </span>
                   <ChevronRight aria-hidden className="size-5 text-muted" />

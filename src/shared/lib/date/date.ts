@@ -22,12 +22,17 @@ export function dateInMonth(monthKey: string, day: number): string {
 
 // "5-dekabr" / "5 дек."
 const DAY_PATTERNS: Record<Locale, string> = { ru: 'd MMM', uz: 'd-MMMM' }
+// "2027-yil 5-dekabr" / "5 дек. 2027"
+const DAY_WITH_YEAR_PATTERNS: Record<Locale, string> = { ru: 'd MMM yyyy', uz: "yyyy-'yil' d-MMMM" }
 
 const capitalize = (text: string): string => text.charAt(0).toLocaleUpperCase() + text.slice(1)
 const monthStart = (monthKey: string): Date => parseISO(`${monthKey}-01`)
 
-export function formatDay(isoDate: string, locale: Locale): string {
-  const formatted = format(parseISO(isoDate), DAY_PATTERNS[locale], { locale: DATE_FNS_LOCALES[locale] })
+// С `today` (YYYY-MM-DD) дата другого года получает год: без него «28 дек.» через год читалось бы как дата этого
+// месяца.
+export function formatDay(isoDate: string, locale: Locale, today = isoDate): string {
+  const patterns = isoDate.slice(0, 4) === today.slice(0, 4) ? DAY_PATTERNS : DAY_WITH_YEAR_PATTERNS
+  const formatted = format(parseISO(isoDate), patterns[locale], { locale: DATE_FNS_LOCALES[locale] })
 
   // По узбекской орфографии месяц внутри даты пишется со строчной буквы, а date-fns ставит прописную.
   return locale === 'uz' ? formatted.toLocaleLowerCase('uz') : formatted

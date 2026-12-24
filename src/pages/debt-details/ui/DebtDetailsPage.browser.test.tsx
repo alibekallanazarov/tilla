@@ -220,6 +220,13 @@ test('offers to record payments only from the first month', async () => {
   await expect.element(screen.getByRole('button', { name: 'Записать платёж в бюджет' })).not.toBeInTheDocument()
 })
 
+// Первый платёж через год, в феврале 2028: без года он выглядел бы платежом этого месяца.
+test('shows the year of a next payment that is not this year', async () => {
+  const { screen } = await renderDetailsPage(addDebt({ endMonth: '2028-12', startMonth: '2028-02' }))
+
+  await expect.element(screen.getByText('29 фев. 2028')).toBeVisible()
+})
+
 test('undo removes the expense and lets the payment be recorded again', async () => {
   const { screen } = await renderDetailsPage(addDebt())
   const record = screen.getByRole('button', { name: 'Записать платёж в бюджет' })

@@ -117,6 +117,7 @@ export const ru = {
     paymentsLeft_many: '{{count}} платежей по {{amount}}',
     paymentsLeft_one: '{{count}} платёж по {{amount}}',
     paymentsLeft_other: '{{count}} платежа по {{amount}}',
+    paymentsStarted: 'Платежи уже идут',
     payoffExtra: 'Сверх обычных платежей в месяц',
     payoffHint:
       'График в договоре может отличаться от нашего расчёта. ' +
@@ -136,6 +137,7 @@ export const ru = {
     share: 'Платежи от дохода месяца',
     shareHigh: 'Это выше нормы Центрального банка в 50\u00a0%. Не берите новых долгов, пока не выплатите эти.',
     shareOk: 'Норма Центрального банка: платежи по долгам не больше 50\u00a0% дохода.',
+    startMonth: 'Первый платёж',
     title: 'Долги',
     toDebts: 'К долгам',
     totalBalance: 'Осталось выплатить',
@@ -402,6 +404,7 @@ export const ru = {
     rate: 'Введите ставку от 0 до 100',
     rateDecimals: 'Введите ставку с одним знаком после запятой',
     savedBelowTarget: 'Введите сумму меньше суммы цели',
+    startMonth: 'Выберите месяц не позже последнего платежа',
     titleMissing: 'Введите название',
     withdraw: 'Введите сумму не больше накопленной',
   },

@@ -85,9 +85,11 @@ test('does not repeat the summary of the home screen', async () => {
   await expect.element(screen.getByText('Осталось выплатить')).not.toBeInTheDocument()
 })
 
-// Вид долга назван словом: иконка декоративная. У закончившегося долга платежа в месяц больше нет.
+// Вид долга назван словом: иконка декоративная. У закончившегося долга платежа в месяц больше нет. Дата другого года —
+// с годом: первый платёж через год иначе выглядел бы платежом этого месяца.
 test('lists debts by the next payment with their type, ended ones last', async () => {
   addDebt({ endMonth: '2026-11', lender: 'Друг', type: 'personal' })
+  addDebt({ endMonth: '2028-12', lender: 'Декабрь 2027', startMonth: '2027-12' })
   addDebt({ lender: 'Январь', paymentDay: 10 })
   addDebt({ lender: 'Декабрь', paymentDay: 31, type: 'installment' })
   const screen = await renderDebtsPage()
@@ -96,7 +98,8 @@ test('lists debts by the next payment with their type, ended ones last', async (
   await expect.element(links.first()).toBeVisible()
   expect(links.elements().map((link) => textOf(link))).toStrictEqual([
     'Декабрь1 000 000 сум в месяцРассрочка · Ближайший платёж: 31 дек.',
-    'Январь1 000 000 сум в месяцКредит · Ближайший платёж: 10 янв.',
+    'Январь1 000 000 сум в месяцКредит · Ближайший платёж: 10 янв. 2027',
+    'Декабрь 20271 000 000 сум в месяцКредит · Ближайший платёж: 20 дек. 2027',
     'ДругЛичный долг · Платежи закончились',
   ])
 })

@@ -34,6 +34,15 @@ describe('date helpers', () => {
     expect(formatMonthName(1, 'ru')).toBe('Январь')
   })
 
+  // Без года «28 дек.» через год читалось бы как дата этого месяца.
+  test.for([
+    { expected: { ru: '28 дек.', uz: '28-dekabr' }, isoDate: '2026-12-28' },
+    { expected: { ru: '28 дек. 2027', uz: '2027-yil 28-dekabr' }, isoDate: '2027-12-28' },
+  ])('formats $isoDate with the year only when it is not the current one', ({ expected, isoDate }) => {
+    expect(formatDay(isoDate, 'ru', '2026-12-24')).toBe(expected.ru)
+    expect(formatDay(isoDate, 'uz', '2026-12-24')).toBe(expected.uz)
+  })
+
   // День больше длины месяца — последний день месяца.
   test.for([
     { day: 5, expected: '2026-12-05', month: '2026-12' },

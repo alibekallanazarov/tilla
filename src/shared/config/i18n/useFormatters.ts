@@ -12,7 +12,8 @@ const DURATION_YEARS_FROM_MONTHS = 24
 const MONTHS_IN_YEAR = 12
 
 export interface Formatters extends NumberFormatters {
-  day: (isoDate: string) => string
+  // С `today` дата другого года получает год.
+  day: (isoDate: string, today?: string) => string
   // Срок в месяцах словами: «6 месяцев», «9 лет 11 месяцев».
   duration: (months: number) => string
   month: (monthKey: string) => string
@@ -34,7 +35,7 @@ export function useFormatters(): Formatters & { locale: Locale } {
           thousand: t('common.units.thousand'),
         },
       }),
-      day: (isoDate) => formatDay(isoDate, locale),
+      day: (isoDate, today) => formatDay(isoDate, locale, today),
       duration: (months) => {
         const rest = months % MONTHS_IN_YEAR
 

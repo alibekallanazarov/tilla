@@ -2,7 +2,7 @@ import { beforeEach, expect, test, vi } from 'vitest'
 import { render } from 'vitest-browser-react'
 import { page, userEvent, type Locator } from 'vitest/browser'
 
-import { useDebtStore, type Debt } from '~/entities/debt'
+import { remainingPayments, useDebtStore, type Debt } from '~/entities/debt'
 
 import { DebtForm } from './DebtForm'
 
@@ -61,6 +61,8 @@ test('creates a debt with every field', async () => {
       type: 'personal',
     },
   ])
+  // По умолчанию платежи уже идут: месяц первого не сохраняется.
+  expect(useDebtStore.getState().debts[0]).not.toHaveProperty('startMonth')
 })
 
 test('creates a debt from the given terms', async () => {
@@ -77,10 +79,14 @@ test('creates a debt from the given terms', async () => {
   expect(useDebtStore.getState().debts).toMatchObject([{ ...DRAFT, lender: 'Магазин', paymentDay: 10 }])
 })
 
-// Месяц первого платежа — часть расчёта: с другим месяцем последнего платежи считаются с этого месяца.
-test('forgets the calculated first month when the last one is changed', async () => {
+// Месяц первого платежа виден в форме: другой месяц последнего его не меняет.
+test('keeps the calculated first month when the last one is changed', async () => {
   const onSuccess = vi.fn()
   const screen = await render(<DebtForm draft={DRAFT} onSuccess={onSuccess} />)
+
+  await expect
+    .element(screen.getByRole('button', { exact: false, name: 'Первый платёж' }))
+    .toHaveTextContent('Январь 2027')
 
   await screen.getByRole('textbox', { name: 'Кому должны' }).fill('Магазин')
   await choose(screen.getByRole('button', { exact: false, name: 'День платежа' }), '10')
@@ -90,8 +96,72 @@ test('forgets the calculated first month when the last one is changed', async ()
   await vi.waitFor(() => {
     expect(onSuccess).toHaveBeenCalledOnce()
   })
-  expect(useDebtStore.getState().debts).toMatchObject([{ endMonth: '2028-12' }])
-  expect(useDebtStore.getState().debts[0]).not.toHaveProperty('startMonth')
+  expect(useDebtStore.getState().debts).toMatchObject([{ endMonth: '2028-12', startMonth: '2027-01' }])
+})
+
+// День платежа в этом месяце ещё впереди, но первый платёж — в январе: с января по декабрь 2027 платежей 12, а не 13.
+test('counts the payments from the chosen first month', async () => {
+  vi.setSystemTime(new Date(2026, 11, 23))
+  const onSuccess = vi.fn()
+  const screen = await render(<DebtForm onSuccess={onSuccess} />)
+
+  await screen.getByRole('textbox', { name: 'Кому должны' }).fill('Банк')
+  await screen.getByRole('textbox', { name: 'Платёж в месяц, сум' }).fill('1000000')
+  await choose(screen.getByRole('button', { exact: false, name: 'День платежа' }), '28')
+  await choose(screen.getByRole('button', { exact: false, name: 'Первый платёж' }), 'Январь 2027')
+  await choose(screen.getByRole('button', { exact: false, name: 'Год' }), '2027')
+  await screen.getByRole('button', { name: 'Добавить долг' }).click()
+
+  await vi.waitFor(() => {
+    expect(onSuccess).toHaveBeenCalledOnce()
+  })
+  const { debts } = useDebtStore.getState()
+  expect(debts).toMatchObject([{ endMonth: '2027-12', startMonth: '2027-01' }])
+  expect(debts.map((debt) => remainingPayments(debt, '2026-12-23'))).toStrictEqual([12])
+})
+
+test('offers the next 12 months after the payments that have already started', async () => {
+  const screen = await render(<DebtForm onSuccess={vi.fn()} />)
+
+  await screen.getByRole('button', { exact: false, name: 'Первый платёж' }).click()
+
+  const options = screen.getByRole('option')
+  await expect.element(options.first()).toHaveTextContent('Платежи уже идут')
+  await expect.element(options.nth(1)).toHaveTextContent('Январь 2027')
+  await expect.element(options.last()).toHaveTextContent('Декабрь 2027')
+  expect(options.elements()).toHaveLength(13)
+})
+
+// Последний платёж в декабре 2026 раньше первого, в марте 2027. Ошибка зависит от обоих месяцев: она появляется после
+// ухода из последнего, а не при выборе его месяца и года, и пропадает, когда последний становится позже.
+test('asks for a first payment not later than the last one', async () => {
+  const screen = await render(<DebtForm onSuccess={vi.fn()} />)
+  const startMonth = screen.getByRole('button', { exact: false, name: 'Первый платёж' })
+  const endYear = screen.getByRole('button', { exact: false, name: 'Год' })
+
+  await choose(startMonth, 'Март 2027')
+  await choose(endYear, '2026')
+  await expect.element(startMonth).not.toHaveAccessibleDescription()
+
+  await screen.getByRole('textbox', { name: 'Ставка, % годовых' }).click()
+  await expect.element(startMonth).toHaveAccessibleDescription('Выберите месяц не позже последнего платежа')
+
+  await choose(endYear, '2027')
+  await expect.element(startMonth).not.toHaveAccessibleDescription()
+})
+
+// Первый платёж взят из калькулятора, и его не трогали, а последний сделали раньше: ошибка появляется при отправке.
+test('does not create a debt whose last payment was moved before the first one', async () => {
+  const onSuccess = vi.fn()
+  const screen = await render(<DebtForm draft={DRAFT} onSuccess={onSuccess} />)
+
+  await choose(screen.getByRole('button', { exact: false, name: 'Год' }), '2026')
+  await screen.getByRole('button', { name: 'Добавить долг' }).click()
+
+  await expect
+    .element(screen.getByRole('button', { exact: false, name: 'Первый платёж' }))
+    .toHaveAccessibleDescription('Выберите месяц не позже последнего платежа')
+  expect(onSuccess).not.toHaveBeenCalled()
 })
 
 // Ипотека на 30 лет с первым платежом в следующем месяце: с января 2027 по декабрь 2056.
@@ -174,6 +244,26 @@ test('saves changes to an existing debt', async () => {
     expect(onSuccess).toHaveBeenCalledOnce()
   })
   expect(useDebtStore.getState().debts).toStrictEqual([{ ...debt, payment: 1_000_000 }])
+})
+
+// Месяц первого платежа наступил: дальше долг хранится как любой, платежи по которому уже идут.
+test('shows the payments as started once the first month has come', async () => {
+  vi.setSystemTime(new Date(2027, 0, 5))
+  const debt = { ...SAVED, id: useDebtStore.getState().addDebt(SAVED) }
+  const onSuccess = vi.fn()
+  const screen = await render(<DebtForm debt={debt} onSuccess={onSuccess} />)
+
+  await expect
+    .element(screen.getByRole('button', { exact: false, name: 'Первый платёж' }))
+    .toHaveTextContent('Платежи уже идут')
+
+  await screen.getByRole('button', { name: 'Сохранить' }).click()
+
+  await vi.waitFor(() => {
+    expect(onSuccess).toHaveBeenCalledOnce()
+  })
+  expect(useDebtStore.getState().debts).toMatchObject([{ endMonth: '2027-12' }])
+  expect(useDebtStore.getState().debts[0]).not.toHaveProperty('startMonth')
 })
 
 // Прошедшего месяца нет среди вариантов: поле открывается пустым и просит этот или более поздний.

@@ -111,6 +111,7 @@ export const uz = {
     paymentShort: 'Oylik toʻlov',
     paymentsLeft_one: '{{amount}}dan {{count}} ta toʻlov',
     paymentsLeft_other: '{{amount}}dan {{count}} ta toʻlov',
+    paymentsStarted: 'Toʻlovlar boshlangan',
     payoffExtra: 'Oylik toʻlovlarga qoʻshimcha',
     payoffHint:
       'Shartnomadagi jadval hisobimizdan farq qilishi mumkin. ' +
@@ -129,6 +130,7 @@ export const uz = {
     share: 'Toʻlovlarning oy daromadidagi ulushi',
     shareHigh: 'Bu Markaziy bankning 50% lik meʼyoridan yuqori. Bularni toʻlamaguningizcha yangi qarz olmang.',
     shareOk: 'Markaziy bank meʼyori: qarz toʻlovlari daromadning 50% idan oshmasligi kerak.',
+    startMonth: 'Birinchi toʻlov',
     title: 'Qarzlar',
     toDebts: 'Qarzlarga',
     totalBalance: 'Qolgan qarz',
@@ -401,6 +403,7 @@ export const uz = {
     rate: '0 dan 100 gacha stavkani kiriting',
     rateDecimals: 'Stavkani verguldan keyin bitta raqam bilan kiriting',
     savedBelowTarget: 'Maqsad summasidan kam summani kiriting',
+    startMonth: 'Oxirgi toʻlovdan kech boʻlmagan oyni tanlang',
     titleMissing: 'Nomini kiriting',
     withdraw: 'Yigʻilgan summadan oshmaydigan summani kiriting',
   },

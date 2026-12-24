@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, test, vi } from 'vitest'
 
-import { debtFormSchema } from './schema'
+import { debtFormSchema, PAYMENTS_STARTED } from './schema'
 
 const valid = {
   endMonth: '2027-12',
@@ -8,6 +8,7 @@ const valid = {
   payment: '1 100 000',
   paymentDay: '31',
   rate: '24,5',
+  startMonth: PAYMENTS_STARTED,
   type: 'credit',
 } as const
 
@@ -25,6 +26,22 @@ describe('debtFormSchema', () => {
       rate: 24.5,
       type: 'credit',
     })
+  })
+
+  // Первый платёж в месяце последнего — единственный.
+  test.for(['2027-01', '2027-12'])('keeps the first month %s', (startMonth) => {
+    expect(debtFormSchema.parse({ ...valid, startMonth })).toMatchObject({ startMonth })
+  })
+
+  // Сравнение месяцев не ждёт, пока заполнят остальные поля.
+  test.for([
+    { expected: ['validation.startMonth'], name: 'alone', payment: valid.payment },
+    { expected: ['validation.amount', 'validation.startMonth'], name: 'with a missing payment', payment: '' },
+  ])('rejects a first month later than the last one $name', ({ expected, payment }) => {
+    const result = debtFormSchema.safeParse({ ...valid, payment, startMonth: '2028-01' })
+
+    expect(result.error?.issues.map((issue) => issue.message)).toStrictEqual(expected)
+    expect(result.error?.issues.at(-1)?.path).toStrictEqual(['startMonth'])
   })
 
   // Беспроцентная рассрочка: ставку можно не вводить.
@@ -75,6 +92,8 @@ describe('debtFormSchema', () => {
       lender: ' ',
       payment: '',
       paymentDay: '',
+      // Пока последнего месяца нет, сравнивать первый не с чем.
+      startMonth: '2027-01',
     })
 
     expect(result.error?.issues.map((issue) => issue.message).toSorted()).toStrictEqual([

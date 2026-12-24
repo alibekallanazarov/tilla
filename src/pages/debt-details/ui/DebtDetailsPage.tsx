@@ -53,7 +53,10 @@ export function DebtDetailsPage() {
   const paymentsLeft = remainingPayments(debt, today)
   const rows = [
     { label: t('debts.paymentShort'), value: fmt.money(debt.payment) },
-    { label: t('debts.nextPayment'), value: nextPayment === null ? t('debts.noPayments') : fmt.day(nextPayment) },
+    {
+      label: t('debts.nextPayment'),
+      value: nextPayment === null ? t('debts.noPayments') : fmt.day(nextPayment, today),
+    },
     { label: t('debts.lastPayment'), value: fmt.month(debt.endMonth) },
     // Пустая ставка сохраняется как 0: «0 % годовых» или «Без процентов» читалось бы как условие договора.
     {
