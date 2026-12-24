@@ -1,11 +1,9 @@
-import { CircleQuestion } from '@gravity-ui/icons'
-import { buttonVariants } from '@heroui/react'
-import { getRouteApi, Link, useNavigate } from '@tanstack/react-router'
+import { getRouteApi, useNavigate } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
 
 import { useLessons } from '~/entities/lesson'
 
-import { EmptyState } from '~/shared/ui/empty-state'
+import { NotFoundState } from '~/shared/ui/empty-state'
 
 import { LessonQuiz } from './LessonQuiz'
 
@@ -18,19 +16,7 @@ export function LessonPage() {
   const lesson = useLessons().find((l) => l.id === lessonId)
 
   if (!lesson) {
-    return (
-      <EmptyState
-        // Вне Telegram у вложенного экрана нет кнопки «Назад»: ссылка на главный экран — выход с него.
-        action={
-          <Link className={buttonVariants({ size: 'lg' })} to="/">
-            {t('errors.goHome')}
-          </Link>
-        }
-        icon={CircleQuestion}
-        isPageTitle
-        title={t('errors.notFound')}
-      />
-    )
+    return <NotFoundState title={t('errors.notFound')} />
   }
 
   return (

@@ -1,12 +1,10 @@
-import { CircleQuestion } from '@gravity-ui/icons'
-import { buttonVariants } from '@heroui/react'
-import { getRouteApi, Link } from '@tanstack/react-router'
+import { getRouteApi } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
 
 import { useDebtStore } from '~/entities/debt'
 
 import { useGoBack } from '~/shared/lib/router'
-import { EmptyState } from '~/shared/ui/empty-state'
+import { NotFoundState } from '~/shared/ui/empty-state'
 import { ScreenHeader } from '~/shared/ui/screen-header'
 
 import { DebtForm } from './DebtForm'
@@ -21,20 +19,7 @@ export function DebtEditPage() {
   const goBack = useGoBack('/debts')
 
   if (!debt) {
-    return (
-      <EmptyState
-        // Вне Telegram у вложенного экрана нет кнопки «Назад»: ссылка на главный экран — выход с него.
-        action={
-          <Link className={buttonVariants({ size: 'lg' })} to="/">
-            {t('errors.goHome')}
-          </Link>
-        }
-        icon={CircleQuestion}
-        isPageTitle
-        text={t('debts.notFoundText')}
-        title={t('debts.notFound')}
-      />
-    )
+    return <NotFoundState text={t('debts.notFoundText')} title={t('debts.notFound')} />
   }
 
   return (

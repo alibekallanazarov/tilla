@@ -1,15 +1,14 @@
 import { useRef } from 'react'
 
-import { CircleQuestion } from '@gravity-ui/icons'
-import { Button, buttonVariants } from '@heroui/react'
-import { getRouteApi, Link, useRouter } from '@tanstack/react-router'
+import { Button } from '@heroui/react'
+import { getRouteApi, useRouter } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
 
 import { useTransactionStore } from '~/entities/transaction'
 
 import { useGoBack, waitForNavigation } from '~/shared/lib/router'
 import { haptic } from '~/shared/lib/telegram'
-import { EmptyState } from '~/shared/ui/empty-state'
+import { NotFoundState } from '~/shared/ui/empty-state'
 import { ScreenHeader } from '~/shared/ui/screen-header'
 import { showUndoToast } from '~/shared/ui/undo-toast'
 
@@ -33,20 +32,7 @@ export function TransactionEditPage() {
   const isLeaving = useRef(false)
 
   if (!transaction) {
-    return (
-      <EmptyState
-        // Вне Telegram у вложенного экрана нет кнопки «Назад»: ссылка на главный экран — выход с него.
-        action={
-          <Link className={buttonVariants({ size: 'lg' })} to="/">
-            {t('errors.goHome')}
-          </Link>
-        }
-        icon={CircleQuestion}
-        isPageTitle
-        text={t('editTransaction.notFoundText')}
-        title={t('editTransaction.notFound')}
-      />
-    )
+    return <NotFoundState text={t('editTransaction.notFoundText')} title={t('editTransaction.notFound')} />
   }
 
   // Удаление обратимо, поэтому без вопроса: тост называет результат и даёт вернуть операцию.

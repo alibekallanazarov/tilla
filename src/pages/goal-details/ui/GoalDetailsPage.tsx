@@ -1,6 +1,6 @@
 import { useState } from 'react'
 
-import { CircleQuestion, Pencil } from '@gravity-ui/icons'
+import { Pencil } from '@gravity-ui/icons'
 import { Button, buttonVariants, Card } from '@heroui/react'
 import { getRouteApi, Link, useNavigate } from '@tanstack/react-router'
 import { Trans, useTranslation } from 'react-i18next'
@@ -12,7 +12,7 @@ import { useFormatters } from '~/shared/config'
 import { haptic } from '~/shared/lib/telegram'
 import { Ring } from '~/shared/ui/charts'
 import { Confetti } from '~/shared/ui/confetti'
-import { EmptyState } from '~/shared/ui/empty-state'
+import { NotFoundState } from '~/shared/ui/empty-state'
 import { IconTile } from '~/shared/ui/icon-tile'
 import { ScreenHeader } from '~/shared/ui/screen-header'
 import { showUndoToast } from '~/shared/ui/undo-toast'
@@ -33,20 +33,7 @@ export function GoalDetailsPage() {
   const [celebrationKey, setCelebrationKey] = useState(0)
 
   if (!goal) {
-    return (
-      <EmptyState
-        // Вне Telegram у вложенного экрана нет кнопки «Назад»: ссылка на главный экран — выход с него.
-        action={
-          <Link className={buttonVariants({ size: 'lg' })} to="/">
-            {t('errors.goHome')}
-          </Link>
-        }
-        icon={CircleQuestion}
-        isPageTitle
-        text={t('goals.notFoundText')}
-        title={t('goals.notFound')}
-      />
-    )
+    return <NotFoundState text={t('goals.notFoundText')} title={t('goals.notFound')} />
   }
 
   const progress = goalProgress(goal)

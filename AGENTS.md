@@ -45,7 +45,7 @@ Tilla — Telegram Mini App по финансовой грамотности (Fe
 - Ссылки предзагружают экран сами (`defaultPreload` в `src/app/router/router.ts`, вкладки — `TabBar`). Переход не по `Link` (кнопки Telegram) на экран, который ещё не мог загрузиться (не вкладка и не открытый раньше), предзагружай `router.preloadRoute`, как пункт «Настройки» в `RootLayout`.
 - История хранится в памяти (`createMemoryHistory`), поэтому экран нельзя открыть по адресу: в e2e-тестах и вручную на него переходят с главного экрана.
 - Корневой экран вкладки помечай `staticData: { isTab: true }`: он показывает панель вкладок и скрывает кнопку «Назад» Telegram.
-- Страницы ошибки и 404 — `src/pages/error` и `src/pages/not-found`; обе показываются в корне: 404 — через `defaultNotFoundComponent` и `notFoundMode: 'root'` (`src/app/router/router.ts`), ошибка — через `errorComponent` корневого маршрута (`src/app/routes/__root.tsx`, обёртка `RootErrorLayout` в `src/app/layouts/RootLayout.tsx`).
+- Страницы ошибки и 404 — `src/pages/error` и `src/pages/not-found`; обе показываются в корне: 404 — через `defaultNotFoundComponent` и `notFoundMode: 'root'` (`src/app/router/router.ts`), ошибка — через `errorComponent` корневого маршрута (`src/app/routes/__root.tsx`, обёртка `RootErrorLayout` в `src/app/layouts/RootLayout.tsx`). Экран урока или записи, которых нет, — `NotFoundState` из `~/shared/ui/empty-state`, как у страницы 404.
 
 ## UI: HeroUI v3
 

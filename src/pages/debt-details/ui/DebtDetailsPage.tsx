@@ -1,4 +1,4 @@
-import { CircleQuestion, Pencil } from '@gravity-ui/icons'
+import { Pencil } from '@gravity-ui/icons'
 import { Alert, Button, buttonVariants, Card, Description } from '@heroui/react'
 import { getRouteApi, Link, useRouter } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
@@ -9,7 +9,7 @@ import { useFormatters } from '~/shared/config'
 import { todayIso } from '~/shared/lib/date'
 import { useGoBack, waitForNavigation } from '~/shared/lib/router'
 import { haptic } from '~/shared/lib/telegram'
-import { EmptyState } from '~/shared/ui/empty-state'
+import { NotFoundState } from '~/shared/ui/empty-state'
 import { IconTile } from '~/shared/ui/icon-tile'
 import { MoneyFigure } from '~/shared/ui/money-figure'
 import { ScreenHeader } from '~/shared/ui/screen-header'
@@ -32,20 +32,7 @@ export function DebtDetailsPage() {
   const goBack = useGoBack('/debts')
 
   if (!debt) {
-    return (
-      <EmptyState
-        // Вне Telegram у вложенного экрана нет кнопки «Назад»: ссылка на главный экран — выход с него.
-        action={
-          <Link className={buttonVariants({ size: 'lg' })} to="/">
-            {t('errors.goHome')}
-          </Link>
-        }
-        icon={CircleQuestion}
-        isPageTitle
-        text={t('debts.notFoundText')}
-        title={t('debts.notFound')}
-      />
-    )
+    return <NotFoundState text={t('debts.notFoundText')} title={t('debts.notFound')} />
   }
 
   const today = todayIso()

@@ -1,12 +1,10 @@
-import { CircleQuestion } from '@gravity-ui/icons'
-import { buttonVariants } from '@heroui/react'
-import { getRouteApi, Link } from '@tanstack/react-router'
+import { getRouteApi } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
 
 import { useGoalStore } from '~/entities/goal'
 
 import { useGoBack } from '~/shared/lib/router'
-import { EmptyState } from '~/shared/ui/empty-state'
+import { NotFoundState } from '~/shared/ui/empty-state'
 import { ScreenHeader } from '~/shared/ui/screen-header'
 
 import { GoalForm } from './GoalForm'
@@ -21,20 +19,7 @@ export function GoalEditPage() {
   const goBack = useGoBack('/goals')
 
   if (!goal) {
-    return (
-      <EmptyState
-        // Вне Telegram у вложенного экрана нет кнопки «Назад»: ссылка на главный экран — выход с него.
-        action={
-          <Link className={buttonVariants({ size: 'lg' })} to="/">
-            {t('errors.goHome')}
-          </Link>
-        }
-        icon={CircleQuestion}
-        isPageTitle
-        text={t('goals.notFoundText')}
-        title={t('goals.notFound')}
-      />
-    )
+    return <NotFoundState text={t('goals.notFoundText')} title={t('goals.notFound')} />
   }
 
   return (
