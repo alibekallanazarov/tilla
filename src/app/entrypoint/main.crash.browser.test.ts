@@ -3,12 +3,13 @@ import { expect, test, vi } from 'vitest'
 // Отдельный файл: модуль запуска выполняется один раз. Экран отрисовывается, а падает при следующем обновлении.
 const crash = vi.hoisted<{ trigger?: () => void }>(() => ({}))
 vi.mock(import('~/app/composition'), async () => {
-  const { createElement, useEffect, useState } = await import('react')
+  const { createElement, useLayoutEffect, useState } = await import('react')
 
   return {
     Providers: () => {
       const [error, setError] = useState<Error>()
-      useEffect(() => {
+      // Не useEffect: он выполняется после отрисовки, и тест мог бы увидеть экран раньше, чем появится trigger.
+      useLayoutEffect(() => {
         crash.trigger = () => {
           setError(new Error('crashed'))
         }
