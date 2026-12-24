@@ -131,15 +131,12 @@ export function roundPercent(ratio: number): number {
   return shownPercent(ratio) / 100
 }
 
-// Форматирует число с разделителями ru-RU, без «-0»: Intl пишет минус у отрицательного числа, которое
-// округлилось до нуля (−0,01 → «-0»). Опция signDisplay: 'negative' сделала бы то же, но её нет в Firefox
-// до 116, а он входит в цель сборки Vite (firefox114), и конструктор бросил бы RangeError при загрузке.
-// Порог — половина последнего показанного разряда: меньше него Intl округляет к нулю (halfExpand).
+// Форматирует число с разделителями ru-RU. По умолчанию Intl пишет минус и у отрицательного числа, которое
+// округлилось до нуля (−0,01 → «-0»): signDisplay: 'negative' его убирает.
 function createNumberFormat(maximumFractionDigits: number): (value: number) => string {
-  const format = new Intl.NumberFormat(NUMBER_LOCALE, { maximumFractionDigits })
-  const roundsToZeroBelow = 0.5 / 10 ** maximumFractionDigits
+  const format = new Intl.NumberFormat(NUMBER_LOCALE, { maximumFractionDigits, signDisplay: 'negative' })
 
-  return (value) => format.format(Math.abs(value) < roundsToZeroBelow ? 0 : value)
+  return (value) => format.format(value)
 }
 
 function findCompactStep(value: number): (typeof COMPACT_STEPS)[number] | undefined {
