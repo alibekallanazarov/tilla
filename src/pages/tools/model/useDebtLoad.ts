@@ -67,12 +67,13 @@ export function useDebtLoad(newDebt: NewDebtSearch): DebtLoadState {
   }
 }
 
-// Долг записан по этому расчёту: совпадают вид, платёж и месяцы первого и последнего платежа. Долг, условия которого
+// Долг записан по этому расчёту. Ставка отличает другую покупку с тем же платежом и сроком. Долг, условия которого
 // изменили в форме, уже другой, и калькулятор складывает оба.
 function hasSameTerms(debt: Debt, newDebt: NewDebtSearch): boolean {
   return (
     debt.type === newDebt.type &&
     debt.payment === newDebt.payment &&
+    debt.rate === newDebt.rate &&
     debt.startMonth === newDebt.startMonth &&
     debt.endMonth === newDebt.endMonth
   )

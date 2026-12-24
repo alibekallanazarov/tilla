@@ -29,7 +29,13 @@ function addDebt(debt: Partial<Omit<Debt, 'id'>> = {}): void {
 }
 
 // Кредит по умолчанию (50 млн под 24 % на 24 месяца), добавленный в долги: аннуитет 2 643 555 с января 2027.
-const ADDED_LOAN = { endMonth: '2028-12', payment: 2_643_555, startMonth: '2027-01', type: 'credit' } as const
+const ADDED_LOAN = {
+  endMonth: '2028-12',
+  payment: 2_643_555,
+  rate: 24,
+  startMonth: '2027-01',
+  type: 'credit',
+} as const
 
 function addIncome(amount: number, date = '2026-12-05'): void {
   useTransactionStore.getState().addTransaction({ amount, categoryId: 'salary', date, note: '', type: 'income' })
@@ -303,7 +309,7 @@ test('advises to pay off the debts when they alone are above the norm', async ()
 // 50 млн на 24 месяца с января 2027: под 24 % аннуитет 2 643 554,86, без процентов — 2 083 333,33.
 test.for([
   [24, '/debts/new?endMonth=2028-12&payment=2643555&rate=24&startMonth=2027-01&type=credit'],
-  [0, '/debts/new?endMonth=2028-12&payment=2083333&startMonth=2027-01&type=credit'],
+  [0, '/debts/new?endMonth=2028-12&payment=2083333&rate=0&startMonth=2027-01&type=credit'],
 ] as const)('passes the loan at a %i%% rate to the new debt form', async ([rate, href]) => {
   useCalculatorStore.getState().update('loan', { rate })
   const screen = await renderCalculator()
@@ -368,6 +374,7 @@ test.for([
   ['payment', { payment: 2_643_556 }],
   ['first month', { startMonth: undefined }],
   ['last month', { endMonth: '2028-11' }],
+  ['rate', { rate: 24.1 }],
 ] as const)('adds the payment to a debt with another %s', async ([, debt]) => {
   addDebt({ ...ADDED_LOAN, ...debt })
   const screen = await renderCalculator()

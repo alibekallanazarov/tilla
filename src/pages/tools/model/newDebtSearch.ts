@@ -24,8 +24,8 @@ export function newDebtSearch({ months, payment, rate, type }: CalculatedDebt) {
     endMonth: shiftMonth(thisMonth, months),
     // До целого сума: поле суммы в форме убрало бы десятичную точку, и 12345.67 стало бы 1 234 567.
     payment: Math.round(payment),
-    // Без процентов или выше предела формы ставка не передаётся: поле остаётся пустым.
-    rate: shownRate > 0 && shownRate <= MAX_DEBT_RATE ? shownRate : undefined,
+    // Без процентов или выше предела формы — 0: поле остаётся пустым, и форма сохраняет тот же 0.
+    rate: shownRate <= MAX_DEBT_RATE ? shownRate : 0,
     startMonth: shiftMonth(thisMonth, 1),
     type,
   }
