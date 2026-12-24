@@ -149,7 +149,7 @@ export const lessonsUz: Record<LessonId, LessonContent> = {
       {
         heading: 'Annuitet yoki differensial',
         text:
-          'Annuitetda toʻlov butun muddat davomida bir xil, lekin boshida uning katta qismi foizlarga ketadi. ' +
+          'Annuitetda toʻlov butun muddat davomida bir xil, lekin boshida foizlarga oxiridagidan koʻproq ketadi. ' +
           'Differensial (kamayuvchi) toʻlov boshida yuqoriroq, keyin kamayadi, jami ortiqcha toʻlov ham kamroq ' +
           'chiqadi. Muddatidan oldin toʻlash dastlabki oylarda eng foydali.',
       },

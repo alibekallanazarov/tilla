@@ -163,7 +163,7 @@ test('advises to pay off the debts when they alone are above the norm', async ()
   const status = screen.getByRole('status').filter(DSTI_STATUS)
   await expect.element(status).toBeVisible()
   expect(dstiText(status.element())).toBe(
-    'Вместе с платежом рассрочки долги займут 64 % дохода. Записанные долги уже занимают 56 % дохода, ' +
+    'Вместе с платежом рассрочки долги займут 64 % дохода. Остальные долги уже занимают 56 % дохода, ' +
       'это выше нормы Центрального банка в 50 %. Сначала выплатите их.',
   )
 })

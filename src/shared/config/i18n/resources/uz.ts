@@ -117,7 +117,7 @@ export const uz = {
       'Shartnomadagi jadval hisobimizdan farq qilishi mumkin. ' +
       'Ortiqcha toʻlangan pul qarzning oʻzini kamaytirishini tekshiring.',
     payoffReason:
-      'Stavkasi koʻrsatilgan, navbatdagi toʻlovi shu yoki keyingi oyda boʻlgan ' +
+      'Stavkasi koʻrsatilgan, bittadan koʻp toʻlovi qolgan va navbatdagi toʻlovi shu yoki keyingi oyda boʻlgan ' +
       'kredit va mikroqarzlarni solishtiramiz. ' +
       'Stavka qancha yuqori boʻlsa, ortiqcha toʻlangan har bir soʻm shuncha koʻp foizni kamaytiradi.',
     payoffSavings: 'Qarz yopilguncha har oy {{extra}} koʻproq toʻlasangiz, taxminan {{savings}} tejaysiz.',
@@ -318,7 +318,7 @@ export const uz = {
     depositHint: 'Stavkani inflyatsiya bilan solishtiring. Real daromad taxminan ular orasidagi farqqa teng.',
     differentiated: 'Kamayuvchi',
     dstiDebtsHigh:
-      'Yozilgan qarzlar allaqachon daromadning {{share}} qismini oladi, bu Markaziy bankning 50% lik meʼyoridan ' +
+      'Boshqa qarzlar allaqachon daromadning {{share}} qismini oladi, bu Markaziy bankning 50% lik meʼyoridan ' +
       'yuqori. Bank rad etishi mumkin: avval ularni toʻlang.',
     dstiDiffAdvice: 'Bank rad etishi mumkin: annuitetni tanlang, summani kamaytiring yoki muddatni uzaytiring.',
     dstiDiffAdviceMaxTerm: 'Bank rad etishi mumkin: annuitetni tanlang yoki summani kamaytiring.',
@@ -344,7 +344,7 @@ export const uz = {
     initial: 'Boshlangʻich summa',
     installment: 'Nasiya',
     installmentDebtsHigh:
-      'Yozilgan qarzlar allaqachon daromadning {{share}} qismini oladi, bu Markaziy bankning 50% lik meʼyoridan ' +
+      'Boshqa qarzlar allaqachon daromadning {{share}} qismini oladi, bu Markaziy bankning 50% lik meʼyoridan ' +
       'yuqori. Avval ularni toʻlang.',
     installmentHigh:
       'Bu Markaziy bankning 50% lik meʼyoridan yuqori. ' +

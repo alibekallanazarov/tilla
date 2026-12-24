@@ -221,8 +221,8 @@ test('counts the debt load from a budget income below the field minimum', async 
   addDebt({ payment: 400_000 })
   const screen = await renderCalculator()
 
-  const status = screen.getByRole('status').filter({ hasText: 'Записанные долги' })
-  await expect.poll(() => dstiText(status.element())).toContain('Записанные долги уже занимают 80 % дохода')
+  const status = screen.getByRole('status').filter({ hasText: 'Остальные долги' })
+  await expect.poll(() => dstiText(status.element())).toContain('Остальные долги уже занимают 80 % дохода')
 })
 
 test('shows the new budget income while the calculator stays open', async () => {
@@ -301,8 +301,21 @@ test('advises to pay off the debts when they alone are above the norm', async ()
   const status = screen.getByRole('status').filter({ hasText: 'долги займут' })
   await expect.element(status).toBeVisible()
   expect(dstiText(status.element())).toBe(
-    'Вместе с аннуитетным платежом долги займут 89 % дохода. Записанные долги уже занимают 56 % дохода, ' +
+    'Вместе с аннуитетным платежом долги займут 89 % дохода. Остальные долги уже занимают 56 % дохода, ' +
       'это выше нормы Центрального банка в 50 %. Банк может отказать: сначала выплатите их.',
+  )
+})
+
+// Записан и сам расчёт: все записанные долги занимают 89 %, а 56 % — доля долгов без него.
+test('does not count the loan added to the debts among the other debts', async () => {
+  addDebt(ADDED_LOAN)
+  addDebt({ payment: 4_500_000 })
+  const screen = await renderCalculator()
+
+  const status = screen.getByRole('status').filter({ hasText: 'долги займут' })
+  await expect.element(status).toBeVisible()
+  expect(dstiText(status.element())).toContain(
+    'Вместе с аннуитетным платежом долги займут 89 % дохода. Остальные долги уже занимают 56 % дохода',
   )
 })
 
