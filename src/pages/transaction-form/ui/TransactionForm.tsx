@@ -56,7 +56,7 @@ const LONG_AMOUNT_LENGTH = 11
 export function TransactionForm({ children, date, onSuccess, transaction }: Readonly<TransactionFormProps>) {
   const { t } = useTranslation()
 
-  const { control, handleSubmit, setValue } = useForm<TransactionFormInput, unknown, TransactionFormOutput>({
+  const { control, getValues, handleSubmit, setValue } = useForm<TransactionFormInput, unknown, TransactionFormOutput>({
     // Режим по умолчанию: ошибки появляются при отправке, дальше обновляются при вводе. Не 'onTouched': сумма
     // в фокусе с открытия, и первое же нажатие мимо (переключатель типа) пометило бы её touched и показало
     // ошибку слишком рано.
@@ -66,6 +66,9 @@ export function TransactionForm({ children, date, onSuccess, transaction }: Read
     resolver: zodResolver(transactionFormSchema),
   })
 
+  // Последняя категория каждого типа: тип, переключённый по ошибке и обратно, возвращает выбор, а не категорию
+  // по умолчанию.
+  const lastCategories = useRef(DEFAULT_CATEGORY)
   const type = useWatch({ control, name: 'type' })
   const categories = CATEGORIES.filter((c) => c.type === type)
   // Пополнение цели записывается такой операцией, но дальше они независимы (удаление цели операции сохраняет):
@@ -134,8 +137,9 @@ export function TransactionForm({ children, date, onSuccess, transaction }: Read
           <Segmented
             label={t('addTransaction.typeLabel')}
             onChange={(next: TransactionType) => {
+              lastCategories.current = { ...lastCategories.current, [field.value]: getValues('categoryId') }
               field.onChange(next)
-              setValue('categoryId', DEFAULT_CATEGORY[next], { shouldValidate: true })
+              setValue('categoryId', lastCategories.current[next], { shouldValidate: true })
             }}
             options={typeOptions}
             value={field.value}

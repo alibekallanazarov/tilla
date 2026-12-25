@@ -238,6 +238,27 @@ test('switches categories when the type changes to income', async () => {
   await expect.element(screen.getByRole('radio', { name: /Кафе/ })).not.toBeInTheDocument()
 })
 
+// Тип переключили по ошибке и вернули: выбранная категория не подменяется молча категорией по умолчанию.
+test('returns the chosen category when the type is switched back', async () => {
+  const transaction = {
+    amount: 2_000_000,
+    categoryId: 'rent',
+    date: '2026-12-02',
+    id: 'rent',
+    note: '',
+    type: 'expense',
+  } as const
+  const screen = await render(<TransactionForm onSuccess={vi.fn()} transaction={transaction} />)
+
+  await screen.getByText('Доход').click()
+  await screen.getByText('Подработка').click()
+  await screen.getByText('Расход').click()
+  await expect.element(screen.getByRole('radio', { name: 'Жильё, аренда' })).toBeChecked()
+
+  await screen.getByText('Доход').click()
+  await expect.element(screen.getByRole('radio', { name: 'Подработка' })).toBeChecked()
+})
+
 // Пополнение цели записывается операцией «Сбережения», но правка операции цель не меняет.
 test('says that a savings operation does not change goals', async () => {
   const screen = await render(<TransactionForm onSuccess={vi.fn()} />)
