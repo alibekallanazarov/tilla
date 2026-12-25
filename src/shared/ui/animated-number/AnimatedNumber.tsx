@@ -24,8 +24,11 @@ export function AnimatedNumber({ durationMs = 700, format, value }: Readonly<Ani
     }
 
     let frame = 0
-    const start = performance.now()
+    // Время идёт от первого кадра, а не от performance.now() в эффекте: начало кадра бывает раньше эффекта,
+    // и первое число вышло бы за диапазон.
+    let start: number | undefined
     const tick = (now: number): void => {
+      start ??= now
       const t = Math.min(1, (now - start) / durationMs)
       const eased = 1 - (1 - t) ** 3
       const next = from + (value - from) * eased

@@ -5,6 +5,18 @@ import { AnimatedNumber } from './AnimatedNumber'
 
 const format = (value: number): string => String(Math.round(value))
 
+// Формат, который запоминает все показанные числа: промежуточное число живёт один кадр, и в DOM его не застать.
+function trackShown() {
+  const shown: number[] = []
+  const track = (value: number): string => {
+    shown.push(value)
+
+    return format(value)
+  }
+
+  return { shown, track }
+}
+
 afterEach(() => {
   delete document.documentElement.dataset.reduceMotion
 })
@@ -35,4 +47,40 @@ test('counts up to the new value through intermediate numbers', async () => {
   // Последний кадр после окончания времени анимации ставит точное значение.
   vi.advanceTimersByTime(300)
   await expect.element(screen.getByText('1000')).toBeVisible()
+})
+
+test('counts on from the shown number when the value changes midway', async () => {
+  vi.useFakeTimers({ toFake: ['cancelAnimationFrame', 'performance', 'requestAnimationFrame'] })
+  const { shown, track } = trackShown()
+  const screen = await render(<AnimatedNumber durationMs={500} format={track} value={0} />)
+  await screen.rerender(<AnimatedNumber durationMs={500} format={track} value={1000} />)
+  vi.advanceTimersByTime(250)
+  await expect.poll(() => shown.at(-1)).toBeGreaterThan(500)
+  const midway = shown.at(-1)
+
+  await screen.rerender(<AnimatedNumber durationMs={500} format={track} value={2000} />)
+  const before = shown.length
+  vi.advanceTimersByTime(32)
+
+  await expect.poll(() => shown.length).toBeGreaterThan(before)
+  expect(Math.min(...shown.slice(before))).toBeGreaterThanOrEqual(midway ?? Infinity)
+})
+
+// Кадр получает время своего начала, а оно бывает раньше смены значения: счёт от времени смены начинался бы
+// с числа вне диапазона, иногда с минусом.
+test('never shows a number outside the range it counts through', async () => {
+  const requestFrame = window.requestAnimationFrame.bind(window)
+  vi.spyOn(window, 'requestAnimationFrame').mockImplementation((callback) =>
+    requestFrame(() => {
+      callback(performance.now() - 30)
+    }),
+  )
+  const { shown, track } = trackShown()
+  const screen = await render(<AnimatedNumber durationMs={100} format={track} value={100} />)
+
+  await screen.rerender(<AnimatedNumber durationMs={100} format={track} value={1000} />)
+
+  await expect.element(screen.getByText('1000')).toBeVisible()
+  expect(Math.min(...shown)).toBeGreaterThanOrEqual(100)
+  expect(Math.max(...shown)).toBeLessThanOrEqual(1000)
 })

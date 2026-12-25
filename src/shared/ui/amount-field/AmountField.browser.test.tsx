@@ -37,11 +37,15 @@ test.for([
 test('says the amount is above the maximum while typing', async () => {
   const screen = await renderField()
   const field = screen.getByRole('textbox', { name: 'Сумма, сум' })
+  await expect.element(screen.getByRole('alert')).not.toBeInTheDocument()
 
   await field.fill('5000000')
 
   await expect.element(field).toBeInvalid()
   await expect.element(field).toHaveAccessibleDescription('10 000 – 1 000 000 Введите сумму не больше 1 000 000')
+  // Фокус уже в поле, и новое описание скринридер сам не прочитал бы, а при уходе из поля сумма заменяется
+  // (WCAG 4.1.3).
+  await expect.element(screen.getByRole('alert')).toMatchTextContent('Введите сумму не больше 1 000 000')
 })
 
 // Цифры, которых ещё не хватает до минимума, не ошибка: ввод не закончен.

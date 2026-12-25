@@ -60,7 +60,11 @@ export function AmountField({ label, max, min, onChange, value }: Readonly<Amoun
       <Description className="tabular-nums">
         {formatAmountInput(String(min))} – {maxText}
       </Description>
-      <FieldError>{t('common.amountMax', { max: maxText })}</FieldError>
+      {/* Ошибка появляется при вводе, а при уходе из поля исчезает вместе с исправленной суммой: без роли скринридер
+          её не прочитал бы (WCAG 4.1.3). Роль на вложенном элементе: FieldError свою роль в DOM не передаёт. */}
+      <FieldError>
+        <span role="alert">{t('common.amountMax', { max: maxText })}</span>
+      </FieldError>
     </TextField>
   )
 }
