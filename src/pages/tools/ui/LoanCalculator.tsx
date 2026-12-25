@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next'
 
 import { useFormatters } from '~/shared/config'
 import { classNames } from '~/shared/lib/class-names'
-import { annuitySchedule, differentiatedSchedule, exceedsDstiLimit } from '~/shared/lib/finance'
+import { annuitySchedule, differentiatedSchedule } from '~/shared/lib/finance'
 import { AmountField } from '~/shared/ui/amount-field'
 import { CardHeading } from '~/shared/ui/card-heading'
 import { MoneyFigure } from '~/shared/ui/money-figure'
@@ -33,20 +33,18 @@ export function LoanCalculator() {
   const diff = useMemo(() => differentiatedSchedule(amount, rate, months), [amount, months, rate])
   const firstAnnuity = annuity.payments[0]?.payment ?? 0
   const interestShare = firstAnnuity > 0 ? (annuity.payments[0]?.interest ?? 0) / firstAnnuity : 0
-  const firstDifferentiated = diff.payments[0]?.payment ?? 0
-  // Новый долг и нагрузка — по аннуитету, как главный платёж выше.
+  // Новый долг и нагрузка — по аннуитету, как главный платёж выше. Убывающие платежи нагрузку не увеличивают, хотя
+  // первый из них больше: банк делит все платежи поровну на срок договора (Положение № 3618, пункт 8,
+  // lex.uz/docs/7491592), а в сумме они не больше аннуитетных.
   const newDebt = newDebtSearch({ months, payment: firstAnnuity, rate, type: 'credit' })
   const load = useDebtLoad(newDebt)
-  // Первый убывающий платёж выше аннуитета: при нагрузке в норме по аннуитету он может выйти за неё.
-  const diffDsti = (load.otherPayments + firstDifferentiated) / load.income
-  const isDiffDstiHigh = load.isOk && exceedsDstiLimit(diffDsti)
   // На максимальном сроке совет «увеличьте срок» невыполним: совет называет только то, что можно изменить.
   const isMaxTerm = months >= MAX_MONTHS
 
   const rows = [
     {
       annuity: firstAnnuity,
-      differentiated: firstDifferentiated,
+      differentiated: diff.payments[0]?.payment ?? 0,
       label: t('tools.firstPayment'),
     },
     {
@@ -122,17 +120,7 @@ export function LoanCalculator() {
           shareNew: 'tools.dstiShareNew',
         }}
         newDebt={newDebt}
-      >
-        {isDiffDstiHigh ? (
-          <span className="text-danger">
-            {' '}
-            {t(load.otherPayments > 0 ? 'tools.dstiDiffShareAll' : 'tools.dstiDiffShareNew', {
-              share: fmt.percent(diffDsti),
-            })}{' '}
-            {t(isMaxTerm ? 'tools.dstiDiffAdviceMaxTerm' : 'tools.dstiDiffAdvice')}
-          </span>
-        ) : null}
-      </DebtLoad>
+      />
 
       <Card>
         <Card.Header>

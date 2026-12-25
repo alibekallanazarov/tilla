@@ -320,11 +320,6 @@ export const uz = {
     dstiDebtsHigh:
       'Boshqa qarzlar allaqachon daromadning {{share}} qismini oladi, bu Markaziy bankning 50% lik meʼyoridan ' +
       'yuqori. Bank rad etishi mumkin: avval ularni toʻlang.',
-    dstiDiffAdvice: 'Bank rad etishi mumkin: annuitetni tanlang, summani kamaytiring yoki muddatni uzaytiring.',
-    dstiDiffAdviceMaxTerm: 'Bank rad etishi mumkin: annuitetni tanlang yoki summani kamaytiring.',
-    dstiDiffShareAll:
-      'Birinchi kamayuvchi toʻlov bilan birga qarzlar daromadning {{share}} qismini oladi, bu meʼyordan yuqori.',
-    dstiDiffShareNew: 'Birinchi kamayuvchi toʻlov daromadning {{share}} qismini oladi, bu meʼyordan yuqori.',
     dstiHigh:
       'Bu Markaziy bankning 50% lik meʼyoridan yuqori. ' +
       'Bank rad etishi mumkin: summani kamaytiring yoki muddatni uzaytiring.',

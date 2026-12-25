@@ -1,5 +1,3 @@
-import type { ReactNode } from 'react'
-
 import { ChevronRight } from '@gravity-ui/icons'
 import { buttonVariants, Card, Description } from '@heroui/react'
 import { Link } from '@tanstack/react-router'
@@ -36,8 +34,6 @@ interface DebtLoadMessages {
 }
 
 interface DebtLoadProps {
-  // Дополнение к выводу, например о первом убывающем платеже кредита.
-  children?: ReactNode
   load: DebtLoadState
   // Ключи i18n вывода от калькулятора: они называют его платёж и то, что в нём можно изменить.
   messages: DebtLoadMessages
@@ -46,7 +42,7 @@ interface DebtLoadProps {
 }
 
 // Долговая нагрузка в калькуляторах кредита и рассрочки: доход, платежи по долгам, доля дохода и вывод.
-export function DebtLoad({ children, load, messages, newDebt }: Readonly<DebtLoadProps>) {
+export function DebtLoad({ load, messages, newDebt }: Readonly<DebtLoadProps>) {
   const { t } = useTranslation()
   const fmt = useFormatters()
 
@@ -99,7 +95,6 @@ export function DebtLoad({ children, load, messages, newDebt }: Readonly<DebtLoa
           {exceedsDstiLimit(load.otherShare)
             ? t(messages.debtsHigh, { share: fmt.percent(load.otherShare) })
             : t(adviceKey(load.isOk, messages))}
-          {children}
         </p>
       </div>
       <Link className={ADD_TO_DEBTS_CLASS_NAME} search={newDebt} to="/debts/new">

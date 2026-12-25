@@ -134,8 +134,9 @@ test('shows the early repayment hint only when the loan has interest', async () 
 test('names both payment rows in full', async () => {
   const screen = await renderCalculator()
 
-  await expect.element(screen.getByText('Первый платёж')).toBeVisible()
-  await expect.element(screen.getByText('Последний платёж')).toBeVisible()
+  // Подпись — заголовок двух строк с суммами: иначе скринридер читал бы суммы без неё.
+  await expect.element(screen.getByText('Первый платёж')).toHaveAttribute('scope', 'rowgroup')
+  await expect.element(screen.getByText('Последний платёж')).toHaveAttribute('scope', 'rowgroup')
 })
 
 // Видимый срок сокращён («24 мес.»), а скринридер читает его полностью.
@@ -155,17 +156,14 @@ test('warns when the payment takes more than half of the income', async () => {
   await expect.element(screen.getByText('Это выше нормы Центрального банка', { exact: false })).toBeVisible()
 })
 
-// На максимальном сроке совет «увеличьте срок» невыполним: остаётся уменьшить сумму (или выбрать аннуитет).
-// 50 млн под 24 % на 240 месяцев: аннуитет около 1 009 тыс., первый убывающий платёж 1 208 333.
+// На максимальном сроке совет «увеличьте срок» невыполним: остаётся уменьшить сумму.
+// 50 млн под 24 % на 240 месяцев: аннуитет около 1 009 тыс.
 test.for([
-  [24, 1_000_000, 'Банк может отказать: уменьшите сумму или увеличьте срок.'],
-  [240, 1_000_000, 'Банк может отказать: уменьшите сумму.'],
-  [24, 6_000_000, 'Банк может отказать: выберите аннуитет, уменьшите сумму или увеличьте срок.'],
-  // 46 % по аннуитету, 55 % по первому убывающему платежу.
-  [240, 2_200_000, 'Банк может отказать: выберите аннуитет или уменьшите сумму.'],
-] as const)('suggests only what can be changed at a %i-month term (income %i)', async ([months, income, advice]) => {
+  [24, 'Банк может отказать: уменьшите сумму или увеличьте срок.'],
+  [240, 'Банк может отказать: уменьшите сумму.'],
+] as const)('suggests only what can be changed at a %i-month term', async ([months, advice]) => {
   useCalculatorStore.getState().update('loan', { months })
-  useCalculatorStore.getState().setIncome(income)
+  useCalculatorStore.getState().setIncome(1_000_000)
   const screen = await renderCalculator()
 
   const status = screen.getByRole('status').filter({ hasText: 'платёж занимает' })
@@ -173,27 +171,18 @@ test.for([
   await expect.element(status).toMatchTextContent(advice)
 })
 
-// 50 млн под 24 % на 24 месяца: аннуитет 2 643 555, первый убывающий платёж 3 083 333.
-test.for([
+// 50 млн под 24 % на 24 месяца: аннуитет 2 643 555. Первый убывающий платёж, 3 083 333, выше половины дохода, но банк
+// делит все платежи поровну на срок договора: в среднем убывающие меньше аннуитета (2 604 167).
+test('does not judge the differentiated payments by the first one', async () => {
+  const screen = await renderCalculator()
+
   // 2 643 555 / 5 250 000 = 50,4 %: на экране 50 %, это ещё норма.
-  '5250000',
-  // 44 % по аннуитету, но 51 % по первому убывающему платежу.
-  '6000000',
-])('warns about the first differentiated payment when only it is above the norm (income %s)', async (income) => {
-  const screen = await renderCalculator()
+  await screen.getByRole('textbox', { name: 'Ваш доход в месяц, сум' }).fill('5250000')
 
-  await screen.getByRole('textbox', { name: 'Ваш доход в месяц, сум' }).fill(income)
-
-  await expect.element(screen.getByText('Норма Центрального банка: не больше 50', { exact: false })).toBeVisible()
-  await expect.element(screen.getByText('Первый убывающий платёж занимает', { exact: false })).toBeVisible()
-})
-
-// Доход по умолчанию 8 млн: 33 % по аннуитету и 38,5 % по первому убывающему платежу.
-test('does not warn about the differentiated payment within the norm', async () => {
-  const screen = await renderCalculator()
-
-  await expect.element(screen.getByText('Норма Центрального банка: не больше 50', { exact: false })).toBeVisible()
-  await expect.element(screen.getByText('Первый убывающий платёж занимает', { exact: false })).not.toBeInTheDocument()
+  const status = screen.getByRole('status').filter({ hasText: 'дохода' })
+  await expect
+    .poll(() => dstiText(status.element()))
+    .toBe('Аннуитетный платёж занимает 50 % дохода. Норма Центрального банка: не больше 50 %.')
 })
 
 test('takes the income of this month from the budget', async () => {
@@ -269,20 +258,6 @@ test('adds the payments of current debts to the new payment', async () => {
   )
 })
 
-// С долгом 1 млн: 46 % по аннуитету, 51 % по первому убывающему платежу (3 083 333).
-test('adds the payments of current debts to the first differentiated payment', async () => {
-  addDebt({ payment: 1_000_000 })
-  const screen = await renderCalculator()
-
-  const status = screen.getByRole('status').filter({ hasText: 'долги займут' })
-  await expect.element(status).toBeVisible()
-  expect(dstiText(status.element())).toBe(
-    'Вместе с аннуитетным платежом долги займут 46 % дохода. Норма Центрального банка: не больше 50 %. ' +
-      'Вместе с первым убывающим платежом долги займут 51 % дохода, это выше нормы. ' +
-      'Банк может отказать: выберите аннуитет, уменьшите сумму или увеличьте срок.',
-  )
-})
-
 // Сумма сложилась из записанных долгов: строка ведёт к ним, в том числе с клавиатуры.
 test('opens the debts from the row of their payments', async () => {
   addDebt()
@@ -353,22 +328,6 @@ test('counts the loan added to the debts once until its amount changes', async (
   await expect
     .poll(() => dstiText(status.element()))
     .toContain('Вместе с аннуитетным платежом долги займут 59 % дохода.')
-})
-
-// Кредит добавлен, и с ним есть долг 1 млн: 46 % по аннуитету, 51 % по первому убывающему платежу (3 083 333),
-// который заменяет аннуитетный, а не прибавляется к нему.
-test('replaces the payment of the added loan with the first differentiated payment', async () => {
-  addDebt({ payment: 1_000_000 })
-  addDebt(ADDED_LOAN)
-  const screen = await renderCalculator()
-
-  const status = screen.getByRole('status').filter({ hasText: 'долги займут' })
-  await expect.element(status).toBeVisible()
-  expect(dstiText(status.element())).toBe(
-    'Вместе с аннуитетным платежом долги займут 46 % дохода. Норма Центрального банка: не больше 50 %. ' +
-      'Вместе с первым убывающим платежом долги займут 51 % дохода, это выше нормы. ' +
-      'Банк может отказать: выберите аннуитет, уменьшите сумму или увеличьте срок.',
-  )
 })
 
 // Выше нормы сам добавленный кредит, а не другие долги: совет о его сумме и сроке, как до добавления.
