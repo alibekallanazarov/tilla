@@ -11,7 +11,7 @@ const GROUP_SIZE = 3
 const formatInteger = createNumberFormat(0)
 const formatDecimal = createNumberFormat(1)
 
-export interface FormatWords {
+interface FormatWords {
   currency: string
   units: { billion: string; million: string; thousand: string }
 }
@@ -34,7 +34,7 @@ export interface NumberFormatters {
   rate: (percent: number) => string
 }
 
-export type NumberLocale = keyof typeof PERCENT_SEPARATOR
+type NumberLocale = keyof typeof PERCENT_SEPARATOR
 
 const COMPACT_STEPS = [
   { unit: 'billion', value: 1e9 },

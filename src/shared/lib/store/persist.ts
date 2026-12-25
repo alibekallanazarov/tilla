@@ -3,9 +3,6 @@ import type { PersistOptions, PersistStorage, StorageValue } from 'zustand/middl
 
 import { keyValueStorage, StorageTimeoutError } from '~/shared/lib/telegram'
 
-// Сбой хранилища: стор не прочитал запись ('read') или не смог её записать ('write').
-export type StorageFailure = 'read' | 'write'
-
 interface SafePersistConfig<State, Persisted> {
   // Ключ в хранилище: при его смене сохранённые данные теряются.
   name: string
@@ -14,6 +11,9 @@ interface SafePersistConfig<State, Persisted> {
   schema: z.ZodType<Persisted>
   version: number
 }
+
+// Сбой хранилища: стор не прочитал запись ('read') или не смог её записать ('write').
+type StorageFailure = 'read' | 'write'
 
 // Сбои по ключам сторов и подписчики на их изменение (useSyncExternalStore в RootLayout).
 const failures = new Map<string, StorageFailure>()

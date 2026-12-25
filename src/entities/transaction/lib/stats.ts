@@ -5,17 +5,17 @@ import { getCategory } from '../model/categories'
 import type { CategoryId } from '../model/categoryIds'
 import type { Transaction } from '../model/types'
 
-export interface CategoryTotal {
-  amount: number
-  categoryId: CategoryId
-}
-
 export interface MonthSummary {
   balance: number
   buckets: BucketSplit
   byCategory: CategoryTotal[]
   expenses: number
   income: number
+}
+
+interface CategoryTotal {
+  amount: number
+  categoryId: CategoryId
 }
 
 // Средние расходы в месяц (в сумах) по полным месяцам, где расходы были. Неполные месяцы занижают расходы:

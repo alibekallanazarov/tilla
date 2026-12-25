@@ -1,4 +1,4 @@
-export interface LevelInfo {
+interface LevelInfo {
   // XP, набранные внутри текущего уровня.
   current: number
   level: number
@@ -10,7 +10,7 @@ export interface LevelInfo {
 }
 
 const TITLE_INDEXES = [0, 1, 2, 3, 4, 5] as const
-export type LevelTitleIndex = (typeof TITLE_INDEXES)[number]
+type LevelTitleIndex = (typeof TITLE_INDEXES)[number]
 const XP_PER_LEVEL_STEP = 100
 
 // Ключи названий уровней в словаре по titleIndex: шаблонная строка с числом не даёт типобезопасный ключ i18n.

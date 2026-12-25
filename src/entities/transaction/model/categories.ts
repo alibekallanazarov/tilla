@@ -34,7 +34,7 @@ export interface Category {
 }
 
 // Компонент иконки из Gravity UI.
-export type CategoryIcon = typeof House
+type CategoryIcon = typeof House
 
 export const CATEGORIES: readonly Category[] = [
   { icon: Briefcase, id: 'salary', type: 'income' },

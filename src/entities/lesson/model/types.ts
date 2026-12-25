@@ -17,7 +17,7 @@ export interface LessonMeta {
   minutes: number
 }
 
-export interface QuizQuestion {
+interface QuizQuestion {
   correctIndex: number
   explanation: string
   options: readonly string[]

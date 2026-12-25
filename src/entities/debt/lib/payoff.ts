@@ -4,7 +4,7 @@ import { annuityPrincipal, extraPaymentSavings } from '~/shared/lib/finance'
 import type { Debt } from '../model/types'
 import { remainingPayments } from './schedule'
 
-export interface PayoffAdvice {
+interface PayoffAdvice {
   // Долг, который гасят первым.
   debt: Debt
   // Приблизительная экономия на нём, если каждый месяц платить больше, пока он не закроется.

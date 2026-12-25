@@ -18,14 +18,20 @@ export interface BucketSplit {
 
 export type BudgetBucket = 'needs' | 'savings' | 'wants'
 
-export interface CompoundInput {
+export interface GrowthPoint {
+  balance: number
+  contributed: number
+  year: number
+}
+
+interface CompoundInput {
   annualRate: number
   initial: number
   monthly: number
   years: number
 }
 
-export interface ExtraPaymentInput {
+interface ExtraPaymentInput {
   annualRate: number
   // Сколько платят сверх платежа в месяц.
   extra: number
@@ -33,18 +39,12 @@ export interface ExtraPaymentInput {
   payment: number
 }
 
-export interface GrowthPoint {
-  balance: number
-  contributed: number
-  year: number
-}
-
-export interface LoanPayment {
+interface LoanPayment {
   interest: number
   payment: number
 }
 
-export interface LoanSchedule {
+interface LoanSchedule {
   overpayment: number
   payments: LoanPayment[]
   totalPaid: number

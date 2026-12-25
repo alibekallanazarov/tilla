@@ -11,7 +11,7 @@ import { toLocale, type Locale } from './locales'
 const DURATION_YEARS_FROM_MONTHS = 24
 const MONTHS_IN_YEAR = 12
 
-export interface Formatters extends NumberFormatters {
+interface Formatters extends NumberFormatters {
   // С `today` дата другого года получает год.
   day: (isoDate: string, today?: string) => string
   // Срок в месяцах словами: «6 месяцев», «9 лет 11 месяцев».
