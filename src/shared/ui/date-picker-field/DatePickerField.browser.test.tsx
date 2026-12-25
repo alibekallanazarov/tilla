@@ -56,6 +56,15 @@ test.for([
   await expect.element(screen.getByRole('option', { name: '8' })).not.toBeInTheDocument()
 })
 
+test('offers no months after the latest date in its year', async () => {
+  const screen = await render(<DatePickerField label="Дата" max="2026-03-10" onChange={vi.fn()} value="2026-02-01" />)
+
+  await screen.getByRole('button', { exact: false, name: 'Месяц' }).click()
+
+  await expect.element(screen.getByRole('option').last()).toHaveTextContent('Март')
+  expect(screen.getByRole('option').elements()).toHaveLength(3)
+})
+
 // Список годов начинается 10 лет назад: год более давней операции в нём тоже есть, иначе поле было бы пустым.
 test('shows a date older than the usual range of years', async () => {
   const screen = await render(<DatePickerField label="Дата" onChange={vi.fn()} value="2010-05-05" />)

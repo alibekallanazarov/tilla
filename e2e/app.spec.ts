@@ -237,6 +237,24 @@ test.describe('core flows (browser mode, Uzbek by default)', () => {
     await expect(page.getByRole('option', { name: String(year + 1) })).toHaveCount(0)
   })
 
+  // Дни не помещаются в список целиком: он открывается на выбранном, а не там, где его не видно. Проверяется в e2e,
+  // потому что StrictMode (разработка и Vitest) отменяет прокрутку React Aria. page.clock тоже меняет порядок кадров,
+  // поэтому день выбирается в форме долга, а не берётся из даты операции.
+  test('opens the day list at the selected day', async ({ page }) => {
+    await page.goto('/')
+    await page.getByRole('link', { name: 'Qarz qoʻshish' }).click()
+    const paymentDay = page.getByRole('button', { name: /Toʻlov kuni/ })
+    await paymentDay.click()
+    await page.getByRole('option', { exact: true, name: '25' }).click()
+    await expect(page.getByRole('listbox')).toHaveCount(0)
+
+    await paymentDay.click()
+
+    const selected = page.getByRole('option', { selected: true })
+    await expect(selected).toHaveText('25')
+    await expect(selected).toBeInViewport({ ratio: 1 })
+  })
+
   test('edits an operation from the budget list, deletes it and undoes the deletion', async ({ page }) => {
     await page.goto('/')
     await page.getByRole('link', { name: 'Operatsiya qoʻshish' }).click()

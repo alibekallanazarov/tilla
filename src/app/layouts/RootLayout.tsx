@@ -18,18 +18,13 @@ import { focusScreenHeading } from '~/shared/ui/screen-header'
 
 // Контейнер экрана; ту же ширину держат вкладки в src/widgets/tab-bar.
 const SCREEN_CLASS_NAME = 'mx-auto max-w-xl px-4 pt-[calc(var(--safe-top)+1rem)]'
-// Нижний отступ вложенного экрана: только безопасная область устройства.
+// Нижний отступ вложенного экрана — только безопасная область устройства, экрана вкладки — ещё и панель вкладок.
 const NESTED_SCREEN_CLASS_NAME = 'pb-[calc(var(--safe-bottom)+1rem)]'
+const TAB_SCREEN_CLASS_NAME = 'pb-[calc(var(--tab-bar-height)+var(--safe-bottom)+1.5rem)]'
 // Пока виден тост, низ экрана освобождается под него: тост закрывал бы последний элемент (кнопку «Удалить цель»),
-// и нажать его было бы нельзя до исчезновения тоста. 8rem — самый высокий тост (goals.deleted: две строки текста
-// и кнопка, 116px на 320–375px) и зазор; отступы тоста от края — в src/app/styles/index.css (.toast-region--bottom).
-const SCREEN_PADDING_CLASS_NAME = {
-  nested: { default: NESTED_SCREEN_CLASS_NAME, withToast: 'pb-[calc(var(--safe-bottom)+9rem)]' },
-  tab: {
-    default: 'pb-[calc(var(--tab-bar-height)+var(--safe-bottom)+1.5rem)]',
-    withToast: 'pb-[calc(var(--tab-bar-height)+var(--safe-bottom)+8.5rem)]',
-  },
-} as const
+// и нажать его было бы нельзя до исчезновения тоста. Отступ тоста от края (--toast-bottom), место под него
+// (--toast-space) и прокрутка к фокусу с тем же запасом (scroll-padding-bottom) — в src/app/styles/index.css.
+const TOAST_SCREEN_CLASS_NAME = 'pb-[calc(var(--toast-bottom)+var(--toast-space))]'
 
 // Очередь функции toast — ToastQueue HeroUI (документация: toast, «ToastQueue»): subscribe из документации,
 // visibleToasts из её типов. Оба передают вызов очереди React Aria из toast.getQueue(), по которой видимые тосты
@@ -117,7 +112,7 @@ export function RootLayout() {
   }, [hasSettingsButton, router])
 
   const hasToasts = useSyncExternalStore(subscribeToToasts, hasVisibleToasts)
-  const padding = SCREEN_PADDING_CLASS_NAME[isTabRoute ? 'tab' : 'nested']
+  const paddingClassName = isTabRoute ? TAB_SCREEN_CLASS_NAME : NESTED_SCREEN_CLASS_NAME
 
   const storageFailure = useSyncExternalStore(subscribeToStorageFailure, getStorageFailure)
   // Предупреждение исчезает вместе с кнопкой «Повторить», на которой стоял фокус.
@@ -128,11 +123,9 @@ export function RootLayout() {
       {/* key по пути заново проигрывает анимацию появления; она есть только у вложенных экранов,
           корневые экраны вкладок переключаются на месте. */}
       <main
-        // Нижний отступ: панель вкладок на корневых экранах вкладок, на вложенных — только безопасная область;
-        // пока виден тост — и место под него.
         className={classNames(
           SCREEN_CLASS_NAME,
-          hasToasts ? padding.withToast : padding.default,
+          hasToasts ? TOAST_SCREEN_CLASS_NAME : paddingClassName,
           !isTabRoute && 'motion-safe:animate-screen-in',
         )}
         key={pathname}
@@ -187,7 +180,7 @@ function RootShell({ children }: Readonly<PropsWithChildren>) {
       {/* Подписи области тостов и кнопки закрытия заданы сами: их перевод берётся из React Aria, а узбекского
           у него нет, скринридер прочитал бы «1 notification.» и «Close». Для кнопки нужна своя разметка тоста
           (документация Toast, «Custom Toast»); из разметки по умолчанию повторены используемые части:
-          индикатор, заголовок, описание, действие; индикатора загрузки и своей иконки нет.
+          индикатор, заголовок, действие; описания, индикатора загрузки и своей иконки у тостов приложения нет.
           Кнопка исчезает вместе с тостом. Фокус с клавиатуры HeroUI переводит на ближайший оставшийся тост
           (в layout-эффекте уходящего), а фокус после касания или клика, как и фокус в последнем тосте, снимает:
           его подхватывает focusScreenHeading. При prefers-reduced-motion тост уходит без анимации и без этого
@@ -199,7 +192,6 @@ function RootShell({ children }: Readonly<PropsWithChildren>) {
             <Toast.Indicator variant={item.content.variant} />
             <Toast.Content>
               <Toast.Title>{item.content.title}</Toast.Title>
-              {item.content.description ? <Toast.Description>{item.content.description}</Toast.Description> : null}
             </Toast.Content>
             {item.content.actionProps ? (
               <Toast.ActionButton

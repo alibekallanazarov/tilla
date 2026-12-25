@@ -9,7 +9,7 @@ import {
 } from '@tanstack/react-router'
 import i18n from 'i18next'
 import { assert, beforeEach, expect, onTestFinished, test, vi } from 'vitest'
-import { render } from 'vitest-browser-react'
+import { render, type RenderResult } from 'vitest-browser-react'
 import { page, userEvent } from 'vitest/browser'
 
 import { useDebtStore } from '~/entities/debt'
@@ -450,6 +450,13 @@ test.for([375, 1000])('keeps the toast icon level with its text at %ipx', async 
   expect(middle(icon)).toBeCloseTo(middle(title.element()), 0)
 })
 
+// Верх тоста там, где он встанет: пока он въезжает снизу, его место считается от низа области тостов.
+function restingToastTop(screen: RenderResult, toastElement: Element): number {
+  const region = screen.getByRole('region', { name: 'Уведомления' }).element()
+
+  return region.getBoundingClientRect().bottom - toastElement.getBoundingClientRect().height
+}
+
 // На 375px тост пополнения высотой 100px, а тост удаления цели в две строки — 116px: без места под тостом
 // последняя кнопка экрана цели и последняя цель в списке оказались бы под ним, и нажать их было бы нельзя.
 test('keeps the end of the screen above a toast', async () => {
@@ -468,10 +475,7 @@ test('keeps the end of the screen above a toast', async () => {
     await expect.element(toastElement).toBeVisible()
 
     window.scrollTo(0, document.documentElement.scrollHeight)
-    // Тост въезжает снизу, поэтому верх считается по месту, где он встанет: низ области тостов минус его высота.
-    const region = screen.getByRole('region', { name: 'Уведомления' }).element().getBoundingClientRect()
-    const toastTop = region.bottom - toastElement.element().getBoundingClientRect().height
-    expect(element.getBoundingClientRect().bottom).toBeLessThanOrEqual(toastTop)
+    expect(element.getBoundingClientRect().bottom).toBeLessThanOrEqual(restingToastTop(screen, toastElement.element()))
   }
 
   await screen.getByRole('link', { name: 'Цели' }).click()
@@ -487,7 +491,62 @@ test('keeps the end of the screen above a toast', async () => {
   await expectAboveToast('Цель удалена', screen.getByRole('link', { exact: false, name: 'Учёба' }).element())
 })
 
-// Отступ под тост (SCREEN_PADDING_CLASS_NAME) рассчитан на тост высотой 116px: тост с текстом длиннее
+test('shows a toast above the tab bar', async () => {
+  onTestFinished(() => {
+    toast.clear()
+  })
+  const screen = await renderApp()
+
+  showUndoToast('Операция сохранена', 'Отменить', vi.fn())
+
+  await expect.element(screen.getByRole('alertdialog')).toBeVisible()
+  // Место самого тоста меняется, пока он въезжает: сверяется низ области, у которого он встанет.
+  const region = screen.getByRole('region', { name: 'Уведомления' }).element().getBoundingClientRect()
+  const tabBar = screen.getByRole('navigation', { name: 'Разделы' }).element().getBoundingClientRect()
+  expect(region.bottom).toBeLessThan(tabBar.top)
+})
+
+// WCAG 2.4.11: пока виден тост, элемент, на который перешли клавишей Tab, прокручивается выше него.
+test.for([
+  { link: 'Цели', path: 'tab', screenName: 'Цели' },
+  { link: 'К долгам', path: 'nested', screenName: 'Долги' },
+] as const)('scrolls the focused element above a toast on a $path screen', async ({ link, screenName }) => {
+  await page.viewport(375, 640)
+  onTestFinished(async () => {
+    toast.clear()
+    await page.viewport(414, 896)
+  })
+  for (const name of ['Банк', 'Ипотека', 'Магазин', 'Машина', 'Отпуск', 'Телефон', 'Техника', 'Учёба']) {
+    useGoalStore.getState().addGoal({ deadline: '2099-01', icon: 'home', saved: 0, target: 6_000_000, title: name })
+    useDebtStore
+      .getState()
+      .addDebt({ endMonth: '2099-01', lender: name, payment: 100_000, paymentDay: 5, rate: 0, type: 'installment' })
+  }
+
+  const screen = await renderApp()
+  await screen.getByRole('link', { name: link }).first().click()
+  await expect.element(screen.getByRole('heading', { level: 1, name: screenName })).toBeVisible()
+
+  showUndoToast('Операция сохранена', 'Отменить', vi.fn())
+  const toastElement = screen.getByRole('alertdialog')
+  await expect.element(toastElement).toBeVisible()
+  const rows = screen.getByRole('main').getByRole('listitem').getByRole('link').elements()
+  expect(rows).toHaveLength(8)
+  rows[0]?.focus({ preventScroll: true })
+  const covered: string[] = []
+
+  for (const row of rows.slice(1)) {
+    await userEvent.tab()
+    expect(document.activeElement).toBe(row)
+    if (row.getBoundingClientRect().bottom > restingToastTop(screen, toastElement.element())) {
+      covered.push(row.textContent)
+    }
+  }
+
+  expect(covered).toStrictEqual([])
+})
+
+// Отступ под тост (--toast-space) рассчитан на тост высотой 116px: тост с текстом длиннее
 // на любом языке и на узком экране закрыл бы низ экрана, и отступ пришлось бы увеличить.
 const LANGUAGES = ['ru', 'uz'] as const
 

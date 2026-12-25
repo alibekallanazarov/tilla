@@ -168,15 +168,28 @@
 
     /* Раскладка приложения. Высота панели вкладок — вместе с её верхней границей (TabBar.browser.test.tsx). */
     --tab-bar-height: calc(4.375rem + 1px);
+    /* Место под тост: самый высокий (goals.deleted: две строки текста и кнопка, 116px на 320–375px) и зазор. */
+    --toast-space: 8rem;
+    /* Отступ тоста от нижнего края: 1rem, как у HeroUI, и безопасная зона (@heroui/styles, toast.css). */
+    --toast-bottom: calc(var(--safe-bottom) + 1rem);
     /* Полноэкранный режим: вырез устройства и элементы управления Telegram; в обычном режиме оба равны 0. */
     --safe-top: calc(var(--tg-viewport-safe-area-inset-top, 0px) + var(--tg-viewport-content-safe-area-inset-top, 0px));
     --safe-bottom: max(var(--tg-viewport-safe-area-inset-bottom, 0px), env(safe-area-inset-bottom, 0px));
   }
 
-  /* Фокус с клавиатуры прокручивает страницу с учётом панели вкладок: иначе поле у нижнего края */
-  /* оставалось бы под ней (WCAG 2.4.11). */
   :root:has([data-tab-bar]) {
+    /* На экранах вкладок тост стоит над панелью вкладок, а не перекрывает её. */
+    --toast-bottom: calc(var(--tab-bar-height) + var(--safe-bottom) + 0.5rem);
+
+    /* Фокус с клавиатуры прокручивает страницу с учётом панели вкладок: иначе поле у нижнего края */
+    /* оставалось бы под ней (WCAG 2.4.11). */
     scroll-padding-bottom: calc(var(--tab-bar-height) + var(--safe-bottom));
+  }
+
+  /* То же с тостом: он 10 секунд закрывал бы элемент в фокусе. Правило стоит после предыдущего: */
+  /* специфичность у них одинаковая. */
+  :root:has(.toast) {
+    scroll-padding-bottom: calc(var(--toast-bottom) + var(--toast-space));
   }
 }
 
@@ -204,6 +217,17 @@
     min-height: 2.75rem;
   }
 
+  /* Прокручивается сам список, а не попап вокруг него, как у HeroUI. React Aria запоминает прокрутку списка, когда */
+  /* пересчитывает высоту попапа (useOverlayPosition, scrollRef), а прокрутка попапа при этом терялась: длинный */
+  /* список открывался не на выбранном пункте, и его не было видно. */
+  .select__popover {
+    @apply flex overflow-hidden;
+  }
+
+  .select__popover .list-box {
+    @apply scroll-py-1 scrollbar overflow-y-auto overscroll-contain;
+  }
+
   /* Дорожка слайдера сохраняет толщину; нажатие принимает прозрачная область вокруг неё. */
   .slider__track::before {
     position: absolute;
@@ -211,14 +235,8 @@
     content: '';
   }
 
-  /* HeroUI ставит тосты в 1rem от края; безопасную зону учитывает отступ области (@heroui/styles, toast.css). */
   .toast-region--bottom {
-    bottom: calc(var(--safe-bottom) + 1rem);
-  }
-
-  /* На экранах вкладок тост стоит над панелью вкладок, а не перекрывает её. */
-  :root:has([data-tab-bar]) .toast-region--bottom {
-    bottom: calc(var(--tab-bar-height) + var(--safe-bottom) + 0.5rem);
+    bottom: var(--toast-bottom);
   }
 
   /* С sm кнопка «Отменить» стоит в одной строке с текстом, и строка высотой с кнопку (44px). HeroUI центрирует */
