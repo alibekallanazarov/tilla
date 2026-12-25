@@ -49,7 +49,7 @@ describe('loans', () => {
     expect(annuityPayment(1200, 0, 12)).toBe(100)
   })
 
-  test('annuity schedule fully repays the loan with equal payments', () => {
+  test('annuity schedule has equal payments', () => {
     const { overpayment, payments } = annuitySchedule(1_000_000, 12, 12)
 
     expect(payments[0]?.payment).toBeCloseTo(payments[5]?.payment ?? 0, 1)

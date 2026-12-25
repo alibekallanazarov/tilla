@@ -510,6 +510,7 @@ describe('Telegram buttons', () => {
     await screen.rerender(<BackButtonUser onBack={null} />)
 
     expect(sdk.backButton.hide.ifAvailable).toHaveBeenCalledTimes(hideCalls + 1)
+    expect(clickListeners.has('back')).toBe(false)
   })
 
   test('wires the Settings button', async () => {
@@ -521,6 +522,12 @@ describe('Telegram buttons', () => {
     clickListeners.get('settings')?.()
 
     expect(onClick).toHaveBeenCalledOnce()
+
+    const hideCalls = sdk.settingsButton.hide.ifAvailable.mock.calls.length
+    await screen.unmount()
+
+    expect(sdk.settingsButton.hide.ifAvailable).toHaveBeenCalledTimes(hideCalls + 1)
+    expect(clickListeners.has('settings')).toBe(false)
   })
 })
 

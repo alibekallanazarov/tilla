@@ -1,7 +1,7 @@
 import { useState } from 'react'
 
 import { I18nProvider } from '@heroui/react'
-import { expect, test } from 'vitest'
+import { assert, expect, test } from 'vitest'
 import { render } from 'vitest-browser-react'
 import { userEvent } from 'vitest/browser'
 
@@ -40,4 +40,16 @@ test('announces the value in the app language, not the browser one', async () =>
   await userEvent.keyboard('{ArrowRight}')
 
   await expect.element(slider).toHaveAttribute('aria-valuetext', '27 oy')
+})
+
+// Дорожка тоньше пальца: нажатие принимает область 44px вокруг неё (слой components в src/app/styles/index.css).
+test('accepts a tap next to the thin track', async () => {
+  const screen = await render(<MonthsSlider />)
+  const track = screen.container.querySelector('[data-slot="slider-track"]')
+  assert(track instanceof HTMLElement)
+
+  await userEvent.click(track, { position: { x: track.clientWidth / 2, y: -10 } })
+
+  // Середина шкалы от 3 до 240 с шагом 3.
+  await expect.element(screen.getByRole('slider', { name: 'Muddat' })).toHaveAttribute('aria-valuetext', '123 oy')
 })

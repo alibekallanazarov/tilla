@@ -125,6 +125,16 @@ test('celebrates only the top-up that reaches the goal', async () => {
   await screen.getByRole('button', { name: '+1 млн' }).click()
 
   await expect.poll(() => fallingPieces().length).toBeGreaterThan(0)
+
+  // Залп закончился, пополнение отменили: цель, достигнутая снова, празднуется снова.
+  for (const animation of fallingPieces()) {
+    animation.finish()
+  }
+  await expect.poll(() => fallingPieces().length).toBe(0)
+  await screen.getByRole('button', { name: 'Отменить' }).click()
+  await screen.getByRole('button', { name: '+1 млн' }).click()
+
+  await expect.poll(() => fallingPieces().length).toBeGreaterThan(0)
 })
 
 test('returns the deleted goal to its place in the list when deletion is undone', async () => {

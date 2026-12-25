@@ -14,20 +14,18 @@ function entriesOf(value: unknown, prefix = ''): [string, string][] {
   return Object.entries(value).flatMap(([key, nested]) => entriesOf(nested, prefix ? `${prefix}.${key}` : key))
 }
 
-// Подстановки и теги строк по ключу: { 'goals.preview': {'<b>', '{{amount}}'} }. Плюральные формы одного ключа
-// собраны вместе: у языков разные плюральные категории.
-function placeholdersOf(dictionary: unknown): Record<string, Set<string>> {
-  const placeholders: Record<string, Set<string>> = {}
+// Части строк, найденные по шаблону: { 'goals.preview': {'</b> <b> {{amount}}'} }. Плюральные формы одного ключа
+// собраны вместе (у языков разные плюральные категории), но не склеены: форма, потерявшая часть, даст второй вариант.
+function partsOf(dictionary: unknown, pattern: RegExp): Record<string, Set<string>> {
+  const parts: Record<string, Set<string>> = {}
 
   for (const [key, text] of entriesOf(dictionary)) {
-    const found = (placeholders[key.replace(PLURAL_SUFFIX, '')] ??= new Set())
-
-    for (const [placeholder] of text.matchAll(/\{\{\w+\}\}|<\w+>/g)) {
-      found.add(placeholder)
-    }
+    const variants = (parts[key.replace(PLURAL_SUFFIX, '')] ??= new Set())
+    const found = Array.from(text.matchAll(pattern), ([part]) => part.replaceAll(/\s/g, ''))
+    variants.add(found.toSorted((a, b) => a.localeCompare(b)).join(' '))
   }
 
-  return placeholders
+  return parts
 }
 
 // Плюральные формы каждого ключа: { 'common.months': ['few', 'many', 'one', 'other'] }.
@@ -51,7 +49,16 @@ function pluralForms(value: unknown, prefix = ''): Record<string, string[]> {
 describe('dictionaries', () => {
   // Типы проверяют подстановки только русских строк: с опечаткой в узбекской на экране осталось бы «{{amount}}».
   test('uz and ru have the same keys, placeholders and tags', () => {
-    expect(placeholdersOf(uz)).toStrictEqual(placeholdersOf(ru))
+    const pattern = /\{\{\w+\}\}|<\/?\w+>/g
+
+    expect(partsOf(uz, pattern)).toStrictEqual(partsOf(ru, pattern))
+  })
+
+  // Норму или предел, исправленные в одном языке, второй показывал бы прежними.
+  test('uz and ru have the same numbers', () => {
+    const pattern = /\d+(?:[\s,]\d+)*/g
+
+    expect(partsOf(uz, pattern)).toStrictEqual(partsOf(ru, pattern))
   })
 
   // i18next выбирает форму по Intl.PluralRules: без нужной формы он показал бы ключ вместо текста.

@@ -56,6 +56,13 @@ test.for([
   await expect.element(screen.getByRole('option', { name: '8' })).not.toBeInTheDocument()
 })
 
+// Список годов начинается 10 лет назад: год более давней операции в нём тоже есть, иначе поле было бы пустым.
+test('shows a date older than the usual range of years', async () => {
+  const screen = await render(<DatePickerField label="Дата" onChange={vi.fn()} value="2010-05-05" />)
+
+  await expect.element(screen.getByRole('button', { exact: false, name: 'Год' })).toMatchTextContent('2010')
+})
+
 test('picks a date from the keyboard', async () => {
   vi.setSystemTime(new Date(2026, 11, 7))
   const screen = await render(<DateForm max="2026-12-07" />)

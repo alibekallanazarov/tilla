@@ -80,7 +80,8 @@ describe('debtFormSchema', () => {
   test('accepts the current month and rejects an earlier one', () => {
     expect(debtFormSchema.safeParse({ ...valid, endMonth: '2026-12' }).success).toBe(true)
 
-    const result = debtFormSchema.safeParse({ ...valid, endMonth: '2026-11' })
+    // Первый месяц заполнен верно: ошибка одна, у последнего.
+    const result = debtFormSchema.safeParse({ ...valid, endMonth: '2026-11', startMonth: '2027-01' })
 
     expect(result.error?.issues.map((issue) => issue.message)).toStrictEqual(['validation.endMonth'])
   })

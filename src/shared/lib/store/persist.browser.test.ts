@@ -15,25 +15,28 @@ interface ItemsState {
   reset: () => void
 }
 
-const useItemsStore = create<ItemsState>()(
-  persist(
-    (set) => ({
-      add: (item) => {
-        set((state) => ({ items: [...state.items, item] }))
-      },
-      items: [],
-      reset: () => {
-        set({ items: [] })
-      },
-    }),
-    safePersist({
-      name: STORAGE_KEY,
-      partialize: (state) => ({ items: state.items }),
-      schema: z.object({ items: z.array(z.string()) }),
-      version: 1,
-    }),
-  ),
-)
+const createItemsStore = (name: string) =>
+  create<ItemsState>()(
+    persist(
+      (set) => ({
+        add: (item) => {
+          set((state) => ({ items: [...state.items, item] }))
+        },
+        items: [],
+        reset: () => {
+          set({ items: [] })
+        },
+      }),
+      safePersist({
+        name,
+        partialize: (state) => ({ items: state.items }),
+        schema: z.object({ items: z.array(z.string()) }),
+        version: 1,
+      }),
+    ),
+  )
+
+const useItemsStore = createItemsStore(STORAGE_KEY)
 
 describe('safePersist', () => {
   beforeEach(() => {
@@ -111,6 +114,24 @@ describe('safePersist', () => {
     })
 
     await useItemsStore.persist.rehydrate()
+
+    expect(getStorageFailure()).toBe('read')
+  })
+
+  // Стор, который не прочитал запись, ничего не сохраняет: о нём предупреждают, даже если раньше не записался другой.
+  test('warns about a read failure before a write failure of another store', async () => {
+    const useOtherStore = createItemsStore('tilla-test-other-items')
+    await useItemsStore.persist.rehydrate()
+    vi.spyOn(console, 'error').mockImplementation(() => undefined)
+    vi.spyOn(keyValueStorage, 'setItem').mockRejectedValueOnce(new Error('Client error'))
+    vi.spyOn(keyValueStorage, 'getItem').mockRejectedValueOnce(new Error('DeviceStorage did not answer'))
+    onTestFinished(() => {
+      useOtherStore.persist.clearStorage()
+    })
+
+    useItemsStore.getState().add('new')
+    await expect.poll(getStorageFailure).toBe('write')
+    await useOtherStore.persist.rehydrate()
 
     expect(getStorageFailure()).toBe('read')
   })
@@ -209,6 +230,34 @@ describe('safePersist', () => {
 
     await expect.poll(() => localStorage.getItem(STORAGE_KEY)).toContain('third')
     expect(setItem).toHaveBeenCalledTimes(2)
+  })
+
+  // Очередь не заканчивается вместе с первой записью: третья ждёт вторую, иначе прежнее состояние могло бы лечь
+  // поверх нового.
+  test('waits for the queued write too', async () => {
+    await useItemsStore.persist.rehydrate()
+    const finishWrites: (() => void)[] = []
+    const setItem = vi.spyOn(keyValueStorage, 'setItem').mockImplementation(
+      () =>
+        new Promise<void>((resolve) => {
+          finishWrites.push(resolve)
+        }),
+    )
+    const { add } = useItemsStore.getState()
+
+    add('first')
+    add('second')
+    finishWrites[0]?.()
+    await expect.poll(() => setItem.mock.calls.length).toBe(2)
+    await new Promise((resolve) => setTimeout(resolve))
+
+    add('third')
+    await new Promise((resolve) => setTimeout(resolve))
+    expect(setItem).toHaveBeenCalledTimes(2)
+
+    finishWrites[1]?.()
+    await expect.poll(() => setItem.mock.calls.length).toBe(3)
+    finishWrites[2]?.()
   })
 
   // Иначе запись, выполненная после удаления, вернула бы данные, которые пользователь сбросил.

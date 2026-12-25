@@ -1,4 +1,4 @@
-import { toast } from '@heroui/react'
+import { toast, useLocale } from '@heroui/react'
 import {
   createMemoryHistory,
   createRootRoute,
@@ -325,6 +325,27 @@ test.for([
   // Эффекты экрана успевают выполниться: тост закрылся бы в них.
   await new Promise((resolve) => setTimeout(resolve, 500))
   expect(screen.getByText('Операция сохранена').query() !== null).toBe(isKept)
+})
+
+function ReactAriaLocale() {
+  return <h1>{useLocale().locale}</h1>
+}
+
+// Встроенные строки и числа React Aria — на языке интерфейса, а не браузера.
+test('sets the interface language for React Aria', async () => {
+  onTestFinished(async () => {
+    await i18n.changeLanguage('ru')
+  })
+  const rootRoute = createRootRoute({ component: RootLayout })
+  const homeRoute = createRoute({ component: ReactAriaLocale, getParentRoute: () => rootRoute, path: '/' })
+  const router = createRouter({ history: createMemoryHistory(), routeTree: rootRoute.addChildren([homeRoute]) })
+  const screen = await render(<RouterProvider router={router} />)
+
+  await expect.element(screen.getByRole('heading', { name: 'ru' })).toBeVisible()
+
+  await i18n.changeLanguage('uz')
+
+  await expect.element(screen.getByRole('heading', { name: 'uz-Latn' })).toBeVisible()
 })
 
 // У React Aria нет узбекских строк: без своих подписей область тостов называлась бы «1 notification.»,

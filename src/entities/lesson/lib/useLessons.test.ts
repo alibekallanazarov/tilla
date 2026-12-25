@@ -34,6 +34,19 @@ describe('lessons content', () => {
     }
   })
 
+  // Сумму, срок или норму, исправленные в одном языке, второй показывал бы прежними.
+  test('has the same numbers in both languages', () => {
+    const numbersOf = (language: 'ru' | 'uz') =>
+      textsOf(getLessons(language)).map(([path, text]) => [
+        path,
+        Array.from(text.matchAll(/\d+(?:[\s,]\d+)*/g), ([number]) => number.replaceAll(/\s/g, '')).toSorted((a, b) =>
+          a.localeCompare(b),
+        ),
+      ])
+
+    expect(numbersOf('uz')).toStrictEqual(numbersOf('ru'))
+  })
+
   // Зачёт — половина верных ответов (isLessonPassed в entities/progress). Если половина верных ответов урока
   // стоит на одной позиции, его проходит тот, кто всегда выбирает один и тот же по счёту вариант. Позиции
   // в обоих языках одинаковые (тест выше), поэтому проверяется русская версия.

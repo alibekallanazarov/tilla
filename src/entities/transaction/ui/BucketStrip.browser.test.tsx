@@ -1,4 +1,4 @@
-import { expect, test } from 'vitest'
+import { assert, expect, test } from 'vitest'
 import { render } from 'vitest-browser-react'
 
 import type { MonthSummary } from '../lib/stats'
@@ -69,6 +69,26 @@ test('does not take an overspent balance from savings', async () => {
     ['30 % / 30 %', '300 000 сум'],
     ['5 % / 20 %', '50 000 сум'],
   ])
+})
+
+// Сбережения сверх ориентира — не перерасход, а доля сравнивается такой, какой её видно: «50 % / 50 %» — это норма.
+test.for([
+  { buckets: { needs: 600_000, savings: 0, wants: 0 }, isOver: true, row: 0, share: '60 % / 50 %' },
+  { buckets: { needs: 504_000, savings: 0, wants: 0 }, isOver: false, row: 0, share: '50 % / 50 %' },
+  { buckets: { needs: 0, savings: 250_000, wants: 0 }, isOver: false, row: 2, share: '25 % / 20 %' },
+])('highlights only spending above its target ($share)', async ({ buckets, isOver, row, share }) => {
+  const screen = await render(<BucketStrip summary={summary({ balance: 0, buckets, income: 1_000_000 })} />)
+  const definitions = screen.getByRole('definition')
+  await expect.element(definitions.nth(row)).toMatchTextContent(share)
+
+  const colorOf = (index: number) => {
+    const value = definitions.nth(index).element().querySelector('span > span')
+    assert(value)
+
+    return getComputedStyle(value).color
+  }
+  // Желаний нет, поэтому цвет их доли обычный.
+  expect(colorOf(row) !== colorOf(1)).toBe(isOver)
 })
 
 test('asks for income when the month has none', async () => {
