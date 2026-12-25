@@ -93,9 +93,9 @@ test.describe('core flows (browser mode, Uzbek by default)', () => {
     expect(violations).toStrictEqual([])
   })
 
-  // Чанк первого экрана грузится при запуске вместе с данными: его сбой (нет сети) показывает экран ошибки
-  // с повтором, а не текст ошибки запуска, после которого помогает только перезапуск приложения. Сбой загрузки
-  // браузер и роутер пишут в консоль: здесь эти ошибки ожидаемы.
+  // Чанк первого экрана грузится при запуске вместе с данными: его сбой показывает экран ошибки с повтором, а не
+  // текст ошибки запуска, после которого помогает только перезапуск приложения. Сбой загрузки браузер и роутер пишут
+  // в консоль: здесь эти ошибки ожидаемы.
   test(
     'shows the error screen with retry when the first screen fails to load',
     { annotation: EXPECTS_PAGE_ERRORS },
@@ -112,6 +112,60 @@ test.describe('core flows (browser mode, Uzbek by default)', () => {
       await expect(page.getByRole('heading', { level: 1, name: 'Tilla' })).toBeVisible()
     },
   )
+
+  // Чанк экрана не загрузился, потому что сети нет: роутер перезагрузил бы страницу, и вместо приложения осталась бы
+  // страница ошибки браузера (обработчик vite:preloadError — в src/app/entrypoint/main.tsx).
+  test(
+    'shows the error screen offline and opens the screen on retry',
+    { annotation: EXPECTS_PAGE_ERRORS },
+    async ({ context, page }) => {
+      await page.goto('/')
+      const settings = page.getByRole('link', { name: 'Sozlamalar' })
+      await expect(settings).toBeVisible()
+
+      await context.setOffline(true)
+      await settings.click()
+      const retry = page.getByRole('button', { name: 'Qayta urinish' })
+      await expect(retry).toBeVisible()
+
+      await context.setOffline(false)
+      await retry.click()
+      await expect(page.getByRole('heading', { level: 1, name: 'Sozlamalar' })).toBeVisible()
+    },
+  )
+
+  test('shows the loading indicator while a screen loads slowly', async ({ page }) => {
+    let finishLoading: () => void = () => undefined
+    const loaded = new Promise<void>((resolve) => {
+      finishLoading = resolve
+    })
+    await page.route(/\/assets\/settings-[\w-]+\.js$/, async (route) => {
+      await loaded
+      await route.continue()
+    })
+    await page.goto('/')
+
+    await page.getByRole('link', { name: 'Sozlamalar' }).click()
+    await expect(page.getByRole('status', { name: 'Yuklanmoqda' })).toBeVisible()
+
+    finishLoading()
+    await expect(page.getByRole('heading', { level: 1, name: 'Sozlamalar' })).toBeVisible()
+  })
+
+  test('returns to the same place of the list with the Back button', async ({ page }) => {
+    await page.goto('/')
+    await page.getByRole('navigation').getByRole('link', { name: 'Darslar' }).click()
+    await expect(page.getByRole('heading', { level: 1, name: 'Darslar' })).toBeVisible()
+    await page.evaluate('scrollTo(0, 400)')
+
+    // Клик из DOM: клик Playwright прокрутил бы список к ссылке.
+    await page.getByRole('main').getByRole('link').last().dispatchEvent('click')
+    await expect(page.getByRole('button', { name: 'Testni boshlash' })).toBeAttached()
+
+    await page.getByRole('button', { name: 'Orqaga' }).click()
+    await expect(page.getByRole('heading', { level: 1, name: 'Darslar' })).toBeAttached()
+    await expect.poll(() => page.evaluate('scrollY')).toBe(400)
+  })
 
   // WCAG 2.4.11: элемент в фокусе не прячется под панелью вкладок, страница прокручивается с учётом её высоты.
   test('keeps the focused field above the tab bar', async ({ page }) => {

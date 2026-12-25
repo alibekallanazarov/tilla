@@ -38,6 +38,15 @@ const PERSISTED_STORES = [
 
 const rootElement = document.getElementById('root')
 
+// Если чанк экрана не загрузился, роутер один раз перезагружает страницу: после публикации новой сборки прежних
+// чанков нет. Без сети вместо приложения осталась бы страница ошибки браузера. Сбой загрузки роутер узнаёт по началу
+// текста ошибки (isModuleNotFoundError): с другим началом он сразу показывает экран ошибки с повтором.
+globalThis.addEventListener('vite:preloadError', ({ payload }) => {
+  if (!navigator.onLine) {
+    payload.message = `Offline: ${payload.message}`
+  }
+})
+
 async function bootstrap(root: HTMLElement) {
   // 1. Сначала Telegram SDK: от него зависят хранилище и тема.
   const isTelegram = initTelegram()
