@@ -38,8 +38,15 @@ describe('goal store', () => {
 
   test('drops only corrupted records and restores the valid ones', async () => {
     const valid = { deadline: '2027-06', icon: 'reserve', id: 'a', saved: 0, target: 100, title: 'Zaxira' }
-    const noSuchMonth = { ...valid, deadline: '2027-13', id: 'b' }
-    localStorage.setItem(STORAGE_KEY, JSON.stringify({ state: { goals: [{ id: 1 }, valid, noSuchMonth] }, version: 1 }))
+    const corrupted = [
+      { id: 1 },
+      // Такого месяца нет.
+      { ...valid, deadline: '2027-13', id: 'b' },
+      { ...valid, id: 'c', target: 0 },
+      { ...valid, id: 'd', saved: -1 },
+      { ...valid, icon: '🚗', id: 'e' },
+    ]
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({ state: { goals: [...corrupted, valid] }, version: 1 }))
 
     await useGoalStore.persist.rehydrate()
 

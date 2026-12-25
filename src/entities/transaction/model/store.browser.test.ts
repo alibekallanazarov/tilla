@@ -73,6 +73,9 @@ describe('transaction store', () => {
       { ...LUNCH, categoryId: 'unknown', id: 'c' },
       // Категория дохода у расхода.
       { ...LUNCH, categoryId: 'salary', id: 'd' },
+      // Такого дня нет.
+      { ...LUNCH, date: '2026-02-30', id: 'e' },
+      { ...LUNCH, amount: 0.5, id: 'f' },
     ]
     localStorage.setItem(STORAGE_KEY, JSON.stringify({ state: { transactions: [...corrupted, valid] }, version: 1 }))
 

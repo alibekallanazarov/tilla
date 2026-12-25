@@ -26,7 +26,9 @@ test('shows the final balance, own money and the interest', async () => {
     'Проценты+1341209сум',
   ])
   // Правило 72: 72 / 24.
-  await expect.element(screen.getByText('удваиваются', { exact: false })).toMatchTextContent('примерно за 3 года')
+  expect(digitsOf(screen.getByText('удваиваются', { exact: false }).element())).toBe(
+    'Правило72:приставке24%деньгиудваиваютсяпримерноза3года',
+  )
 })
 
 test('counts own contributions from the starting amount and monthly top-ups', async () => {

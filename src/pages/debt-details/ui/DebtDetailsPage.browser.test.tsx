@@ -43,14 +43,14 @@ function HomeScreen() {
 }
 
 // Пути как в приложении: экран читает параметр через getRouteApi('/debts/$debtId/') индексного маршрута.
-async function renderDetailsPage(debtId: string) {
+async function renderDetailsPage(debtId: string, loadDebts?: () => Promise<void>) {
   const rootRoute = createRootRoute()
   const debtRoute = createRoute({ getParentRoute: () => rootRoute, path: '/debts/$debtId' })
   const router = createRouter({
     history: createMemoryHistory({ initialEntries: [`/debts/${debtId}`] }),
     routeTree: rootRoute.addChildren([
       createRoute({ component: HomeScreen, getParentRoute: () => rootRoute, path: '/' }),
-      createRoute({ component: DebtsScreen, getParentRoute: () => rootRoute, path: '/debts' }),
+      createRoute({ component: DebtsScreen, getParentRoute: () => rootRoute, loader: loadDebts, path: '/debts' }),
       debtRoute.addChildren([createRoute({ component: DebtDetailsPage, getParentRoute: () => debtRoute, path: '/' })]),
     ]),
   })
@@ -140,7 +140,9 @@ test('tells what to do when the payments have ended', async () => {
   await expect.element(screen.getByRole('button', { name: 'Записать платёж в бюджет' })).not.toBeInTheDocument()
 })
 
-test('deletes the debt at once and returns it on undo', async () => {
+// Долг стоит между другими: отмена возвращает его на прежнее место, а не в начало или конец списка.
+test('deletes the debt at once and returns it to its place on undo', async () => {
+  addDebt({ lender: 'Друг' })
   const debtId = addDebt()
   addDebt({ lender: 'Магазин' })
   const { screen } = await renderDetailsPage(debtId)
@@ -149,12 +151,35 @@ test('deletes the debt at once and returns it on undo', async () => {
 
   await expect.element(screen.getByRole('heading', { name: 'Debts' })).toBeVisible()
   await expect.element(screen.getByText('Долг удалён')).toBeVisible()
-  expect(useDebtStore.getState().debts.map((d) => d.lender)).toStrictEqual(['Магазин'])
+  expect(useDebtStore.getState().debts.map((d) => d.lender)).toStrictEqual(['Друг', 'Магазин'])
 
   await screen.getByRole('button', { name: 'Отменить' }).click()
 
-  await expect.poll(() => useDebtStore.getState().debts.map((d) => d.lender)).toStrictEqual(['Банк', 'Магазин'])
-  expect(useDebtStore.getState().debts[0]?.id).toBe(debtId)
+  await expect.poll(() => useDebtStore.getState().debts.map((d) => d.lender)).toStrictEqual(['Друг', 'Банк', 'Магазин'])
+  expect(useDebtStore.getState().debts[1]?.id).toBe(debtId)
+})
+
+// Удалённый раньше ухода долг показался бы здесь как «Долг не найден».
+test('keeps the debt on the screen until the list of debts opens', async () => {
+  let openList: (() => void) | undefined
+  const { router, screen } = await renderDetailsPage(
+    addDebt(),
+    () =>
+      new Promise((resolve) => {
+        openList = resolve
+      }),
+  )
+
+  await screen.getByRole('button', { name: 'Удалить долг' }).click()
+
+  await expect.poll(() => router.state.isLoading).toBe(true)
+  await expect.element(screen.getByRole('heading', { level: 1, name: 'Банк' })).toBeVisible()
+  expect(useDebtStore.getState().debts).toHaveLength(1)
+
+  openList?.()
+
+  await expect.element(screen.getByRole('heading', { name: 'Debts' })).toBeVisible()
+  await expect.poll(() => useDebtStore.getState().debts).toHaveLength(0)
 })
 
 // Нажатие «Удалить» во время другого перехода (ссылка, кнопка «Назад» Telegram) не удаляет долг после него.

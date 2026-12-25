@@ -26,13 +26,13 @@ test('shows the theme choice inside Telegram', async () => {
   await expect.element(screen.getByRole('radiogroup', { name: 'Тема' })).toBeVisible()
 })
 
-test('opens the site of a source', async () => {
+test.for(['cbu.uz', 'lex.uz'])('opens the site of a source (%s)', async (site) => {
   vi.mocked(openExternalLink).mockReturnValue()
   const screen = await renderSettings()
 
-  await screen.getByRole('link', { name: 'lex.uz' }).click()
+  await screen.getByRole('link', { name: site }).click()
 
-  expect(openExternalLink).toHaveBeenCalledExactlyOnceWith('https://lex.uz')
+  expect(openExternalLink).toHaveBeenCalledExactlyOnceWith(`https://${site}`)
 })
 
 // Вне Telegram выбирать не из чего: там всегда палитра приложения.

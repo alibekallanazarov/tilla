@@ -1,4 +1,4 @@
-import { expect, test } from 'vitest'
+import { afterEach, expect, test } from 'vitest'
 import { render } from 'vitest-browser-react'
 
 import { Confetti } from './Confetti'
@@ -16,6 +16,18 @@ async function renderOnScreen() {
 
   return () => screen.container.querySelector('[aria-hidden]')
 }
+
+afterEach(() => {
+  delete document.documentElement.dataset.reduceMotion
+})
+
+test('stays away when motion is reduced', async () => {
+  document.documentElement.dataset.reduceMotion = 'true'
+
+  const getLayer = await renderOnScreen()
+
+  expect(getLayer()).toBeNull()
+})
 
 test('falls within the viewport, not the whole screen', async () => {
   const getLayer = await renderOnScreen()

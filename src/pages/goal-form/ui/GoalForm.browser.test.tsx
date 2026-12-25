@@ -294,3 +294,27 @@ test('counts the savings of an existing goal in the monthly amount', async () =>
     .poll(() => screen.getByRole('status').element().textContent.replaceAll(/\s/gu, ' '))
     .toBe('Нужно откладывать 100 000 сум в месяц')
 })
+
+test('stops the title at its limit and shows the count', async () => {
+  const screen = await render(<GoalForm onSuccess={vi.fn()} />)
+  const title = screen.getByRole('textbox', { name: 'Название' })
+
+  await title.fill('а'.repeat(39))
+  await userEvent.type(title, 'бв')
+
+  await expect.element(title).toHaveValue(`${'а'.repeat(39)}б`)
+  await expect.element(title).toHaveAccessibleDescription('40/40')
+})
+
+// Срок в текущем месяце копить не даёт, поэтому первый вариант — следующий месяц.
+test('offers deadlines from the next month to ten years ahead', async () => {
+  vi.setSystemTime(new Date(2026, 11, 7))
+  const screen = await render(<GoalForm onSuccess={vi.fn()} />)
+
+  await screen.getByRole('button', { exact: false, name: 'Срок' }).click()
+
+  const options = screen.getByRole('option')
+  await expect.element(options.first()).toHaveTextContent('Январь 2027')
+  await expect.element(options.last()).toHaveTextContent('Декабрь 2036')
+  expect(options.elements()).toHaveLength(120)
+})

@@ -76,6 +76,17 @@ test('asks for a monthly amount until the deadline', async () => {
   )
 })
 
+test('shows the deadline and how much is saved', async () => {
+  const screen = await renderDetailsPage(addGoal({ deadline: '2027-06' }))
+
+  await expect.element(screen.getByText('Срок: Июнь 2027')).toBeVisible()
+  // Процент отделён неразрывным пробелом: имя кольца сверяется вместе с ним.
+  await expect
+    .element(screen.getByRole('progressbar', { name: 'Накоплено 40\u00a0%' }))
+    .toHaveAttribute('aria-valuenow', '40')
+  await expect.element(screen.getByText('400 000', { exact: true })).toBeVisible()
+})
+
 test('tells that the goal is reached', async () => {
   const screen = await renderDetailsPage(addGoal({ saved: 1_000_000 }))
 

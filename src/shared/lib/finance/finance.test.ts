@@ -53,7 +53,7 @@ describe('loans', () => {
     const { overpayment, payments } = annuitySchedule(1_000_000, 12, 12)
 
     expect(payments[0]?.payment).toBeCloseTo(payments[5]?.payment ?? 0, 1)
-    expect(overpayment).toBeCloseTo(66_185.46, 0)
+    expect(overpayment).toBeCloseTo(66_185.46, 5)
   })
 
   test('a term of zero months gives no annuity payment', () => {
@@ -65,7 +65,7 @@ describe('loans', () => {
     const annuity = annuitySchedule(1_000_000, 12, 12)
 
     expect(diff.payments[0]?.payment).toBeGreaterThan(diff.payments.at(-1)?.payment ?? Infinity)
-    expect(diff.overpayment).toBeCloseTo(65_000, 0)
+    expect(diff.overpayment).toBe(65_000)
     expect(diff.overpayment).toBeLessThan(annuity.overpayment)
   })
 

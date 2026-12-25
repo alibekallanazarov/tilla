@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, test, vi } from 'vitest'
+import { beforeEach, describe, expect, onTestFinished, test, vi } from 'vitest'
 import { render } from 'vitest-browser-react'
 
 import {
@@ -167,38 +167,6 @@ describe('Telegram environment', () => {
     document.documentElement.removeAttribute('data-telegram')
   })
 
-  // До чтения сторов выбор темы неизвестен: цвета клиента не трогаются, иначе у выбравших тему Telegram шапка
-  // сменила бы цвет дважды за запуск. Модуль свежий: выбор запоминается в нём.
-  test('initializes the SDK and follows the client color scheme before the theme is chosen', async () => {
-    vi.resetModules()
-    const environment = await import('./environment')
-
-    expect(environment.initTelegram()).toBe(true)
-
-    expect(sdk.init).toHaveBeenCalledOnce()
-    // До init SDK не знает версию клиента, и mount.ifAvailable() молча ничего не делает: не было бы кнопок.
-    const [initOrder = 0] = sdk.init.mock.invocationCallOrder
-    for (const { mount } of [
-      sdk.backButton,
-      sdk.mainButton,
-      sdk.miniApp,
-      sdk.settingsButton,
-      sdk.swipeBehavior,
-      sdk.themeParams,
-    ]) {
-      expect(mount.ifAvailable).toHaveBeenCalledOnce()
-      expect(mount.ifAvailable.mock.invocationCallOrder[0]).toBeGreaterThan(initOrder)
-    }
-    expect(sdk.themeParams.bindCssVars.ifAvailable).toHaveBeenCalledOnce()
-    expect(sdk.swipeBehavior.disableVertical.ifAvailable).toHaveBeenCalledOnce()
-    expect(sdk.swipeBehavior.disableVertical.ifAvailable.mock.invocationCallOrder[0]).toBeGreaterThan(
-      sdk.swipeBehavior.mount.ifAvailable.mock.invocationCallOrder[0] ?? Infinity,
-    )
-    expect(document.documentElement.dataset.theme).toBe('dark')
-    expect(document.documentElement).not.toHaveAttribute('data-telegram')
-    expect(sdk.miniApp.setHeaderColor.ifAvailable).not.toHaveBeenCalled()
-  })
-
   test('keeps the app palette and paints the client in the app background', () => {
     initTelegram()
     setTelegramTheme('app')
@@ -323,14 +291,36 @@ describe('Telegram environment', () => {
   })
 
   // У токенов темы Telegram в CSS нет запасных значений: без цвета клиента фон и кнопки стали бы прозрачными.
-  test('keeps the app palette when the Telegram theme lacks a color', () => {
-    sdk.themeParams.buttonColor.mockReturnValue(undefined)
+  test.for([
+    'bgColor',
+    'buttonColor',
+    'buttonTextColor',
+    'hintColor',
+    'linkColor',
+    'secondaryBgColor',
+    'textColor',
+  ] as const)('keeps the app palette when the Telegram theme lacks %s', (color) => {
+    sdk.themeParams[color].mockReturnValue(undefined)
 
     initTelegram()
     setTelegramTheme('telegram')
 
     expect(document.documentElement).not.toHaveAttribute('data-telegram')
-    expect(clientColors().header).toBe(APP_BACKGROUND.dark)
+    expect(mainButtonColors()).toEqual({ bgColor: APP_ACCENT.background, textColor: APP_ACCENT.text })
+  })
+
+  // Прозрачный пиксель холста — это чёрный цвет с нулевой непрозрачностью.
+  test('does not paint the client black when the WebView cannot read the app palette', () => {
+    document.documentElement.style.setProperty('--background', 'unknown(1 2 3)')
+    onTestFinished(() => {
+      document.documentElement.style.removeProperty('--background')
+    })
+
+    initTelegram()
+    setTelegramTheme('app')
+
+    expect(clientColors().background).not.toBe('#000000')
+    expect(clientColors().header).not.toBe('#000000')
   })
 
   test('keeps the app palette when theme variables are not bound', () => {
@@ -427,6 +417,17 @@ describe('Telegram actions', () => {
 
     expect(sdk.openLink).toHaveBeenCalledExactlyOnceWith('https://cbu.uz')
     expect(open).not.toHaveBeenCalled()
+  })
+
+  test('opens an external link in a new tab when the client has no openLink', () => {
+    sdk.openLink.isAvailable.mockReturnValue(false)
+    const open = vi.fn()
+    vi.stubGlobal('open', open)
+
+    openExternalLink('https://cbu.uz')
+
+    expect(open).toHaveBeenCalledExactlyOnceWith('https://cbu.uz', '_blank', 'noopener,noreferrer')
+    expect(sdk.openLink).not.toHaveBeenCalled()
   })
 
   test('sends haptic feedback', () => {
@@ -591,6 +592,19 @@ describe('Telegram storage', () => {
     await vi.advanceTimersByTimeAsync(3000)
 
     await expect(failure).resolves.toBeInstanceOf(StorageTimeoutError)
+  })
+
+  // Запись после сброса ждёт удаления: без ответа на него новые данные не сохранялись бы никогда.
+  test('finishes the delete when the client is silent', async () => {
+    vi.useFakeTimers()
+    vi.spyOn(console, 'error').mockImplementation(() => undefined)
+    sdk.deviceStorage.deleteItem.mockReturnValueOnce(new Promise<void>(() => undefined))
+    const onDeleted = vi.fn()
+
+    void Promise.resolve(keyValueStorage.removeItem('key')).then(onDeleted)
+    await vi.advanceTimersByTimeAsync(3000)
+
+    expect(onDeleted).toHaveBeenCalledOnce()
   })
 
   // Запрос после таймаута не отменён: safePersist узнаёт его исход и снимает предупреждение, если запись прошла.

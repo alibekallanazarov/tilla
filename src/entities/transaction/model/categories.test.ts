@@ -14,3 +14,17 @@ describe('getCategory', () => {
     expect(CATEGORIES.map((c) => c.id).toSorted(byName)).toEqual([...CATEGORY_IDS].toSorted(byName))
   })
 })
+
+// По корзинам считается правило 50/30/20: ошибка в одной категории незаметно сдвинула бы все доли.
+test.for([
+  {
+    bucket: 'needs',
+    ids: ['rent', 'utilities', 'food', 'transport', 'mobile', 'health', 'education', 'loan'],
+  },
+  { bucket: 'wants', ids: ['cafe', 'clothes', 'fun', 'celebrations', 'other-expense'] },
+  { bucket: 'savings', ids: ['savings'] },
+  // У доходов корзины нет.
+  { bucket: undefined, ids: ['salary', 'side', 'remittance', 'gift', 'other-income'] },
+])('puts $ids into the bucket "$bucket"', ({ bucket, ids }) => {
+  expect(CATEGORIES.filter((c) => c.bucket === bucket).map((c) => c.id)).toStrictEqual(ids)
+})

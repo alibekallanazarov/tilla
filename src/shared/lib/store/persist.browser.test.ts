@@ -232,6 +232,31 @@ describe('safePersist', () => {
     expect(setItem).toHaveBeenCalledTimes(2)
   })
 
+  // Отказ прежней записи ничего не теряет: следом идёт более новая. «Повторить» здесь записал бы старое состояние.
+  test('does not warn about a failed write that a newer one replaces', async () => {
+    await useItemsStore.persist.rehydrate()
+    const report = vi.spyOn(console, 'error').mockImplementation(() => undefined)
+    let finishWrite: () => void = () => undefined
+    const setItem = vi
+      .spyOn(keyValueStorage, 'setItem')
+      .mockRejectedValueOnce(new Error('Client error'))
+      .mockImplementationOnce(
+        () =>
+          new Promise<void>((resolve) => {
+            finishWrite = resolve
+          }),
+      )
+    const { add } = useItemsStore.getState()
+
+    add('first')
+    add('second')
+    await expect.poll(() => setItem.mock.calls.length).toBe(2)
+
+    expect(report).toHaveBeenCalledOnce()
+    expect(getStorageFailure()).toBeUndefined()
+    finishWrite()
+  })
+
   // Очередь не заканчивается вместе с первой записью: третья ждёт вторую, иначе прежнее состояние могло бы лечь
   // поверх нового.
   test('waits for the queued write too', async () => {

@@ -62,14 +62,17 @@ describe('balance', () => {
     expect(balanceOf(screen.container)).toContain('Осталось в этом месяце0сумДоходы0 сумРасходы0 сум')
   })
 
-  test('shows what is left of the income', async () => {
+  // Перерасход уже назван словом, поэтому сумма без минуса. Потратить весь доход — ещё не перерасход.
+  test.for([
+    { expected: 'Осталось в этом месяце600 000сумДоходы1 000 000 сумРасходы400 000 сум', expenses: 400_000 },
+    { expected: 'Осталось в этом месяце0сумДоходы1 000 000 сумРасходы1 000 000 сум', expenses: 1_000_000 },
+    { expected: 'Перерасход в этом месяце500 000сумДоходы1 000 000 сумРасходы1 500 000 сум', expenses: 1_500_000 },
+  ])('compares expenses of $expenses with the income of 1 000 000', async ({ expected, expenses }) => {
     add({ amount: 1_000_000, categoryId: 'salary', type: 'income' })
-    add({ amount: 400_000, categoryId: 'rent', type: 'expense' })
+    add({ amount: expenses, categoryId: 'rent', type: 'expense' })
     const screen = await renderHomePage()
 
-    await expect
-      .poll(() => balanceOf(screen.container))
-      .toContain('Осталось в этом месяце600 000сумДоходы1 000 000 сумРасходы400 000 сум')
+    await expect.poll(() => balanceOf(screen.container)).toContain(expected)
   })
 
   // Первый расход без записанного дохода не должен открывать приложение в красном.
@@ -96,15 +99,6 @@ describe('balance', () => {
     const sums = [...screen.container.querySelectorAll('section dl, section dd')]
     expect(sums).toHaveLength(3)
     expect(sums.filter((sum) => sum.scrollWidth > sum.clientWidth)).toStrictEqual([])
-  })
-
-  // Минус уже назван словом «Перерасход».
-  test('warns about overspending when expenses exceed income', async () => {
-    add({ amount: 1_000_000, categoryId: 'salary', type: 'income' })
-    add({ amount: 1_500_000, categoryId: 'rent', type: 'expense' })
-    const screen = await renderHomePage()
-
-    await expect.poll(() => balanceOf(screen.container)).toContain('Перерасход в этом месяце500 000сум')
   })
 })
 
@@ -188,6 +182,17 @@ describe('insights', () => {
     )
   })
 
+  // Отложено 5 % дохода, до ориентира в 20 % — ещё 150 000.
+  test('names the sum that brings savings to their target', async () => {
+    add({ amount: 1_000_000, categoryId: 'salary', type: 'income' })
+    add({ amount: 50_000, categoryId: 'savings', type: 'expense' })
+    const screen = await renderHomePage()
+
+    const savingsLow = screen.getByText('Отложите ещё', { exact: false })
+    await expect.element(savingsLow).toBeVisible()
+    expect(textOf(savingsLow.element())).toBe('Отложите ещё 150 000 сум: так сбережения дойдут до 20 % дохода.')
+  })
+
   // Без дохода сравнивать с правилом нечего: остаётся только совет про подушку безопасности.
   test('gives only the emergency fund tip when there are expenses but no income', async () => {
     add({ amount: 500_000, categoryId: 'cafe', type: 'expense' })
@@ -221,6 +226,27 @@ describe('insights', () => {
     await expect.element(screen.getByRole('link', { name: 'Пополнить' })).toHaveAttribute('href', `/goals/${reserveId}`)
     await expect.element(screen.getByRole('link', { name: 'Создать цель' })).not.toBeInTheDocument()
   })
+})
+
+test('names the month the budget rule is counted for', async () => {
+  add({ amount: 1_000_000, categoryId: 'salary', type: 'income' })
+  const screen = await renderHomePage()
+
+  const heading = screen.getByRole('heading', { level: 2, name: 'Правило 50/30/20' })
+  await expect.element(heading).toBeVisible()
+  expect(heading.element().parentElement?.textContent).toBe('Правило 50/30/20Декабрь 2026')
+})
+
+// На первый уровень ушло 100 XP, на второй нужно 200.
+test('shows the level and the XP collected within it', async () => {
+  useProgressStore.getState().addXp(250)
+  const screen = await renderHomePage()
+
+  await expect.element(screen.getByRole('heading', { level: 2, name: 'Уровень 2: Учёт под контролем' })).toBeVisible()
+  await expect.element(screen.getByText('150/200 XP')).toBeVisible()
+  await expect
+    .element(screen.getByRole('progressbar', { name: 'Прогресс уровня' }))
+    .toHaveAttribute('aria-valuenow', '75')
 })
 
 // Пополнение цели — расход «Сбережения»: по нему месяцев подушки не посчитать.

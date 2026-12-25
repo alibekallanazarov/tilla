@@ -6,6 +6,7 @@ import {
   initTelegram,
   isLowPerformanceDevice,
   markAppReady,
+  mountViewport,
   setTelegramTheme,
 } from '~/shared/lib/telegram'
 
@@ -17,7 +18,8 @@ afterEach(() => {
 })
 
 // Сохранённая тема применяется до первой отрисовки и ready(): иначе при запуске мелькала бы другая палитра.
-// Языка в хранилище нет: он берётся из Telegram. На слабом устройстве анимаций меньше.
+// Вьюпорт клиента запрашивается ещё раньше: без него нет безопасных областей, и приложение не раскрывается на всю
+// высоту. Языка в хранилище нет: он берётся из Telegram. На слабом устройстве анимаций меньше.
 test('starts with the saved theme, the Telegram language and less motion on a slow device', async () => {
   const root = document.createElement('div')
   root.id = 'root'
@@ -27,6 +29,11 @@ test('starts with the saved theme, the Telegram language and less motion on a sl
   vi.mocked(getTelegramLanguageCode).mockReturnValue('ru')
   vi.mocked(isLowPerformanceDevice).mockReturnValue(true)
   const order: string[] = []
+  vi.mocked(mountViewport).mockImplementation(() => {
+    order.push('viewport')
+
+    return Promise.resolve()
+  })
   vi.mocked(setTelegramTheme).mockImplementation((theme) => {
     order.push(`theme ${theme}${root.querySelector('h1') ? ' after render' : ''}`)
   })
@@ -37,7 +44,7 @@ test('starts with the saved theme, the Telegram language and less motion on a sl
   await import('./main')
   useThemeStore.getState().setTheme('app')
 
-  expect(order).toEqual(['theme telegram', 'ready', 'theme app after render'])
+  expect(order).toEqual(['viewport', 'theme telegram', 'ready', 'theme app after render'])
   expect(document.documentElement.lang).toBe('ru')
   expect(document.documentElement.dataset.reduceMotion).toBe('true')
 })

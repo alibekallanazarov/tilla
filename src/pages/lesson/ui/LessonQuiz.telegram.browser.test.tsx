@@ -26,7 +26,7 @@ const sdk = vi.hoisted(() => {
           delete clicks.listener
         }
       }),
-      setParams: Object.assign(vi.fn(), { isAvailable: vi.fn(() => true) }),
+      setParams: Object.assign(vi.fn<(params: object) => void>(), { isAvailable: vi.fn(() => true) }),
     },
     retrieveLaunchParams: vi.fn(() => ({})),
   }
@@ -66,6 +66,17 @@ function waitForStepPause(): void {
 beforeEach(() => {
   useProgressStore.getState().reset()
   vi.setSystemTime(new Date('2026-12-01T10:00:00'))
+})
+
+// «Назад» и главное действие показывает клиент: свои кнопки на экране повторяли бы нативные.
+test('draws no buttons of its own next to the native Back and Main', async () => {
+  const screen = await startQuiz()
+
+  await screen.getByRole('button', { name: quiz[0]?.options[0] }).click()
+
+  await expect.poll(() => sdk.mainButton.setParams.mock.lastCall?.[0]).toMatchObject({ text: 'Следующий вопрос' })
+  await expect.element(screen.getByRole('button', { name: 'Следующий вопрос' })).not.toBeInTheDocument()
+  await expect.element(screen.getByRole('button', { name: 'Назад' })).not.toBeInTheDocument()
 })
 
 test('handles a double press of the Main button as one step', async () => {

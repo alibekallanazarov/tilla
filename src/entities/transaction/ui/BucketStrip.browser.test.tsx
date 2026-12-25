@@ -103,3 +103,23 @@ test('asks for income when the month has none', async () => {
     .toBeVisible()
   await expect.element(screen.getByRole('definition')).not.toBeInTheDocument()
 })
+
+// Расходы на четверть больше дохода: линия — все расходы, а риски правила стоят на долях дохода, то есть левее.
+test('scales the line to the expenses when they exceed the income', async () => {
+  const buckets = { needs: 900_000, savings: 50_000, wants: 300_000 }
+  const screen = await render(<BucketStrip summary={summary({ balance: -250_000, buckets, income: 1_000_000 })} />)
+  const line = screen.container.querySelector('[aria-hidden]')
+  assert(line)
+  const { left, width } = line.getBoundingClientRect()
+  const [bar, ...boundaries] = line.children
+
+  expect([...(bar?.children ?? [])].map((part) => part.getBoundingClientRect().width / width)).toStrictEqual([
+    expect.closeTo(0.72, 2),
+    expect.closeTo(0.24, 2),
+    expect.closeTo(0.04, 2),
+  ])
+  expect(boundaries.map((boundary) => (boundary.getBoundingClientRect().left - left) / width)).toStrictEqual([
+    expect.closeTo(0.4, 2),
+    expect.closeTo(0.64, 2),
+  ])
+})

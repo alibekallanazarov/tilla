@@ -47,3 +47,12 @@ test('recalculates the worth when the term is changed from the keyboard', async 
     .poll(() => digitsOf(worth.element().textContent))
     .toBe('10000000сумчерез30летбудутстоитькак1313671сумсегодня')
 })
+
+// 5 083 493 из 10 000 000. Процент отделён неразрывным пробелом.
+test('shows the share of the purchasing power that is kept', async () => {
+  const screen = await render(<InflationCalculator />)
+
+  await expect
+    .element(screen.getByRole('progressbar', { name: 'Сохранённая покупательная способность' }))
+    .toHaveAttribute('aria-valuetext', '51\u00a0%')
+})

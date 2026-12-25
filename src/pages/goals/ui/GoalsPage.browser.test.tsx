@@ -53,6 +53,14 @@ test('suggests where to start when there are no goals', async () => {
   await expect.element(screen.getByRole('heading', { name: 'New goal: reserve' })).toBeVisible()
 })
 
+// Экран вкладки: возвращаться с него некуда.
+test('has no Back button', async () => {
+  const screen = await renderGoalsPage()
+
+  await expect.element(screen.getByRole('heading', { level: 1, name: 'Цели' })).toBeVisible()
+  await expect.element(screen.getByRole('button', { name: 'Назад' })).not.toBeInTheDocument()
+})
+
 // Темп в строке цели: остаток сразу, если срок в этом месяце, пополнение в месяц до срока или достигнутая цель.
 test('shows the pace of each goal', async () => {
   addGoal({ deadline: '2026-12', saved: 400_000, target: 1_000_000, title: 'Срочная' })

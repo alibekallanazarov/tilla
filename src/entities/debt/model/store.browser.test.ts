@@ -60,8 +60,17 @@ describe('debt store', () => {
 
   test('drops only corrupted records and restores the valid ones', async () => {
     const valid = { ...INPUT, id: 'a' }
-    const noSuchDay = { ...valid, id: 'b', paymentDay: 32 }
-    localStorage.setItem(STORAGE_KEY, JSON.stringify({ state: { debts: [{ id: 1 }, valid, noSuchDay] }, version: 1 }))
+    const corrupted = [
+      { id: 1 },
+      { ...valid, id: 'b', paymentDay: 32 },
+      // Таких месяцев нет.
+      { ...valid, endMonth: '2027-13', id: 'c' },
+      { ...valid, id: 'd', startMonth: '2027-00' },
+      { ...valid, id: 'e', lender: '' },
+      { ...valid, id: 'f', payment: 0 },
+      { ...valid, id: 'g', rate: 101 },
+    ]
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({ state: { debts: [...corrupted, valid] }, version: 1 }))
 
     await useDebtStore.persist.rehydrate()
 

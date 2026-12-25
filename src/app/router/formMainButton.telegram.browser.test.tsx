@@ -30,14 +30,16 @@ vi.mock(import('@tma.js/sdk-react'), () => sdk as unknown as typeof import('@tma
 // Пустая форма не сохраняется: ошибка поля показывает, что кнопка её отправила. Дерево маршрутов приложения: одна
 // подмена SDK на все формы.
 test.for([
-  { field: 'Кому должны', path: '/debts/new' },
-  { field: 'Название', path: '/goals/new' },
-  { field: 'Сумма, сум', path: '/transactions/new' },
-])('submits the form with the Main button of Telegram ($path)', async ({ field, path }) => {
+  { action: 'Добавить долг', field: 'Кому должны', path: '/debts/new' },
+  { action: 'Создать цель', field: 'Название', path: '/goals/new' },
+  { action: 'Сохранить', field: 'Сумма, сум', path: '/transactions/new' },
+])('submits the form only with the Main button of Telegram ($path)', async ({ action, field, path }) => {
   const router = createRouter({ history: createMemoryHistory({ initialEntries: [path] }), routeTree })
   const screen = await render(<RouterProvider router={router} />)
   const input = screen.getByRole('textbox', { name: field })
   await expect.element(input).not.toHaveAttribute('aria-invalid', 'true')
+  expect(sdk.mainButton.setParams).toHaveBeenLastCalledWith(expect.objectContaining({ text: action }))
+  await expect.element(screen.getByRole('button', { name: action })).not.toBeInTheDocument()
 
   sdk.mainButton.onClick.mock.lastCall?.[0]()
 
