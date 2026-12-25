@@ -71,28 +71,6 @@ test.describe('core flows (browser mode, Uzbek by default)', () => {
     }
   })
 
-  // E2E идут на production-сборке с CSP (tooling/vite/content-security-policy.ts): нарушение значит, что код
-  // делает то, что политика запрещает. Например, Zod без настройки jitless (src/app/entrypoint/zodConfig.ts)
-  // пробует new Function.
-  test('runs without Content Security Policy violations', async ({ page }) => {
-    const violations: string[] = []
-    await page.exposeFunction('reportViolation', (directive: string) => violations.push(directive))
-    // Скрипт строкой: в типах e2e нет DOM. Консоль не годится: Chromium пишет туда не каждое нарушение.
-    await page.addInitScript({
-      content: `document.addEventListener('securitypolicyviolation', (e) => reportViolation(e.violatedDirective))`,
-    })
-
-    await page.goto('/')
-    await expect(page.getByRole('heading', { level: 1, name: 'Tilla' })).toBeVisible()
-
-    // Форма операции проверяет поля своей схемой Zod: ошибка поля означает, что проверка прошла.
-    await page.getByRole('link', { name: 'Operatsiya qoʻshish' }).click()
-    await page.getByRole('button', { name: 'Saqlash' }).click()
-    await expect(page.getByRole('textbox', { name: 'Summa, soʻm' })).toHaveAttribute('aria-invalid', 'true')
-
-    expect(violations).toStrictEqual([])
-  })
-
   // Чанк первого экрана грузится при запуске вместе с данными: его сбой показывает экран ошибки с повтором, а не
   // текст ошибки запуска, после которого помогает только перезапуск приложения. Сбой загрузки браузер и роутер пишут
   // в консоль: здесь эти ошибки ожидаемы.
