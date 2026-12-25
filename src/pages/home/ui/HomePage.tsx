@@ -238,7 +238,7 @@ export function HomePage() {
             <CardHeading>{t('home.insightsTitle')}</CardHeading>
           </Card.Header>
           <Card.Content>
-            <ul className="flex flex-col gap-3">
+            <ul className="flex flex-col gap-3" role="list">
               {insights.map((insight) => (
                 <li className="grid grid-cols-[auto_minmax(0,1fr)] items-start gap-3" key={insight.kind}>
                   <IconTile {...INSIGHT_MARK[insight.kind]} size="sm" />

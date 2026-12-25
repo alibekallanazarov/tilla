@@ -32,6 +32,13 @@ const namedComponentFunction = {
 // Дополнение: классы подписи, описания и ошибки полей HeroUI как отдельное слово в className.
 const heroUiFieldClasses = String.raw`/(^|\s)(description|error-message|field-error|label)(\s|$)/`
 
+// Дополнение: Tailwind убирает маркеры списков, и VoiceOver перестаёт называть их списками. Роль это возвращает
+// (tailwindcss.com/docs/preflight, «Lists are unstyled»).
+const unstyledList = {
+  message: 'Список без маркеров получает role="list": без роли VoiceOver не называет его списком.',
+  selector: 'JSXOpeningElement[name.name=/^[ou]l$/]:not(:has(> JSXAttribute[name.name="role"]))',
+}
+
 // Правила для кода: JS, TS и TSX.
 export const code = defineConfig([
   // Дополнение: базовые правила ESLint действуют для всех файлов, а не только для TS, чтобы проверялись и JS-конфиги.
@@ -134,6 +141,12 @@ export const code = defineConfig([
   },
   // Дополнение: доступность JSX-разметки проверяется по рекомендованным правилам jsx-a11y.
   jsxA11y.flatConfigs.recommended,
+  {
+    rules: {
+      // Дополнение: role="list" у списка не лишняя (см. unstyledList).
+      'jsx-a11y/no-redundant-roles': ['error', { ol: ['list'], ul: ['list'] }],
+    },
+  },
   // Дополнение: баги, уязвимости и запахи кода ищутся по рекомендованным правилам SonarJS.
   sonarjs.configs.recommended,
   {
@@ -202,6 +215,7 @@ export const code = defineConfig([
             `JSXAttribute[name.name='className'] :matches(Literal[value=${heroUiFieldClasses}], ` +
             `TemplateElement[value.cooked=${heroUiFieldClasses}])`,
         },
+        unstyledList,
       ],
     },
   },

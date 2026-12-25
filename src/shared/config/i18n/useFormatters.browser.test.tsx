@@ -8,7 +8,7 @@ function Formatted() {
   const fmt = useFormatters()
 
   return (
-    <ul aria-label={fmt.locale}>
+    <ul aria-label={fmt.locale} role="list">
       <li>{fmt.money(1_500_000)}</li>
       <li>{fmt.percent(0.2)}</li>
       <li>{fmt.compact(2_500_000)}</li>

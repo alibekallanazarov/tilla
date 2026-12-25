@@ -45,7 +45,7 @@ export function LearnPage() {
       </Card>
 
       <Card className="overflow-hidden p-0">
-        <ul className="divide-y divide-separator">
+        <ul className="divide-y divide-separator" role="list">
           {lessons.map((lesson) => {
             const score = lessonScores[lesson.id]
             const isNext = lesson.id === nextLessonId

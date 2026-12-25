@@ -126,7 +126,7 @@ export function BudgetPage() {
                 <CardHeading>{t('budget.byCategory')}</CardHeading>
                 <span className="font-semibold whitespace-nowrap tabular-nums">{fmt.money(summary.expenses)}</span>
               </Card.Header>
-              <ul className="flex flex-col gap-3">
+              <ul className="flex flex-col gap-3" role="list">
                 {summary.byCategory.map(({ amount, categoryId }) => {
                   const category = getCategory(categoryId)
                   const tone = categoryTone(category)
@@ -186,7 +186,7 @@ export function BudgetPage() {
                 >
                   {dayTitle(date)}
                 </Typography.Heading>
-                <ul className="divide-y divide-separator">
+                <ul className="divide-y divide-separator" role="list">
                   {dayTransactions.map((tx) => {
                     const category = getCategory(tx.categoryId)
                     const title = t(`categories.${category.id}`)

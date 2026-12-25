@@ -50,7 +50,7 @@ export function GoalsPage() {
         />
       ) : (
         <Card className="overflow-hidden p-0">
-          <ul className="divide-y divide-separator">
+          <ul className="divide-y divide-separator" role="list">
             {goals.map((goal) => {
               const progress = goalProgress(goal)
               const { months, perMonth } = monthlyNeeded(goal)

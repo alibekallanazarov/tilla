@@ -35,7 +35,7 @@ export function DebtsPage() {
         <EmptyState icon={CreditCard} text={t('debts.emptyText')} title={t('debts.emptyTitle')} />
       ) : (
         <Card className="overflow-hidden p-0">
-          <ul className="divide-y divide-separator">
+          <ul className="divide-y divide-separator" role="list">
             {sortByNextPayment(debts, today).map(({ debt, nextPayment }) => (
               <li key={debt.id}>
                 <Link className={DEBT_ROW_CLASS_NAME} params={{ debtId: debt.id }} to="/debts/$debtId">
