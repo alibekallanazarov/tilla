@@ -72,6 +72,18 @@ test('ignores the second press of a double press on «Result»', async () => {
   expect(onOpenLesson).toHaveBeenCalledOnce()
 })
 
+// Телефон сверил время с сетью и перевёл часы назад: пауза не растягивается до прежнего времени.
+test('leads to the next lesson when the clock goes back on the result', async () => {
+  const screen = await renderQuiz()
+  await screen.getByRole('button', { name: 'Пройти тест' }).click()
+  await answerCorrectly(screen)
+
+  vi.setSystemTime(new Date('2026-12-01T09:55:00'))
+  await screen.getByRole('button', { name: 'Следующий урок' }).click()
+
+  expect(onOpenLesson).toHaveBeenCalledOnce()
+})
+
 test('walks through reading, quiz and result, granting XP for a perfect score', async () => {
   const quiz = lesson?.quiz ?? []
   const screen = await renderQuiz()

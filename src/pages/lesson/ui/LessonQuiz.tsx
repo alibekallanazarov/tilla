@@ -134,7 +134,8 @@ export function LessonQuiz({ lesson, onDone, onOpenLesson }: Readonly<LessonQuiz
   const mainHandlers: Record<Phase, () => void> = { quiz: goNext, read: startQuiz, result: result.onPress }
   // На вопросах пауза не нужна: кнопки «Следующий вопрос» нет, пока не выбран ответ.
   const handleMain = (): void => {
-    if (phase !== 'quiz' && Date.now() - shownAt < STEP_PAUSE_MS) {
+    // Модуль разности: часы телефона могли перевестись назад.
+    if (phase !== 'quiz' && Math.abs(Date.now() - shownAt) < STEP_PAUSE_MS) {
       return
     }
 
