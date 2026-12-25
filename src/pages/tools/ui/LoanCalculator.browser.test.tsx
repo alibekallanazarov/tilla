@@ -156,10 +156,11 @@ test('warns when the payment takes more than half of the income', async () => {
   await expect.element(screen.getByText('Это выше нормы Центрального банка', { exact: false })).toBeVisible()
 })
 
-// На максимальном сроке совет «увеличьте срок» невыполним: остаётся уменьшить сумму.
-// 50 млн под 24 % на 240 месяцев: аннуитет около 1 009 тыс.
+// Дольше 60 месяцев больший срок в расчёте банка нагрузку не снижает: остаётся уменьшить сумму.
+// 50 млн под 24 %: аннуитет на 63 месяца около 1 403 тыс., на 240 — около 1 009 тыс.
 test.for([
   [24, 'Банк может отказать: уменьшите сумму или увеличьте срок.'],
+  [63, 'Банк может отказать: уменьшите сумму.'],
   [240, 'Банк может отказать: уменьшите сумму.'],
 ] as const)('suggests only what can be changed at a %i-month term', async ([months, advice]) => {
   useCalculatorStore.getState().update('loan', { months })
@@ -169,6 +170,19 @@ test.for([
   const status = screen.getByRole('status').filter({ hasText: 'платёж занимает' })
   // Совет сверяется целым предложением: «…уменьшите сумму.» не совпадает с «…уменьшите сумму или увеличьте срок.».
   await expect.element(status).toMatchTextContent(advice)
+})
+
+// Срок длиннее 60 месяцев банк в расчёте нагрузки не берёт: без пояснения показанная доля была бы ниже банковской.
+test.for([
+  [60, false],
+  [63, true],
+] as const)('tells at a %i-month term that the bank counts five years: %s', async ([months, isShown]) => {
+  useCalculatorStore.getState().update('loan', { months })
+  const screen = await renderCalculator()
+
+  const status = screen.getByRole('status').filter({ hasText: 'платёж занимает' })
+  await expect.element(status).toBeVisible()
+  expect(dstiText(status.element()).includes('банк посчитает платёж как за 5 лет')).toBe(isShown)
 })
 
 // 50 млн под 24 % на 24 месяца: аннуитет 2 643 555. Первый убывающий платёж, 3 083 333, выше половины дохода, но банк

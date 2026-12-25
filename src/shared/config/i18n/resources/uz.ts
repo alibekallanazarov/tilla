@@ -324,7 +324,9 @@ export const uz = {
     dstiHigh:
       'Bu Markaziy bankning 50% lik meʼyoridan yuqori. ' +
       'Bank rad etishi mumkin: summani kamaytiring yoki muddatni uzaytiring.',
-    dstiHighMaxTerm: 'Bu Markaziy bankning 50% lik meʼyoridan yuqori. Bank rad etishi mumkin: summani kamaytiring.',
+    dstiHighLongTerm: 'Bu Markaziy bankning 50% lik meʼyoridan yuqori. Bank rad etishi mumkin: summani kamaytiring.',
+    dstiLongTerm:
+      'Agar kredit ipoteka boʻlmasa, bank toʻlovni 5 yillik kreditdagidek hisoblaydi va qarz yuki yuqoriroq boʻladi.',
     dstiOk: 'Markaziy bank meʼyori: 50% dan oshmasligi kerak.',
     dstiShare: 'Toʻlovlarning daromaddagi ulushi',
     dstiShareAll: 'Annuitet toʻlovi bilan birga qarzlar daromadning {{share}} qismini oladi.',

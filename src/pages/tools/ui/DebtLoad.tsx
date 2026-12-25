@@ -28,6 +28,8 @@ interface DebtLoadMessages {
   debtsHigh: ParseKeys
   // Совет, когда нагрузку выше нормы делает новый платёж.
   high: ParseKeys
+  // Чем расчёт банка отличается от показанного.
+  note?: ParseKeys
   // Доля дохода ({{share}}) на новый платёж вместе с остальными долгами и без них.
   shareAll: ParseKeys
   shareNew: ParseKeys
@@ -95,6 +97,7 @@ export function DebtLoad({ load, messages, newDebt }: Readonly<DebtLoadProps>) {
           {exceedsDstiLimit(load.otherShare)
             ? t(messages.debtsHigh, { share: fmt.percent(load.otherShare) })
             : t(adviceKey(load.isOk, messages))}
+          {messages.note ? ` ${t(messages.note)}` : null}
         </p>
       </div>
       <Link className={ADD_TO_DEBTS_CLASS_NAME} search={newDebt} to="/debts/new">

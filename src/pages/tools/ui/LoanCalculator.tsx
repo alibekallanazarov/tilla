@@ -19,6 +19,11 @@ import { DebtLoad } from './DebtLoad'
 // Максимальный срок кредита на слайдере, мес.
 const MAX_MONTHS = 240
 
+// Самый длинный срок, на который банк делит платежи при расчёте нагрузки, мес.: не для ипотеки (180) и микрозайма (36).
+// Положение № 3618, пункт 8 (lex.uz/docs/7491592). Вид кредита калькулятор не знает, поэтому на более длинном сроке
+// он не пересчитывает нагрузку, а поясняет разницу.
+const BANK_MAX_MONTHS = 60
+
 export function LoanCalculator() {
   const { t } = useTranslation()
   const fmt = useFormatters()
@@ -34,12 +39,12 @@ export function LoanCalculator() {
   const firstAnnuity = annuity.payments[0]?.payment ?? 0
   const interestShare = firstAnnuity > 0 ? (annuity.payments[0]?.interest ?? 0) / firstAnnuity : 0
   // Новый долг и нагрузка — по аннуитету, как главный платёж выше. Убывающие платежи нагрузку не увеличивают, хотя
-  // первый из них больше: банк делит все платежи поровну на срок договора (Положение № 3618, пункт 8,
-  // lex.uz/docs/7491592), а в сумме они не больше аннуитетных.
+  // первый из них больше: банк делит все платежи поровну на срок (тот же пункт 8 Положения № 3618), а в сумме они
+  // не больше аннуитетных.
   const newDebt = newDebtSearch({ months, payment: firstAnnuity, rate, type: 'credit' })
   const load = useDebtLoad(newDebt)
-  // На максимальном сроке совет «увеличьте срок» невыполним: совет называет только то, что можно изменить.
-  const isMaxTerm = months >= MAX_MONTHS
+  // На таком сроке совет «увеличьте срок» противоречил бы пояснению: в расчёте банка он помог бы только ипотеке.
+  const isLongerThanBankTerm = months > BANK_MAX_MONTHS
 
   const rows = [
     {
@@ -115,7 +120,8 @@ export function LoanCalculator() {
         load={load}
         messages={{
           debtsHigh: 'tools.dstiDebtsHigh',
-          high: isMaxTerm ? 'tools.dstiHighMaxTerm' : 'tools.dstiHigh',
+          high: isLongerThanBankTerm ? 'tools.dstiHighLongTerm' : 'tools.dstiHigh',
+          note: isLongerThanBankTerm ? 'tools.dstiLongTerm' : undefined,
           shareAll: 'tools.dstiShareAll',
           shareNew: 'tools.dstiShareNew',
         }}
