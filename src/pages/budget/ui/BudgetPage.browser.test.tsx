@@ -28,6 +28,16 @@ beforeEach(() => {
   useTransactionStore.getState().reset()
 })
 
+// Пустым бывает и текущий месяц, когда операции есть только в прошлых.
+test('says that a month has no operations and offers to add one', async () => {
+  add({ amount: 30_000, categoryId: 'cafe', date: '2026-11-20', note: '', type: 'expense' })
+  const screen = await renderBudgetPage()
+
+  await expect.element(screen.getByRole('heading', { name: 'Операций пока нет' })).toBeVisible()
+  await expect.element(screen.getByRole('link', { name: 'Добавить операцию' })).toBeVisible()
+  await expect.element(screen.getByRole('heading', { name: 'Расходы по категориям' })).not.toBeInTheDocument()
+})
+
 // Зарплата записана задним числом, после покупки: порядок задаёт дата, а не порядок записи.
 test('lists operations of the current month by day, newest day first', async () => {
   add({ amount: 150_000, categoryId: 'food', date: '2026-12-10', note: 'Рынок', type: 'expense' })

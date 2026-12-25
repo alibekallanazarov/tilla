@@ -57,7 +57,7 @@ async function renderEditPage(transactionId: string, { fromBudget = false } = {}
     await expect.element(screen.getByRole('heading', { level: 1, name: 'Операция' })).toBeVisible()
   }
 
-  return screen
+  return { ...screen, router }
 }
 
 beforeEach(() => {
@@ -159,6 +159,19 @@ test('leaves the screen once when saving and deleting at the same time', async (
 
   await expect.poll(() => useTransactionStore.getState().transactions.map((tx) => tx.amount)).toStrictEqual([75_000])
   await expect.element(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Budget')
+})
+
+// Нажатие «Удалить» во время другого перехода (ссылка, кнопка «Назад» Telegram) не удаляет операцию после него.
+test('does not delete the transaction when another navigation is already in progress', async () => {
+  const screen = await renderEditPage(addLunch(), { fromBudget: true })
+  const remove = screen.getByRole('button', { name: 'Удалить операцию' }).element() as HTMLButtonElement
+
+  screen.router.history.back()
+  remove.click()
+
+  await expect.element(screen.getByRole('heading', { name: 'Budget' })).toBeVisible()
+  expect(useTransactionStore.getState().transactions).toHaveLength(1)
+  await expect.element(screen.getByText('Операция удалена')).not.toBeInTheDocument()
 })
 
 test('tells that a missing transaction may have been deleted and leads home', async () => {
