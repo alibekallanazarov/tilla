@@ -117,8 +117,11 @@ export function MonthPickerField({
   return (
     // Два списка — одно поле: подпись связана с группой через aria-labelledby, ошибка — с каждым списком.
     <div aria-labelledby={labelId} className="flex flex-col gap-1" ref={groupRef} role="group">
-      {/* Label HeroUI вне поля React Aria — обычный <label> со стилями подписи; с группой его связывает id. */}
-      <Label id={labelId}>{label}</Label>
+      {/* Label HeroUI вне поля React Aria — обычный <label> со стилями подписи: с группой его связывает id,
+          а об ошибке он узнаёт только из isInvalid. */}
+      <Label id={labelId} isInvalid={isInvalid}>
+        {label}
+      </Label>
       {/* Порядок как в записи месяца на обоих языках: «Декабрь 2026», «Dekabr 2026». Месяц длиннее года. */}
       <div className="grid grid-cols-[minmax(0,3fr)_minmax(0,2fr)] gap-2">
         {partSelect('month', range(isMinYear ? minValue.month : 1, MONTHS_IN_YEAR), (month) =>

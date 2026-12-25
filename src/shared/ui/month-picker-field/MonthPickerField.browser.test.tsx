@@ -126,3 +126,22 @@ test('describes each list with the error', async () => {
       .toHaveAccessibleDescription('Выберите месяц')
   }
 })
+
+// Подпись поля с ошибкой краснеет, как у полей React Aria: в форме ошибка видна у каждого поля одинаково.
+test('colors the label like the error', async () => {
+  const screen = await render(
+    <MonthPickerField
+      errorMessage="validation.deadlineMissing"
+      isInvalid
+      label="Срок"
+      min="2026-12"
+      onChange={vi.fn()}
+      value=""
+      years={30}
+    />,
+  )
+
+  await expect.element(screen.getByText('Срок')).toBeVisible()
+  const colorOf = (text: string) => getComputedStyle(screen.getByText(text).element()).color
+  expect(colorOf('Срок')).toBe(colorOf('Выберите месяц'))
+})

@@ -113,8 +113,11 @@ export function DatePickerField({
   return (
     // Три списка — одно поле: подпись связана с группой через aria-labelledby, ошибка — с каждым списком.
     <div aria-labelledby={labelId} className="flex flex-col gap-1" ref={groupRef} role="group">
-      {/* Label HeroUI вне поля React Aria — обычный <label> со стилями подписи; с группой его связывает id. */}
-      <Label id={labelId}>{label}</Label>
+      {/* Label HeroUI вне поля React Aria — обычный <label> со стилями подписи: с группой его связывает id,
+          а об ошибке он узнаёт только из isInvalid. */}
+      <Label id={labelId} isInvalid={isInvalid}>
+        {label}
+      </Label>
       {/* Порядок как в записи даты на обоих языках: «5 декабря 2026», «5-dekabr 2026».
           Ширина колонок — по длине значений. */}
       <div className="grid grid-cols-[minmax(0,5fr)_minmax(0,9fr)_minmax(0,7fr)] gap-2">
