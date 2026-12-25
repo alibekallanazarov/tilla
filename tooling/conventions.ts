@@ -1,5 +1,5 @@
 import { execSync } from 'node:child_process'
-import { existsSync, readFileSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync } from 'node:fs'
 
 // Дополнение: соглашения, которых не проверяют ESLint, Prettier и tsc (AGENTS.md, «Готовность»). Запуск — pnpm run
 // conventions:check (входит в pnpm run check); Node.js выполняет файл без сборки. Находка — строка
@@ -15,6 +15,11 @@ interface PackageJson {
 const OWN_SKILLS = new Set(['checklist'])
 // Каталоги скиллов разных агентов: .agents (открытый формат) и .claude (Claude Code).
 const SKILL_DIRS = ['.agents/skills', '.claude/skills']
+const HEROUI_COMPONENTS = 'node_modules/@heroui/react/dist/components'
+const HEROUI_STYLES = 'node_modules/@heroui/styles/dist/components'
+const STYLES = 'src/app/styles/index.css'
+// Компоненты HeroUI без своего CSS в STYLES: варианты RadioGroup оформлены как ToggleButton (причина — там же).
+const UNSTYLED_COMPONENTS = new Set(['radio', 'radio-group'])
 
 const read = (file: string): string => readFileSync(file, 'utf8')
 const readJson = (file: string): unknown => JSON.parse(read(file))
@@ -139,6 +144,51 @@ const checkVersions = (): void => {
   compare('package.json', '@tanstack/router-core', version('node_modules/@tanstack/router-core/package.json'), required)
 }
 
+// CSS каждого компонента HeroUI, который рисует приложение, подключён в STYLES (AGENTS.md, «UI: HeroUI v3»): без него
+// компонент отрисуется без стилей. Компоненты — импортированные в src и те, что рисуют они сами: Tabs — scroll-shadow,
+// Toast — button, close-button и spinner. Каталог узнаётся по имени без дефисов: ListBox и listBoxVariants — list-box.
+const checkComponentStyles = (): void => {
+  const flat = (name: string): string =>
+    name
+      .replace(/Variants$/, '')
+      .replaceAll('-', '')
+      .toLowerCase()
+  const components = new Map(readdirSync(HEROUI_COMPONENTS).map((name) => [flat(name), name]))
+  const styles = read(STYLES)
+  const missing = new Set(
+    readdirSync(HEROUI_STYLES)
+      .filter((file) => file.endsWith('.css') && !styles.includes(`/components/${file}'`))
+      .map((file) => file.replace('.css', ''))
+      .filter((name) => !UNSTYLED_COMPONENTS.has(name)),
+  )
+  // Компонент и все, что он рисует: их импортируют из '../<имя>/index.js' его файл или index.js (части ListBox).
+  const drawnBy = (component: string, drawn = new Set<string>()): Set<string> => {
+    if (!drawn.has(component)) {
+      drawn.add(component)
+      const code = ['index', component].map((name) => read(`${HEROUI_COMPONENTS}/${component}/${name}.js`)).join('\n')
+      for (const [, child = ''] of code.matchAll(/from '\.\.\/([\w-]+)\/index\.js'/g)) {
+        drawnBy(child, drawn)
+      }
+    }
+    return drawn
+  }
+
+  for (const file of files.filter((name) => /^src\/.*\.tsx?$/.test(name) && !name.includes('.test.'))) {
+    const imported = [...read(file).matchAll(/import \{([^}]*)\} from '@heroui\/(?:react|styles)'/g)].flatMap(
+      ([, names = '']) => names.split(',').map((name) => name.trim().split(' as ')[0] ?? ''),
+    )
+
+    for (const name of imported) {
+      const component = components.get(flat(name))
+      for (const drawn of component === undefined ? [] : drawnBy(component)) {
+        if (missing.has(drawn)) {
+          report('styles', file, `для ${name} в ${STYLES} не подключён ${drawn}.css`)
+        }
+      }
+    }
+  }
+}
+
 // Копии скилла в .agents/skills и .claude/skills одинаковы: каждый агент читает свой каталог.
 const checkSkillCopies = (): void => {
   const names = new Set(
@@ -181,6 +231,7 @@ checkInstructionSize()
 checkDocLinks()
 checkPinnedActions()
 checkVersions()
+checkComponentStyles()
 checkSkillCopies()
 checkEnv()
 
