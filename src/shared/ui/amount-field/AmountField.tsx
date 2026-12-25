@@ -60,7 +60,7 @@ export function AmountField({ label, max, min, onChange, value }: Readonly<Amoun
       <Description className="tabular-nums">
         {formatAmountInput(String(min))} – {maxText}
       </Description>
-      <FieldError>{t('validation.amountMax', { max: maxText })}</FieldError>
+      <FieldError>{t('common.amountMax', { max: maxText })}</FieldError>
     </TextField>
   )
 }

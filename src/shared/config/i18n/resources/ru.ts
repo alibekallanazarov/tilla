@@ -1,6 +1,6 @@
 // Русские строки интерфейса в формате i18next: {{интерполяция}}, суффиксы множественного числа
 // (_few/_many/_one/_other), <b>…</b> рендерит <Trans>. В узбекском словаре должны быть те же ключи
-// (см. resources.test.ts).
+// (см. resources.test.ts). as const: подстановки i18next проверяет по литеральным типам строк.
 export const ru = {
   addTransaction: {
     amountLabel: 'Сумма, сум',
@@ -56,6 +56,7 @@ export const ru = {
     utilities: 'Коммуналка',
   },
   common: {
+    amountMax: 'Введите сумму не больше {{max}}',
     back: 'Назад',
     cancel: 'Отмена',
     close: 'Закрыть',
@@ -385,7 +386,6 @@ export const ru = {
   },
   validation: {
     amount: 'Введите сумму больше нуля',
-    amountMax: 'Введите сумму не больше {{max}}',
     category: 'Выберите категорию',
     date: 'Выберите сегодняшнюю или прошедшую дату',
     dateMissing: 'Выберите дату',
@@ -405,9 +405,10 @@ export const ru = {
     titleMissing: 'Введите название',
     withdraw: 'Введите сумму не больше накопленной',
   },
-}
+} as const
 
 export type Resources = typeof ru
 
-// Ключи сообщений валидации: схемы Zod используют их как тексты ошибок.
+// Ключи сообщений валидации: схемы Zod используют их как тексты ошибок. Схема передаёт только ключ, поэтому подстановок
+// в этих сообщениях нет.
 export type ValidationKey = `validation.${keyof Resources['validation']}`

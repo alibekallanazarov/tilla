@@ -121,7 +121,7 @@ export function LessonQuestion({ onAnswer, question, questionIndex, selected, to
               {/* Пояснение написано про верный ответ, поэтому после ошибки он назван перед ним. */}
               {isCorrectAnswer
                 ? t('learn.correct')
-                : t('learn.wrong', { answer: question.options[question.correctIndex] })}
+                : t('learn.wrong', { answer: question.options[question.correctIndex] ?? '' })}
               {question.explanation}
             </Alert.Description>
           </Alert.Content>

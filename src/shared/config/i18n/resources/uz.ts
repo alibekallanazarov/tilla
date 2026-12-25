@@ -56,6 +56,7 @@ export const uz = {
     utilities: 'Kommunal',
   },
   common: {
+    amountMax: '{{max}} dan oshmaydigan summani kiriting',
     back: 'Orqaga',
     cancel: 'Bekor qilish',
     close: 'Yopish',
@@ -384,7 +385,6 @@ export const uz = {
   },
   validation: {
     amount: 'Noldan katta summani kiriting',
-    amountMax: '{{max}} dan oshmaydigan summani kiriting',
     category: 'Toifani tanlang',
     date: 'Bugungi yoki oʻtgan sanani tanlang',
     dateMissing: 'Sanani tanlang',
