@@ -77,7 +77,8 @@ const checkInstructionSize = (): void => {
 }
 
 // Ссылки в документации: путь в обратных кавычках, который начинается с отслеживаемого элемента корня (AGENTS.md,
-// src/, tooling/…) или с каталога в src/ (entities/, pages/…), существует, а pnpm run называет скрипт из package.json.
+// src/, tooling/…), с каталога в src/ (entities/, pages/…) или с алиаса ~/, существует, а pnpm run называет скрипт
+// из package.json.
 // Шаблоны и заполнители (<имя>, *, …, {}) не проверяются, как и разделы о файлах другого проекта, которых здесь нет
 // намеренно.
 const FOREIGN_SECTIONS = new Set(['## Отличия от шаблона'])
@@ -86,8 +87,8 @@ const withParents = (paths: string[]): Set<string> =>
   new Set(paths.flatMap((file) => file.split('/').map((_, index, parts) => parts.slice(0, index + 1).join('/'))))
 // Файлы и каталоги из списка выше: файл, который git игнорирует (локальный или созданный установкой), ссылкой не
 // считается, иначе проверка зависела бы от машины. Новый файл, ещё не добавленный в git, считается: без коммита его
-// не будет в CI, и там проверка упадёт.
-const tracked = withParents(files)
+// не будет в CI, и там проверка упадёт. Модуль назван и без расширения, как в импорте.
+const tracked = withParents([...files, ...files.map((file) => file.replace(/\.tsx?$/, ''))])
 // Удалённые файлы и каталоги: по ним находится ссылка на удалённый элемент корня, ведь начинается она уже не с
 // отслеживаемого. Имя, которого в проекте не было (файл другого инструмента), ссылкой не считается. В CI история
 // бывает неполной, тогда такую ссылку находит только локальный запуск.
@@ -102,7 +103,7 @@ const checkLine = (at: string, line: string): void => {
   // Команда из нескольких слов проверяется по словам: путь бывает и её аргументом.
   const words = [...line.matchAll(/`([^`]+)`/g)].flatMap(([, code = '']) => code.split(/\s+/))
   for (const word of words) {
-    const target = word.replace(/\/$/, '')
+    const target = word.replace(/\/$/, '').replace(/^~\//, 'src/')
     const [root = ''] = target.split('/')
     const isLink = isIn(tracked, root) || isIn(removed, target)
     if (!/[<>*…{}$]/.test(target) && isLink && !isIn(tracked, target)) {
