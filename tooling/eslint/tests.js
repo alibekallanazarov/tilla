@@ -112,10 +112,14 @@ export const tests = defineConfig([
       // Браузерные глобальные объекты запрещены; тест с DOM должен называться *.browser.test.{ts,tsx}.
       'no-restricted-globals': [
         'error',
-        ...browserOnlyGlobals.map((name) => ({
-          message: 'В Node.js этого объекта нет: тест с DOM называется *.browser.test.{ts,tsx}.',
-          name,
-        })),
+        {
+          // И через globalThis: globalThis.localStorage в Node.js тоже равен undefined.
+          checkGlobalObject: true,
+          globals: browserOnlyGlobals.map((name) => ({
+            message: 'В Node.js этого объекта нет: тест с DOM называется *.browser.test.{ts,tsx}.',
+            name,
+          })),
+        },
       ],
     },
   },
