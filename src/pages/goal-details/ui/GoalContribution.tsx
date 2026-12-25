@@ -23,6 +23,10 @@ import { showUndoToast } from '~/shared/ui/undo-toast'
 // Суммы быстрого пополнения в сумах.
 const QUICK_AMOUNTS = [100_000, 500_000, 1_000_000] as const
 
+// Второе касание двойного нажатия приходит, когда сумма уже записана, а поле очищено: ошибка о пустой сумме
+// говорила бы, что пополнение или снятие не удалось.
+const REPEAT_PAUSE_MS = 400
+
 const customAmountSchema = z.object({ amount: amountSchema })
 
 interface GoalContributionProps {
@@ -104,6 +108,16 @@ export function GoalContribution({ goal, onGoalReached }: Readonly<GoalContribut
     resolver: zodResolver(customAmountSchema),
   })
 
+  // Время последнего пополнения или снятия через форму; 0, пока его не было. Пауза идёт от конца отрисовки: на слабом
+  // телефоне она бывает дольше паузы, и второе касание обрабатывается только после неё. Быстрое пополнение и отмена
+  // начинают паузу заново: вреда нет, она скрывает только ошибку пустой суммы.
+  const submittedAt = useRef(0)
+  useEffect(() => {
+    if (submittedAt.current > 0) {
+      submittedAt.current = Date.now()
+    }
+  }, [goal.saved])
+
   const submitWithSign = (sign: -1 | 1) =>
     handleSubmit(
       ({ amount }) => {
@@ -116,9 +130,18 @@ export function GoalContribution({ goal, onGoalReached }: Readonly<GoalContribut
         }
 
         contribute(sign * amount)
+        submittedAt.current = Date.now()
         reset()
       },
       () => {
+        // reset() внутри обработчика убирает и ошибку: React Hook Form после него её не показывает.
+        // Модуль разности: часы телефона могли перевестись назад.
+        if (Math.abs(Date.now() - submittedAt.current) < REPEAT_PAUSE_MS) {
+          reset()
+
+          return
+        }
+
         haptic.notify('error')
       },
     )

@@ -1,3 +1,5 @@
+import { useLayoutEffect } from 'react'
+
 import { Toast, toast } from '@heroui/react'
 import { beforeEach, expect, onTestFinished, test, vi } from 'vitest'
 import { render } from 'vitest-browser-react'
@@ -21,6 +23,18 @@ function ContributionScreen() {
       <Toast.Provider />
     </>
   )
+}
+
+// Экран на слабом телефоне: отрисовка новых накоплений занимает секунду.
+function SlowContributionScreen() {
+  const saved = useGoalStore((s) => s.goals.at(0)?.saved)
+  useLayoutEffect(() => {
+    if (saved !== 1_000_000) {
+      vi.setSystemTime(new Date(2026, 11, 15, 12, 0, 1))
+    }
+  }, [saved])
+
+  return <ContributionScreen />
 }
 
 const savedOf = () => useGoalStore.getState().goals.at(0)?.saved
@@ -88,6 +102,42 @@ test('shows an error for an empty amount and changes nothing', async () => {
     .toHaveAccessibleDescription('Введите сумму больше нуля')
   expect(savedOf()).toBe(1_000_000)
   expect(transactions()).toEqual([])
+})
+
+// Второе касание приходит, когда сумма уже записана, а поле очищено: ошибка о пустой сумме говорила бы, что
+// пополнение или снятие не удалось. Отрисовка в паузу не входит, а время в тесте стоит: он не зависит от скорости
+// машины.
+test.for([
+  { button: 'Пополнить', saved: 1_300_000 },
+  { button: 'Снять сумму', saved: 700_000 },
+])('shows no error after a double press of «$button»', async ({ button, saved }) => {
+  vi.setSystemTime(new Date(2026, 11, 15, 12))
+  const screen = await render(<SlowContributionScreen />)
+  const amount = screen.getByRole('textbox', { name: 'Другая сумма' })
+  await amount.fill('300000')
+
+  await screen.getByRole('button', { name: button }).click()
+  await expect.element(amount).toHaveValue('')
+  await screen.getByRole('button', { name: button }).click()
+
+  await expect.element(amount).toBeValid()
+  await expect.element(amount).not.toHaveAccessibleDescription()
+  expect(savedOf()).toBe(saved)
+})
+
+// Телефон сверил время с сетью и перевёл часы назад: пауза не растягивается до прежнего времени.
+test('shows an error for an empty amount when the clock goes back after a contribution', async () => {
+  vi.setSystemTime(new Date(2026, 11, 15, 12))
+  const screen = await render(<ContributionScreen />)
+  const amount = screen.getByRole('textbox', { name: 'Другая сумма' })
+  await amount.fill('300000')
+  await screen.getByRole('button', { name: 'Пополнить' }).click()
+  await expect.element(amount).toHaveValue('')
+
+  vi.setSystemTime(new Date(2026, 11, 15, 11, 55))
+  await screen.getByRole('button', { name: 'Пополнить' }).click()
+
+  await expect.element(amount).toHaveAccessibleDescription('Введите сумму больше нуля')
 })
 
 // Накоплено 1 000 000 (beforeEach), а без накоплений снять нельзя ничего.
