@@ -259,17 +259,32 @@ test('returns the chosen category when the type is switched back', async () => {
   await expect.element(screen.getByRole('radio', { name: 'Подработка' })).toBeChecked()
 })
 
-// Пополнение цели записывается операцией «Сбережения», но правка операции цель не меняет.
+const SAVINGS_HINT = 'Накопления цели от этой операции не изменятся. Пополняйте цель на её экране.'
+
 test('says that a savings operation does not change goals', async () => {
   const screen = await render(<TransactionForm onSuccess={vi.fn()} />)
   const categories = screen.getByRole('radiogroup', { name: 'Категория' })
-  const hint = 'Эта операция не пополнит цель. Пополните цель на её экране.'
 
-  await expect.element(screen.getByText(hint)).not.toBeInTheDocument()
+  await expect.element(screen.getByText(SAVINGS_HINT)).not.toBeInTheDocument()
 
   await screen.getByText('Сбережения').click()
 
-  await expect.element(categories).toHaveAccessibleDescription(hint)
+  await expect.element(categories).toHaveAccessibleDescription(SAVINGS_HINT)
+})
+
+// Такую операцию записывает и пополнение цели: оно цель уже пополнило, а правка операции её не меняет.
+test('says the same about a saved top-up of a goal', async () => {
+  const topUp = {
+    amount: 100_000,
+    categoryId: 'savings',
+    date: '2026-12-02',
+    id: 'top-up',
+    note: 'Отпуск',
+    type: 'expense',
+  } as const
+  const screen = await render(<TransactionForm onSuccess={vi.fn()} transaction={topUp} />)
+
+  await expect.element(screen.getByRole('radiogroup', { name: 'Категория' })).toHaveAccessibleDescription(SAVINGS_HINT)
 })
 
 test('shows no amount error before the first save, even after the focused amount loses focus', async () => {
@@ -319,4 +334,17 @@ test('moves focus to an invalid date instead of saving', async () => {
   await expect.element(day).toHaveFocus()
   await expect.element(day).toHaveAccessibleDescription('Выберите сегодняшнюю или прошедшую дату')
   expect(onSuccess).not.toHaveBeenCalled()
+})
+
+// Предел сохранённой операции — 60 символов: лишнее не вводится, и об этом говорит счётчик.
+test('stops the note at its limit and shows the count', async () => {
+  const screen = await render(<TransactionForm onSuccess={vi.fn()} />)
+  const note = screen.getByRole('textbox', { name: 'Комментарий' })
+  await expect.element(note).toHaveAccessibleDescription('0/60')
+
+  await note.fill('а'.repeat(59))
+  await userEvent.type(note, 'бв')
+
+  await expect.element(note).toHaveValue(`${'а'.repeat(59)}б`)
+  await expect.element(note).toHaveAccessibleDescription('60/60')
 })

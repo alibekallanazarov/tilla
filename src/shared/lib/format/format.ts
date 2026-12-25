@@ -52,7 +52,7 @@ export function createNumberFormatters(locale: NumberLocale, { currency, units }
   }
 
   return {
-    amount: (value) => formatInteger(Math.round(value)),
+    amount: formatInteger,
     compact,
     // Округление вверх до показанного разряда (десятой доли ступени), затем сокращение: значение уже точное.
     compactUp: (value) => {
@@ -61,8 +61,8 @@ export function createNumberFormatters(locale: NumberLocale, { currency, units }
 
       return compact(Math.ceil(value / precision) * precision)
     },
-    decimal: (value) => formatDecimal(value),
-    money: (value) => `${formatInteger(Math.round(value))}${NBSP}${currency}`,
+    decimal: formatDecimal,
+    money: (value) => `${formatInteger(value)}${NBSP}${currency}`,
     percent: (ratio) => `${formatInteger(shownPercent(ratio))}${PERCENT_SEPARATOR[locale]}%`,
     rate: (percent) => `${formatDecimal(percent)}${PERCENT_SEPARATOR[locale]}%`,
   }

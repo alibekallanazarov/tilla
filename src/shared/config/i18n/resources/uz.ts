@@ -10,7 +10,7 @@ export const uz = {
     income: 'Daromad',
     note: 'Izoh',
     saved: 'Operatsiya saqlandi',
-    savingsHint: 'Bu operatsiya maqsadni toʻldirmaydi. Maqsadni uning ekranida toʻldiring.',
+    savingsHint: 'Bu operatsiyadan maqsad jamgʻarmasi oʻzgarmaydi. Maqsadni uning ekranida toʻldiring.',
     title: 'Yangi operatsiya',
     typeLabel: 'Operatsiya turi',
   },

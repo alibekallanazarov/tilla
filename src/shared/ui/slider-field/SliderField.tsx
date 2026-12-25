@@ -43,12 +43,11 @@ export function SliderField({
       maxValue={max}
       minValue={min}
       onChange={(next) => {
-        if (typeof next !== 'number' || next === value) {
-          return
+        // Массив приходит только от слайдера с двумя бегунками. То же значение React Aria повторно не сообщает.
+        if (typeof next === 'number') {
+          haptic.selection()
+          onChange(next)
         }
-
-        haptic.selection()
-        onChange(next)
       }}
       step={step}
       value={value}

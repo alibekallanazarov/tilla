@@ -1,9 +1,11 @@
 import { useState } from 'react'
 
 import { I18nProvider } from '@heroui/react'
-import { assert, expect, test } from 'vitest'
+import { assert, expect, test, vi } from 'vitest'
 import { render } from 'vitest-browser-react'
 import { userEvent } from 'vitest/browser'
+
+import { haptic } from '~/shared/lib/telegram'
 
 import { SliderField } from './SliderField'
 
@@ -52,4 +54,19 @@ test('accepts a tap next to the thin track', async () => {
 
   // Середина шкалы от 3 до 240 с шагом 3.
   await expect.element(screen.getByRole('slider', { name: 'Muddat' })).toHaveAttribute('aria-valuetext', '123 oy')
+})
+
+// Отклик selectionChanged — только для смены выбора (https://core.telegram.org/bots/webapps#hapticfeedback).
+test('gives haptic feedback only when the value changes', async () => {
+  const selection = vi.spyOn(haptic, 'selection')
+  const screen = await render(<MonthsSlider />)
+  await userEvent.tab()
+
+  await userEvent.keyboard('{End}')
+  await expect.element(screen.getByRole('slider', { name: 'Muddat' })).toHaveAttribute('aria-valuetext', '240 oy')
+  expect(selection).toHaveBeenCalledOnce()
+
+  await userEvent.keyboard('{End}{ArrowRight}')
+
+  expect(selection).toHaveBeenCalledOnce()
 })

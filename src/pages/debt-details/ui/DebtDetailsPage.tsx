@@ -64,7 +64,8 @@ export function DebtDetailsPage() {
 
     await left
 
-    // Повторное нажатие до ухода (двойное касание) долг уже не найдёт.
+    // Долг берётся из стора сейчас, вместе с местом в списке: на него долг вернёт отмена. Повторное нажатие до ухода
+    // (двойное касание) сюда не доходит: второй возврат не начинает goBack.
     const { debts } = useDebtStore.getState()
     const index = debts.findIndex((d) => d.id === debt.id)
     const current = debts[index]
