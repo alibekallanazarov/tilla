@@ -43,8 +43,8 @@ export function LoanCalculator() {
   // не больше аннуитетных.
   const newDebt = newDebtSearch({ months, payment: firstAnnuity, rate, type: 'credit' })
   const load = useDebtLoad(newDebt)
-  // На таком сроке совет «увеличьте срок» противоречил бы пояснению: в расчёте банка он помог бы только ипотеке.
-  const isLongerThanBankTerm = months > BANK_MAX_MONTHS
+  // Совет «увеличьте срок» верен, только пока банк учтёт больший срок: дальше он помог бы лишь ипотеке.
+  const canExtendTerm = months < BANK_MAX_MONTHS
 
   const rows = [
     {
@@ -120,8 +120,8 @@ export function LoanCalculator() {
         load={load}
         messages={{
           debtsHigh: 'tools.dstiDebtsHigh',
-          high: isLongerThanBankTerm ? 'tools.dstiHighLongTerm' : 'tools.dstiHigh',
-          note: isLongerThanBankTerm ? 'tools.dstiLongTerm' : undefined,
+          high: canExtendTerm ? 'tools.dstiHigh' : 'tools.dstiHighLongTerm',
+          note: months > BANK_MAX_MONTHS ? 'tools.dstiLongTerm' : undefined,
           shareAll: 'tools.dstiShareAll',
           shareNew: 'tools.dstiShareNew',
         }}

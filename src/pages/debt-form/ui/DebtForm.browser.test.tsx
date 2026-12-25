@@ -1,4 +1,5 @@
-import { beforeEach, expect, test, vi } from 'vitest'
+import i18n from 'i18next'
+import { beforeEach, expect, onTestFinished, test, vi } from 'vitest'
 import { render } from 'vitest-browser-react'
 import { page, userEvent, type Locator } from 'vitest/browser'
 
@@ -210,6 +211,52 @@ test('shows what is missing on submit and does not create the debt', async () =>
   expect(useDebtStore.getState().debts).toStrictEqual([])
 })
 
+// Списки дня и месяца — не поля ввода: фокус с ошибкой встаёт и на них.
+test('moves focus to the day and then to the last month when only they are missing', async () => {
+  const screen = await render(<DebtForm onSuccess={vi.fn()} />)
+  await screen.getByRole('textbox', { name: 'Кому должны' }).fill('Банк')
+  await screen.getByRole('textbox', { name: 'Платёж в месяц, сум' }).fill('500000')
+  const submit = screen.getByRole('button', { name: 'Добавить долг' })
+  const paymentDay = screen.getByRole('button', { exact: false, name: 'День платежа' })
+
+  await submit.click()
+  await expect.element(paymentDay).toHaveFocus()
+
+  await choose(paymentDay, '15')
+  await submit.click()
+  const endMonth = screen.getByRole('group', { name: 'Месяц последнего платежа' })
+  await expect.element(endMonth.getByRole('button').first()).toHaveFocus()
+})
+
+test('does not take more than 40 characters of the lender', async () => {
+  const screen = await render(<DebtForm onSuccess={vi.fn()} />)
+  const lender = screen.getByRole('textbox', { name: 'Кому должны' })
+
+  await lender.click()
+  await userEvent.keyboard('а'.repeat(45))
+
+  await expect.element(lender).toHaveValue('а'.repeat(40))
+  await expect.element(lender).toHaveAccessibleDescription('40/40')
+})
+
+// Месяц первого платежа наступил, пока форма открыта, и пропал из вариантов: поле говорит об этом словами приложения,
+// а не строкой React Aria, которая на узбекском была бы английской.
+test('names the first payment in the app language after its month has come', async () => {
+  await i18n.changeLanguage('uz')
+  onTestFinished(async () => {
+    await i18n.changeLanguage('ru')
+  })
+  const screen = await render(<DebtForm draft={DRAFT} onSuccess={vi.fn()} />)
+  const startMonth = screen.getByRole('button', { exact: false, name: 'Birinchi toʻlov' })
+  await expect.element(startMonth).toHaveTextContent('Yanvar 2027')
+
+  vi.setSystemTime(new Date(2027, 0, 1))
+  await screen.getByRole('textbox', { name: 'Kimga qarzdorsiz' }).click()
+  await userEvent.tab()
+
+  await expect.element(startMonth).toHaveTextContent(i18n.t('debts.paymentsStarted'))
+})
+
 // Ставка 26,75 в пределах, но поле принимает десятые: сообщение говорит, что исправить.
 test.for([
   ['120', 'Введите ставку от 0 до 100'],
@@ -258,6 +305,14 @@ test('saves changes to an existing debt', async () => {
     expect(onSuccess).toHaveBeenCalledOnce()
   })
   expect(useDebtStore.getState().debts).toStrictEqual([{ ...debt, payment: 1_000_000 }])
+})
+
+// Пустая ставка хранится как 0, но «0» в поле читался бы как условие договора.
+test('leaves the rate empty for a debt saved without it', async () => {
+  const debt = { ...SAVED, id: 'debt', rate: 0 }
+  const screen = await render(<DebtForm debt={debt} onSuccess={vi.fn()} />)
+
+  await expect.element(screen.getByRole('textbox', { name: 'Ставка, % годовых' })).toHaveValue('')
 })
 
 // Месяц первого платежа наступил: дальше долг хранится как любой, платежи по которому уже идут.

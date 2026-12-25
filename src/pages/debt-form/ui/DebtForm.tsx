@@ -114,7 +114,7 @@ export function DebtForm({ debt, draft, onSuccess }: Readonly<DebtFormProps>) {
     name: 'paymentDay' | 'startMonth',
     label: string,
     options: readonly { id: string; text: string }[],
-    placeholder?: string,
+    placeholder: string,
   ) => (
     <Controller
       control={control}
@@ -223,9 +223,10 @@ export function DebtForm({ debt, draft, onSuccess }: Readonly<DebtFormProps>) {
             </TextField>
           )}
         />
-        {/* Строка приложения: иначе пустое поле показало бы строку React Aria, а узбекской у него нет. */}
+        {/* placeholder — строка приложения: иначе пустое поле показало бы строку React Aria, а узбекской у него нет.
+            Месяц первого платежа пропадает из вариантов, если наступил при открытой форме: платежи уже идут. */}
         {selectField('paymentDay', t('debts.paymentDay'), PAYMENT_DAYS, t('common.day'))}
-        {selectField('startMonth', t('debts.startMonth'), startOptions)}
+        {selectField('startMonth', t('debts.startMonth'), startOptions, t('debts.paymentsStarted'))}
         <Controller
           control={control}
           name="endMonth"
