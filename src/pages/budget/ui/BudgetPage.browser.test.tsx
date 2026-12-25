@@ -23,6 +23,11 @@ async function renderBudgetPage(path = '/budget') {
   return render(<RouterProvider router={router} />)
 }
 
+// Текст с обычными пробелами вместо неразрывных: в суммах они неразрывные.
+function textOf(element: Element | null): string {
+  return element?.textContent.replaceAll(/\s/gu, ' ') ?? ''
+}
+
 beforeEach(() => {
   vi.setSystemTime(new Date(2026, 11, 15))
   useTransactionStore.getState().reset()
@@ -50,12 +55,12 @@ test('lists operations of the current month by day, newest day first', async () 
   await expect.element(days.nth(0)).toHaveAccessibleName('10 дек.')
   await expect.element(days.nth(1)).toHaveAccessibleName('1 дек.')
   expect(days.elements()).toHaveLength(2)
-  // Суммы со знаком: доход +, расход −; в суммах неразрывные пробелы.
+  // Суммы со знаком: доход +, расход −.
   expect(
     screen
       .getByRole('link', { name: /Зарплата|Рынок/ })
       .elements()
-      .map((link) => link.textContent.replaceAll(/\s/gu, ' ')),
+      .map(textOf),
   ).toStrictEqual(['РынокПродукты−150 000 сум', 'ЗарплатаЗарплата+5 000 000 сум'])
   await expect.element(screen.getByText('Ноябрьский обед')).not.toBeInTheDocument()
 })
@@ -83,11 +88,46 @@ test('lists expense categories with their totals, largest first', async () => {
   await expect.element(screen.getByRole('heading', { level: 2, name: 'Расходы по категориям' })).toBeVisible()
   // Список категорий — первый на экране; доходы в нём не участвуют.
   const categories = screen.getByRole('list').first().getByRole('listitem')
-  expect(categories.elements().map((item) => item.textContent.replaceAll(/\s/gu, ' '))).toStrictEqual([
+  expect(categories.elements().map(textOf)).toStrictEqual([
     'Жильё, аренда2 000 000 сум',
     'Продукты300 000 сум',
     'Кафе150 000 сум',
   ])
+  // Полоса самой крупной категории — во всю ширину, остальные — в доле от неё.
+  const shares = categories.elements().map((item) => {
+    const track = item.lastElementChild
+    const bar = track?.firstElementChild
+
+    return (bar?.getBoundingClientRect().width ?? 0) / (track?.getBoundingClientRect().width ?? 1)
+  })
+  expect(shares).toStrictEqual([expect.closeTo(1, 2), expect.closeTo(0.15, 2), expect.closeTo(0.075, 2)])
+})
+
+test('explains the budget rule with the income and sums of the month', async () => {
+  add({ amount: 5_000_000, categoryId: 'salary', date: '2026-12-01', note: '', type: 'income' })
+  add({ amount: 2_000_000, categoryId: 'rent', date: '2026-12-03', note: '', type: 'expense' })
+  const screen = await renderBudgetPage()
+
+  const heading = screen.getByRole('heading', { level: 2, name: 'Правило 50/30/20' })
+  await expect.element(heading).toBeVisible()
+  expect(textOf(heading.element().parentElement)).toBe('Правило 50/30/20Доходы: 5 000 000 сум')
+  // Подсказки к корзинам и суммы под долями.
+  await expect.element(screen.getByText('Вклады и пополнения целей')).toBeVisible()
+  expect(textOf(screen.getByRole('definition').first().element())).toBe('40 % / 50 %2 000 000 сум')
+})
+
+// Итог из 13 цифр не помещается рядом с заголовком на экране 320px (288px — ширина содержимого).
+test('fits the largest total of expenses on a narrow screen', async () => {
+  add({ amount: 999_999_999_999, categoryId: 'rent', date: '2026-12-03', note: '', type: 'expense' })
+  add({ amount: 999_999_999_999, categoryId: 'food', date: '2026-12-05', note: '', type: 'expense' })
+  const screen = await renderBudgetPage()
+  screen.container.style.width = '288px'
+
+  const heading = screen.getByRole('heading', { level: 2, name: 'Расходы по категориям' })
+  await expect.element(heading).toBeVisible()
+  const header = heading.element().parentElement
+  expect(textOf(header)).toBe('Расходы по категориям1 999 999 999 998 сум')
+  expect(header?.scrollWidth).toBe(header?.clientWidth)
 })
 
 test('hides expenses by category in a month with income only', async () => {
@@ -105,7 +145,7 @@ test('names an operation without a note by its category', async () => {
   const operation = screen.getByRole('link', { exact: false, name: 'Транспорт, такси' })
   await expect.element(operation).toBeVisible()
   // Категория не повторяется второй строкой, как под комментарием.
-  expect(operation.element().textContent.replaceAll(/\s/gu, ' ')).toBe('Транспорт, такси−40 000 сум')
+  expect(textOf(operation.element())).toBe('Транспорт, такси−40 000 сум')
 })
 
 test('switches the month from the keyboard', async () => {
@@ -119,20 +159,41 @@ test('switches the month from the keyboard', async () => {
   await expect.element(screen.getByRole('heading', { level: 1, name: 'Ноябрь 2026' })).toBeVisible()
 })
 
-// На текущем месяце кнопка отключается вместе с фокусом: он переходит на заголовок (WCAG 2.4.3).
-test('moves focus to the month when the next month button turns off', async () => {
+// На текущем месяце кнопка отключается вместе с фокусом: он переходит на заголовок (WCAG 2.4.3). Уже с новым
+// месяцем: с прежним скринридер назвал бы месяц, с которого ушли.
+test('moves focus to the new month when the next month button turns off', async () => {
   const screen = await renderBudgetPage('/budget?month=2026-10')
+  const title = screen.getByRole('heading', { level: 1 })
   const next = screen.getByRole('button', { name: 'Следующий месяц' })
   await expect.element(next).toBeVisible()
+  const announced = vi.fn()
+  title.element().addEventListener('focus', () => {
+    announced(title.element().textContent)
+  })
   next.element().focus()
 
   await userEvent.keyboard('{Enter}')
-  await expect.element(screen.getByRole('heading', { level: 1, name: 'Ноябрь 2026' })).toBeVisible()
+  await expect.element(title).toHaveTextContent('Ноябрь 2026')
   await expect.element(next).toHaveFocus()
 
   await userEvent.keyboard('{Enter}')
 
-  await expect.element(screen.getByRole('heading', { level: 1, name: 'Декабрь 2026' })).toHaveFocus()
+  await expect.element(title).toHaveFocus()
+  expect(announced.mock.calls).toStrictEqual([['Декабрь 2026']])
+})
+
+// Экран открыт до полуночи, а кнопка нажата уже в новом месяце: декабрь теперь прошлый месяц, но он следующий.
+test('does not skip a month when a new one begins on the open screen', async () => {
+  vi.setSystemTime(new Date(2026, 11, 31, 23, 59))
+  const screen = await renderBudgetPage('/budget?month=2026-11')
+  const next = screen.getByRole('button', { name: 'Следующий месяц' })
+  await expect.element(next).toBeVisible()
+
+  vi.setSystemTime(new Date(2027, 0, 1, 0, 1))
+  await next.click()
+
+  await expect.element(screen.getByRole('heading', { level: 1, name: 'Декабрь 2026' })).toBeVisible()
+  await expect.element(next).toBeEnabled()
 })
 
 // Месяц меняют кнопками на том же экране: без живой области скринридер о нём не сказал бы (WCAG 4.1.3).

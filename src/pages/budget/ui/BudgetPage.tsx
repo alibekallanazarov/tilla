@@ -1,4 +1,4 @@
-import { useId, useMemo, useRef } from 'react'
+import { useEffect, useId, useMemo, useRef } from 'react'
 
 import { ChevronLeft, ChevronRight, Plus, Receipt } from '@gravity-ui/icons'
 import { Button, buttonVariants, Card, Typography } from '@heroui/react'
@@ -60,20 +60,24 @@ export function BudgetPage() {
 
   const navigate = route.useNavigate()
   // replace: смена месяца не добавляет шагов в историю, «Назад» из формы операции ведёт сразу сюда.
+  // Текущий месяц берётся в момент нажатия, а не из рендера: на экране, открытом до полуночи, пустой параметр
+  // вместо прошлого месяца открыл бы уже новый.
   const openMonth = (key: string): void => {
-    void navigate({ replace: true, search: key === currentMonth ? {} : { month: key } })
+    void navigate({ replace: true, search: key === monthKeyOf(todayIso()) ? {} : { month: key } })
   }
 
+  // На текущем месяце кнопка отключается, и фокус с неё упал бы на <body> (WCAG 2.4.3): он переходит на заголовок.
+  // Только после отрисовки нового месяца: раньше скринридер назвал бы прежний.
+  const isLastMonth = monthKey >= currentMonth
   const titleRef = useRef<HTMLHeadingElement>(null)
-  const openNextMonth = (): void => {
-    const next = shiftMonth(monthKey, 1)
-    openMonth(next)
-
-    // На текущем месяце кнопка отключится, и фокус с неё упал бы на <body> (WCAG 2.4.3).
-    if (next >= currentMonth) {
+  const isNextMonthPressed = useRef(false)
+  useEffect(() => {
+    if (isNextMonthPressed.current && isLastMonth) {
       titleRef.current?.focus({ preventScroll: true })
     }
-  }
+
+    isNextMonthPressed.current = false
+  }, [isLastMonth, monthKey])
 
   return (
     <div className="flex flex-col gap-3">
@@ -96,9 +100,12 @@ export function BudgetPage() {
         </Typography.Heading>
         <Button
           aria-label={t('budget.nextMonth')}
-          isDisabled={monthKey >= currentMonth}
+          isDisabled={isLastMonth}
           isIconOnly
-          onPress={openNextMonth}
+          onPress={() => {
+            isNextMonthPressed.current = true
+            openMonth(shiftMonth(monthKey, 1))
+          }}
           size="lg"
           variant="tertiary"
         >
@@ -122,7 +129,8 @@ export function BudgetPage() {
         <>
           {summary.byCategory.length > 0 ? (
             <Card>
-              <Card.Header className="flex-row items-baseline justify-between gap-3">
+              {/* flex-wrap: итог из 12 цифр рядом с заголовком не помещается на экране 320px. */}
+              <Card.Header className="flex-row flex-wrap items-baseline justify-between gap-x-3">
                 <CardHeading>{t('budget.byCategory')}</CardHeading>
                 <span className="font-semibold whitespace-nowrap tabular-nums">{fmt.money(summary.expenses)}</span>
               </Card.Header>
