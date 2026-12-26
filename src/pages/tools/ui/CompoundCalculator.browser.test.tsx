@@ -42,6 +42,22 @@ test('counts own contributions from the starting amount and monthly top-ups', as
   await expect.element(screen.getByText('5 000 000 сум', { exact: true })).toBeVisible()
 })
 
+test('counts the balance for the term chosen from the keyboard', async () => {
+  const screen = await render(<CompoundCalculator />)
+
+  // Срок идёт за пополнением и ставкой; Home ставит минимум, 1 год.
+  await screen.getByRole('textbox', { name: 'Пополнение в месяц, сум' }).click()
+  await userEvent.tab()
+  await userEvent.tab()
+  await expect.element(screen.getByRole('slider', { name: 'Срок' })).toHaveFocus()
+
+  await userEvent.keyboard('{Home}')
+
+  // Вложено за год: 5 000 000 + 12 × 1 000 000.
+  await expect.element(screen.getByText('Через 1 год')).toBeVisible()
+  await expect.element(screen.getByText('17 000 000 сум', { exact: true })).toBeVisible()
+})
+
 test('says money does not grow at a zero rate', async () => {
   const screen = await render(<CompoundCalculator />)
   const rate = screen.getByRole('slider', { name: 'Ставка по вкладу, годовых' })

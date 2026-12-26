@@ -71,6 +71,16 @@ test.for(['500000', '400000'])('says there is no overpayment for a payment of %s
   await expect.element(screen.getByText('Наценка')).not.toBeInTheDocument()
 })
 
+// 12 платежей по 650 тыс. при цене 6,5 млн: наценка 1,3 млн, 20 % цены.
+test('recalculates the markup when the price changes', async () => {
+  const screen = await renderCalculator()
+
+  await screen.getByRole('textbox', { name: 'Цена за наличные, сум' }).fill('6500000')
+
+  await expect.element(screen.getByText('1 300 000 сум')).toBeVisible()
+  await expect.element(screen.getByText('20 % от цены')).toBeVisible()
+})
+
 // За один месяц платёж 1,1 млн при цене 1 млн: 10 % в месяц, 120 % годовых.
 test('counts the rate of a one-month installment set from the keyboard', async () => {
   useCalculatorStore.getState().update('installment', { payment: 1_100_000, price: 1_000_000 })
