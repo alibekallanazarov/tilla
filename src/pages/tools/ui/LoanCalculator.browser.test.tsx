@@ -114,6 +114,22 @@ test('recalculates the payments when the rate is changed from the keyboard', asy
   await expect.poll(() => digitsOf(firstPayment.element().textContent)).toBe('Первыйплатёж20833332083333')
 })
 
+test('recalculates the payments when the term is changed from the keyboard', async () => {
+  const screen = await renderCalculator()
+  const firstPayment = screen.getByRole('rowgroup').filter({ hasText: 'Первый платёж' })
+
+  // Срок идёт за суммой и ставкой; Home ставит минимум, 3 месяца.
+  await screen.getByRole('textbox', { name: 'Сумма кредита, сум' }).click()
+  await userEvent.tab()
+  await userEvent.tab()
+  await expect.element(screen.getByRole('slider', { name: 'Срок' })).toHaveFocus()
+
+  await userEvent.keyboard('{Home}')
+
+  // 50 млн под 24 % на 3 месяца: аннуитет 17 337 734, первый убывающий платёж 16 666 667 + 1 000 000.
+  await expect.poll(() => digitsOf(firstPayment.element().textContent)).toBe('Первыйплатёж1733773417666667')
+})
+
 // Без процентов досрочное погашение ничего не экономит: совет о нём был бы неверным.
 test('shows the early repayment hint only when the loan has interest', async () => {
   const screen = await renderCalculator()
