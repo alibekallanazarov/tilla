@@ -5,7 +5,11 @@ import { userEvent } from 'vitest/browser'
 import { useGoalStore } from '~/entities/goal'
 import { useProgressStore, XP } from '~/entities/progress'
 
+import { shiftMonth } from '~/shared/lib/date'
+
 import { GoalForm } from './GoalForm'
+
+vi.mock(import('~/shared/lib/date'), { spy: true })
 
 beforeEach(() => {
   useGoalStore.getState().reset()
@@ -42,6 +46,21 @@ test('keeps the caret in the middle of the amount', async () => {
 
   await expect.element(amount).toHaveValue('100 000')
   expect(input.selectionStart).toBe(1)
+})
+
+// Перерисовка всей формы на каждом символе собирала бы заново и список из 120 месяцев: ввод на слабом телефоне отставал
+// бы. Обновляется только сумма в месяц.
+test('does not rebuild the list of months while the target is typed', async () => {
+  const screen = await render(<GoalForm icon="travel" onSuccess={vi.fn()} />)
+  // После ухода из поля накоплений изменение суммы цели проверяет и их.
+  await screen.getByRole('textbox', { name: 'Уже накоплено, сум' }).fill('0')
+  await screen.getByRole('textbox', { name: 'Сумма цели, сум' }).click()
+  const callsBefore = vi.mocked(shiftMonth).mock.calls.length
+
+  await userEvent.keyboard('12000000')
+
+  await expect.element(screen.getByRole('status')).toMatchTextContent('1 000 000 сум')
+  expect(vi.mocked(shiftMonth).mock.calls).toHaveLength(callsBefore)
 })
 
 // Иначе цель создалась бы выполненной, а подсказка просила бы откладывать 0 сум в месяц.

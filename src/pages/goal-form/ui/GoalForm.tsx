@@ -1,7 +1,6 @@
-import { useRef, type BaseSyntheticEvent, type ReactNode } from 'react'
+import { useRef, type BaseSyntheticEvent } from 'react'
 
 import {
-  Alert,
   Card,
   Description,
   Form,
@@ -16,10 +15,10 @@ import {
   toggleButtonVariants,
 } from '@heroui/react'
 import { zodResolver } from '@hookform/resolvers/zod'
-import { Controller, useForm, useWatch } from 'react-hook-form'
-import { Trans, useTranslation } from 'react-i18next'
+import { Controller, useForm } from 'react-hook-form'
+import { useTranslation } from 'react-i18next'
 
-import { GOAL_ICON_IDS, GOAL_ICONS, monthlyNeeded, useGoalStore, type Goal, type GoalIconId } from '~/entities/goal'
+import { GOAL_ICON_IDS, GOAL_ICONS, useGoalStore, type Goal, type GoalIconId } from '~/entities/goal'
 import { useProgressStore, XP } from '~/entities/progress'
 
 import { useFormatters } from '~/shared/config'
@@ -27,12 +26,12 @@ import { classNames } from '~/shared/lib/class-names'
 import { monthKeyOf, shiftMonth, todayIso } from '~/shared/lib/date'
 import { formatAmountInput } from '~/shared/lib/format'
 import { haptic, useMainButton } from '~/shared/lib/telegram'
-import { amountSchema, optionalAmountSchema } from '~/shared/lib/validation'
 import { keepAmountCaret } from '~/shared/ui/amount-field'
 import { FieldError } from '~/shared/ui/field-error'
 import { PrimaryAction } from '~/shared/ui/screen-header'
 
 import { goalFormSchema, TITLE_MAX_LENGTH, type GoalFormInput, type GoalFormOutput } from '../model/schema'
+import { GoalPreview } from './GoalPreview'
 
 const DEFAULT_GOAL_MONTHS = 12
 // Варианты срока: ближайшие 10 лет по месяцам. Это список месяцев, потому что у компонентов дат React Aria
@@ -63,7 +62,7 @@ export function GoalForm({ goal, icon, onSuccess }: Readonly<GoalFormProps>) {
     deadlineYears.set(year, [...(deadlineYears.get(year) ?? []), month])
   }
 
-  const { control, formState, getFieldState, handleSubmit, trigger } = useForm<GoalFormInput, unknown, GoalFormOutput>({
+  const { control, formState, handleSubmit, trigger } = useForm<GoalFormInput, unknown, GoalFormOutput>({
     defaultValues: goal
       ? {
           // Прошедшего срока нет среди вариантов: поле открывается пустым и просит новый.
@@ -87,29 +86,6 @@ export function GoalForm({ goal, icon, onSuccess }: Readonly<GoalFormProps>) {
     resolver: zodResolver(goalFormSchema),
   })
   const submitText = goal ? t('common.save') : t('goals.create')
-
-  const [target, saved, deadline] = useWatch({ control, name: ['target', 'saved', 'deadline'] })
-  const parsedTarget = amountSchema.safeParse(target)
-  // У сохранённой цели поля накоплений нет: расчёт берёт её текущие накопления, как экран цели.
-  const parsedSaved = goal ? { data: goal.saved, success: true } : optionalAmountSchema.safeParse(saved)
-  const perMonth =
-    formState.isValid && parsedTarget.success && parsedSaved.success
-      ? monthlyNeeded({ deadline, saved: parsedSaved.data, target: parsedTarget.data }).perMonth
-      : null
-
-  let previewText: ReactNode = t('goals.previewEmpty')
-  if (perMonth === 0) {
-    // Сумму сохранённой цели уменьшили до накопленного: откладывать «0 сум в месяц» не просят.
-    previewText = t('goals.done')
-  } else if (perMonth !== null) {
-    previewText = (
-      <Trans
-        components={{ b: <strong className="font-semibold tabular-nums" /> }}
-        i18nKey="goals.preview"
-        values={{ amount: fmt.money(perMonth) }}
-      />
-    )
-  }
 
   // Форма закрывается после первого сохранения; второе нажатие до закрытия (двойное касание, кнопка Main
   // Telegram) создало бы цель ещё раз. handleSubmit вызывается в обработчике, а не при рендере:
@@ -147,11 +123,11 @@ export function GoalForm({ goal, icon, onSuccess }: Readonly<GoalFormProps>) {
   // Ошибка накоплений зависит и от суммы цели, поэтому при её изменении поле накоплений проверяется заново, по тому
   // же правилу, что и сами поля (mode: 'onTouched'): после ухода из поля суммы цели ошибка может появиться, а при
   // вводе — только исчезнуть. deps react-hook-form проверял бы накопления на каждом символе, и ошибка мигала бы,
-  // пока сумма цели набирается.
+  // пока сумма цели набирается. Состояние формы читается при рендере, как в DebtForm: getFieldState подписал бы форму
+  // ещё и на проверку полей, то есть на перерисовку при каждом символе.
+  const { errors, touchedFields } = formState
   const revalidateSaved = (isLeaving: boolean) => {
-    const { invalid, isTouched } = getFieldState('saved', formState)
-
-    if (invalid || (isLeaving && isTouched)) {
+    if (errors.saved !== undefined || (isLeaving && touchedFields.saved)) {
       void trigger('saved')
     }
   }
@@ -307,15 +283,7 @@ export function GoalForm({ goal, icon, onSuccess }: Readonly<GoalFormProps>) {
           )}
         />
       </Card>
-      {/* Строка видна с самого начала, пока суммы нет — с пояснением словами: появляясь при вводе, она сдвигала бы
-          кнопку под пальцем. role="status": сумма меняется при вводе, без роли скринридер о ней не сказал бы
-          (WCAG 4.1.3), а role="alert" перебивала бы его на каждом символе. */}
-      <Alert status="accent">
-        <Alert.Indicator />
-        <Alert.Content>
-          <Alert.Description role="status">{previewText}</Alert.Description>
-        </Alert.Content>
-      </Alert>
+      <GoalPreview control={control} goal={goal} />
       <PrimaryAction isNative={isNative} text={submitText} type="submit" />
     </Form>
   )
