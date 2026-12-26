@@ -52,6 +52,8 @@
 @source not '../../../*.md';
 @source not '../../../.agents';
 @source not '../../../.claude';
+@source not '../../../docs';
+@source not '../../../e2e/*.md';
 
 /* Палитра — цвета из конструктора тем HeroUI (heroui.com/en/themes, жёлтый акцент) поверх темы по умолчанию */
 /* (@heroui/styles/dist/themes/default/variables.css): светлая и тёмная по `data-theme` на <html> */
