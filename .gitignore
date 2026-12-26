@@ -9,6 +9,12 @@
 *.suo
 *.sw?
 
+# Личные файлы и рабочие копии (worktree) Claude Code. Без этих строк их проверяли бы ESLint и Prettier: глобальный
+# gitignore, куда Claude Code сам добавляет свои настройки, они не читают.
+.claude/settings.local.json
+.claude/worktrees/
+CLAUDE.local.md
+
 # Служебный файл macOS.
 .DS_Store
 
