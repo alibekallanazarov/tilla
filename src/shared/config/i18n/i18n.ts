@@ -6,7 +6,7 @@ import { detectLocale, LOCALE_TAGS, toLocale, type Locale } from './locales'
 import { ru } from './resources/ru'
 import { uz } from './resources/uz'
 
-export const resources = { ru: { translation: ru }, uz: { translation: uz } } as const
+const resources = { ru: { translation: ru }, uz: { translation: uz } } as const
 
 // Инициализирует i18next синхронно: словари лежат в бандле, init() подхватывает их сразу, бэкенд не нужен.
 // Язык: сохранённый выбор пользователя, иначе `language_code` из Telegram.

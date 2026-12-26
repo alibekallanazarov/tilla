@@ -12,10 +12,6 @@ import {
 
 import { monthKeyOf } from '~/shared/lib/date'
 
-// Почему предложен урок: вид долга, несколько долгов, цель или совет главной. Советы allGood и empty урока
-// не предлагают. Текст причины — home.lessonReasons.
-export type LessonReason = 'goal' | 'payoff' | Debt['type'] | Exclude<Insight['kind'], 'allGood' | 'empty'>
-
 export interface NextLesson {
   lesson: Lesson
   // null — данные ничего не подсказали: урок первый по порядку.
@@ -33,6 +29,10 @@ export interface NextLessonInput {
   today: string
   transactions: readonly Transaction[]
 }
+
+// Почему предложен урок: вид долга, несколько долгов, цель или совет главной. Советы allGood и empty урока
+// не предлагают. Текст причины — home.lessonReasons.
+type LessonReason = 'goal' | 'payoff' | Debt['type'] | Exclude<Insight['kind'], 'allGood' | 'empty'>
 
 // Урок по причине: новый вид долга или совет без урока не скомпилируется.
 const REASON_LESSONS: Readonly<Record<LessonReason, LessonId>> = {
