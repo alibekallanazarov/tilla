@@ -2,7 +2,8 @@ import AxeBuilder from '@axe-core/playwright'
 import type { Page } from '@playwright/test'
 
 import { submitDebt } from './debts.ts'
-import { expect, test } from './fixtures.ts'
+import { expect, EXPECTS_PAGE_ERRORS, test } from './fixtures.ts'
+import { createGoal } from './goals.ts'
 
 // Автоматические проверки WCAG 2.2 A/AA на каждом экране.
 // История в памяти не читает адрес, поэтому экраны открываются переходами с главного экрана.
@@ -10,7 +11,9 @@ import { expect, test } from './fixtures.ts'
 // и у предыдущего экрана, поэтому проверка ждёт именно его (у бюджета это текущий месяц).
 // overlay открывает слой поверх экрана (диалог, список) уже после проверки заголовка: пока слой открыт, React Aria
 // делает остальной экран недоступным (inert), и проверка заголовка по роли от этого зависеть не должна.
+// expectsPageErrors — экран открывает сбой загрузки, который браузер и роутер пишут в консоль.
 interface Screen {
+  expectsPageErrors?: boolean
   heading: RegExp | string
   name: string
   open: (page: Page) => Promise<void>
@@ -149,7 +152,7 @@ const SCREENS: readonly Screen[] = [
   },
   { heading: 'Maqsadlar', name: 'goals', open: (page) => openTab(page, 'Maqsadlar') },
   // Карточка цели — ссылка с кольцом прогресса внутри: пустой список её не показывает.
-  { heading: 'Maqsadlar', name: 'goals with a goal', open: (page) => createGoal(page, 'Toʻy') },
+  { heading: 'Maqsadlar', name: 'goals with a goal', open: (page) => createGoal(page, 'Toʻy', '1000000') },
   {
     heading: 'Yangi maqsad',
     name: 'goal form',
@@ -237,6 +240,18 @@ const SCREENS: readonly Screen[] = [
       await expect(page.getByRole('alertdialog', { name: 'Barcha maʼlumotlar oʻchirilsinmi?' })).toBeVisible()
     },
   },
+  // Экран ошибки: без сети чанк настроек не загружается.
+  {
+    expectsPageErrors: true,
+    heading: 'Ekran ochilmadi',
+    name: 'error screen',
+    open: async (page) => {
+      const settings = page.getByRole('link', { name: 'Sozlamalar' })
+      await expect(settings).toBeVisible()
+      await page.context().setOffline(true)
+      await settings.click()
+    },
+  },
 ]
 
 // Отвечает этим вариантом, а без него — первым, и ждёт пояснения к ответу.
@@ -253,22 +268,6 @@ async function createDebt(page: Page, lender: string): Promise<void> {
   await submitDebt(page, lender)
   await page.getByRole('link', { name: 'Qarzlarga' }).click()
   await expect(page.getByRole('link', { name: lender })).toBeVisible()
-}
-
-// Создаёт цель с этим названием и возвращается к списку целей.
-async function createGoal(page: Page, title: string): Promise<void> {
-  await openTab(page, 'Maqsadlar')
-  await page.getByRole('link', { name: 'Maqsad yaratish' }).click()
-  // Иконка новой цели не выбрана заранее.
-  await page
-    .locator('label')
-    .filter({ has: page.getByRole('radio', { name: 'Toʻy va bayramlar' }) })
-    .click()
-  await page.getByRole('textbox', { name: 'Nomi' }).fill(title)
-  await page.getByRole('textbox', { name: 'Maqsad summasi, soʻm' }).fill('1000000')
-
-  await page.getByRole('button', { name: 'Maqsad yaratish' }).click()
-  await expect(page.getByRole('link', { name: title })).toBeVisible()
 }
 
 // Проходит тест первого урока до итога: отвечает этими вариантами, а без них — первым вариантом каждого вопроса.
@@ -290,7 +289,7 @@ async function openCalculator(page: Page, name: string): Promise<void> {
 
 // Создаёт цель с этим названием и открывает её экран.
 async function openGoal(page: Page, title: string): Promise<void> {
-  await createGoal(page, title)
+  await createGoal(page, title, '1000000')
   await page.getByRole('link', { name: title }).click()
 }
 
@@ -325,7 +324,8 @@ for (const colorScheme of ['light', 'dark'] as const) {
     test.use({ colorScheme })
 
     for (const screen of SCREENS) {
-      test(`${screen.name} has no detectable WCAG 2.2 AA violations`, async ({ page }) => {
+      const annotation = screen.expectsPageErrors ? EXPECTS_PAGE_ERRORS : []
+      test(`${screen.name} has no detectable WCAG 2.2 AA violations`, { annotation }, async ({ page }) => {
         await page.goto('/')
         // Без темы ОС оба прогона молча проверяли бы светлую.
         await expect(page.locator('html')).toHaveAttribute('data-theme', colorScheme)

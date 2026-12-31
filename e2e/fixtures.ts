@@ -1,7 +1,11 @@
 import { test as base, expect } from '@playwright/test'
 
-// Тест, в котором ошибки страницы ожидаемы (например, сбой загрузки чанка), помечается этой аннотацией.
+// Тест, в котором ошибки страницы ожидаемы (например, сбой загрузки чанка), помечается этой аннотацией. Нарушение
+// Content Security Policy валит и его.
 export const EXPECTS_PAGE_ERRORS = { description: 'Ошибки страницы ожидаемы', type: 'expects-page-errors' }
+
+// Начало сообщения о нарушении политики, которое пишет в консоль скрипт фикстуры.
+const CSP_PREFIX = 'CSP: '
 
 // test с автоматической фикстурой (https://playwright.dev/docs/test-fixtures#automatic-fixtures): каждый тест падает,
 // если на странице было необработанное исключение, console.error или нарушение Content Security Policy. Экран без
@@ -24,16 +28,15 @@ export const test = base.extend<{ failOnPageErrors: undefined }>({
       await page.addInitScript({
         content: `
           document.addEventListener('securitypolicyviolation', (event) => {
-            console.error('CSP: ' + event.violatedDirective)
+            console.error('${CSP_PREFIX}' + event.violatedDirective)
           })
         `,
       })
 
       await use(undefined)
 
-      if (!testInfo.annotations.some(({ type }) => type === EXPECTS_PAGE_ERRORS.type)) {
-        expect(errors).toStrictEqual([])
-      }
+      const expectsErrors = testInfo.annotations.some(({ type }) => type === EXPECTS_PAGE_ERRORS.type)
+      expect(expectsErrors ? errors.filter((error) => error.startsWith(CSP_PREFIX)) : errors).toStrictEqual([])
     },
     { auto: true },
   ],
