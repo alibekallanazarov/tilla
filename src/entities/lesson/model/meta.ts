@@ -25,7 +25,7 @@ export const LESSON_META = [
   { icon: Receipt, id: 'credit', minutes: 4 },
   { icon: ChartAreaStacked, id: 'invest', minutes: 3 },
   { icon: ShieldCheck, id: 'safety', minutes: 3 },
-  { icon: ShoppingBag, id: 'installment', minutes: 3 },
+  { icon: ShoppingBag, id: 'installment', minutes: 4 },
   { icon: Thunderbolt, id: 'microloan', minutes: 3 },
   { icon: Person, id: 'personal', minutes: 3 },
   { icon: ListOl, id: 'payoff', minutes: 3 },

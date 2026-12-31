@@ -13,6 +13,7 @@ import {
   ruleOf72,
 } from '~/shared/lib/finance'
 
+import type { Lesson } from '../model/types'
 import { getLessons } from './useLessons'
 
 // Шаблоны те же, что у словарей интерфейса (resources.test.ts).
@@ -105,6 +106,16 @@ describe('lessons content', () => {
 
     expect(lessons).not.toHaveLength(0)
     expect(lessons.filter(({ quiz }) => quiz.length === 0).map(({ id }) => id)).toStrictEqual([])
+  })
+
+  // Минуты заданы вручную: самый длинный урок не обещает меньше времени, чем более короткий.
+  test.for(LOCALES)('promises the most minutes for the longest %s lesson', (locale) => {
+    const lengthOf = (lesson: Lesson): number =>
+      textsOf([lesson.sections, lesson.keyTakeaway, lesson.quiz]).reduce((sum, [, text]) => sum + text.length, 0)
+    const lessons = getLessons(locale)
+    const longest = lessons.toSorted((a, b) => lengthOf(b) - lengthOf(a))[0]
+
+    expect(longest?.minutes).toBe(Math.max(...lessons.map(({ minutes }) => minutes)))
   })
 
   // Варианты ответа и заголовки разделов служат ключами React: повтор смешал бы два элемента одного списка.
