@@ -55,6 +55,11 @@ export function GoalForm({ goal, icon, onSuccess }: Readonly<GoalFormProps>) {
   const fmt = useFormatters()
   const currentMonth = monthKeyOf(todayIso())
   const deadlineMonths = Array.from({ length: DEADLINE_HORIZON_MONTHS }, (_, i) => shiftMonth(currentMonth, i + 1))
+  // Наступивший срок сохранённой цели остаётся первым вариантом: без него поле открылось бы пустым.
+  if (goal && goal.deadline <= currentMonth) {
+    deadlineMonths.unshift(goal.deadline)
+  }
+
   // Месяцы собраны в разделы по годам: в сплошном списке из 120 строк год трудно найти.
   const deadlineYears = new Map<string, string[]>()
   for (const month of deadlineMonths) {
@@ -65,8 +70,7 @@ export function GoalForm({ goal, icon, onSuccess }: Readonly<GoalFormProps>) {
   const { control, formState, handleSubmit, trigger } = useForm<GoalFormInput, unknown, GoalFormOutput>({
     defaultValues: goal
       ? {
-          // Прошедшего срока нет среди вариантов: поле открывается пустым и просит новый.
-          deadline: goal.deadline > currentMonth ? goal.deadline : '',
+          deadline: goal.deadline,
           icon: goal.icon,
           // При редактировании не показывается и не сохраняется: накопления меняются пополнением цели.
           saved: '',
@@ -83,7 +87,7 @@ export function GoalForm({ goal, icon, onSuccess }: Readonly<GoalFormProps>) {
         },
     // Ошибки появляются после ухода из поля или при отправке, дальше обновляются при вводе.
     mode: 'onTouched',
-    resolver: zodResolver(goalFormSchema),
+    resolver: zodResolver(goalFormSchema(goal?.deadline)),
   })
   const submitText = goal ? t('common.save') : t('goals.create')
 
@@ -253,7 +257,8 @@ export function GoalForm({ goal, icon, onSuccess }: Readonly<GoalFormProps>) {
               onChange={(key) => {
                 field.onChange(key === null ? '' : String(key))
               }}
-              // Пустое поле (прошедший срок) иначе показало бы строку React Aria, а узбекской у него нет.
+              // Месяц, который наступил, пока форма открыта, пропадает из вариантов: пустое поле иначе показало бы
+              // строку React Aria, а узбекской у него нет.
               placeholder={t('common.month')}
               value={field.value}
               variant="secondary"
