@@ -11,7 +11,7 @@ interface SourceLinkProps {
   href: string
 }
 
-// Ссылка на сайт источника: стили Link HeroUI на обычном <a> (документация Link, «Direct Class Application»),
+// Ссылка на сайт источника: стили Link HeroUI на обычном <a> (документация Link, «Using with Routing Libraries»),
 // а открытие — через openExternalLink, чтобы в Telegram сайт открылся во внешнем браузере.
 export function SourceLink({ children, href }: Readonly<SourceLinkProps>) {
   return (
