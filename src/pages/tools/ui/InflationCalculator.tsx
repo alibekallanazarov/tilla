@@ -29,7 +29,8 @@ export function InflationCalculator() {
   const { amount, inflation, period } = useCalculatorStore((s) => s.inflation)
 
   const real = realValue(amount, inflation, period)
-  const kept = amount > 0 ? real / amount : 0
+  // Поле не пропускает сумму меньше своего минимума, поэтому деления на ноль нет.
+  const kept = real / amount
 
   return (
     <>

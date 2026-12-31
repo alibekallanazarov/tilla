@@ -46,7 +46,8 @@ export function LoanCalculator() {
   const annuity = useMemo(() => annuitySchedule(amount, rate, months), [amount, months, rate])
   const diff = useMemo(() => differentiatedSchedule(amount, rate, months), [amount, months, rate])
   const firstAnnuity = annuity.payments[0]?.payment ?? 0
-  const interestShare = firstAnnuity > 0 ? (annuity.payments[0]?.interest ?? 0) / firstAnnuity : 0
+  // Поля не пропускают сумму и срок меньше своих минимумов: платёж больше нуля, и деления на ноль нет.
+  const interestShare = (annuity.payments[0]?.interest ?? 0) / firstAnnuity
   // Новый долг и нагрузка — по аннуитету, как главный платёж выше. Убывающие платежи нагрузку не увеличивают, хотя
   // первый из них больше: банк делит все платежи поровну на срок (тот же пункт 8 Положения № 3618), а в сумме они
   // не больше аннуитетных.
