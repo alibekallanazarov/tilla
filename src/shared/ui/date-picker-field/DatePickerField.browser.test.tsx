@@ -8,12 +8,12 @@ import { userEvent } from 'vitest/browser'
 import { DatePickerField } from './DatePickerField'
 
 // Значение хранится снаружи, как в форме: поле получает его обратно через value.
-function DateForm({ max }: Readonly<{ max: string }>) {
+function DateForm() {
   const [value, setValue] = useState('')
 
   return (
     <>
-      <DatePickerField label="Дата" max={max} onChange={setValue} value={value} />
+      <DatePickerField label="Дата" max="2026-12-07" onChange={setValue} value={value} />
       <output>{value}</output>
     </>
   )
@@ -29,7 +29,7 @@ test.for([
   { day: 'Kun', december: 'Dekabr', february: 'Fevral', language: 'uz', month: 'Oy', year: 'Yil' },
 ])('picks a date from three lists and does not go past the latest date ($language)', async (labels) => {
   await i18n.changeLanguage(labels.language)
-  const screen = await render(<DateForm max="2026-12-07" />)
+  const screen = await render(<DateForm />)
   const pick = async (list: string, option: string) => {
     await screen.getByRole('button', { exact: false, name: list }).click()
     await screen.getByRole('option', { name: option }).click()
@@ -73,7 +73,7 @@ test('shows a date older than the usual range of years', async () => {
 })
 
 test('picks a date from the keyboard', async () => {
-  const screen = await render(<DateForm max="2026-12-07" />)
+  const screen = await render(<DateForm />)
 
   await userEvent.tab()
   await expect.element(screen.getByRole('button', { exact: false, name: 'День' })).toHaveFocus()

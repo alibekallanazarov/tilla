@@ -1,11 +1,10 @@
 import { test as base, expect } from '@playwright/test'
 
-// Тест, в котором ошибки страницы ожидаемы (например, сбой загрузки чанка), помечается этой аннотацией. Нарушение
-// Content Security Policy валит и его.
-export const EXPECTS_PAGE_ERRORS = { description: 'Ошибки страницы ожидаемы', type: 'expects-page-errors' }
+// Тест, в котором ожидаем сбой загрузки чанка, помечается этой аннотацией. Любая другая ошибка страницы валит и его.
+export const EXPECTS_PAGE_ERRORS = { description: 'Сбой загрузки ожидаем', type: 'expects-page-errors' }
 
-// Начало сообщения о нарушении политики, которое пишет в консоль скрипт фикстуры.
-const CSP_PREFIX = 'CSP: '
+// Сообщения о сбое загрузки: первое пишет роутер, второе — браузер.
+const LOAD_FAILURE = /Failed to (?:fetch dynamically imported module|load resource)/
 
 // test с автоматической фикстурой (https://playwright.dev/docs/test-fixtures#automatic-fixtures): каждый тест падает,
 // если на странице было необработанное исключение, console.error или нарушение Content Security Policy. Экран без
@@ -28,15 +27,15 @@ export const test = base.extend<{ failOnPageErrors: undefined }>({
       await page.addInitScript({
         content: `
           document.addEventListener('securitypolicyviolation', (event) => {
-            console.error('${CSP_PREFIX}' + event.violatedDirective)
+            console.error('CSP: ' + event.violatedDirective)
           })
         `,
       })
 
       await use(undefined)
 
-      const expectsErrors = testInfo.annotations.some(({ type }) => type === EXPECTS_PAGE_ERRORS.type)
-      expect(expectsErrors ? errors.filter((error) => error.startsWith(CSP_PREFIX)) : errors).toStrictEqual([])
+      const expectsLoadFailure = testInfo.annotations.some(({ type }) => type === EXPECTS_PAGE_ERRORS.type)
+      expect(expectsLoadFailure ? errors.filter((error) => !LOAD_FAILURE.test(error)) : errors).toStrictEqual([])
     },
     { auto: true },
   ],
