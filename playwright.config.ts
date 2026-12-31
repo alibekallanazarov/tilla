@@ -10,6 +10,9 @@ export default defineConfig({
   forbidOnly: Boolean(process.env.CI),
   // Тесты одного файла тоже выполняются параллельно: каждый начинает с пустого хранилища.
   fullyParallel: true,
+  // В CI зависший запуск останавливает сам Playwright, а не раннер: иначе не было бы HTML-отчёта. Час — значение из
+  // документации (https://playwright.dev/docs/ci#global-timeout).
+  globalTimeout: process.env.CI ? 60 * 60 * 1000 : undefined,
   // Один проект: Chromium с мобильным экраном. WebView Telegram на Android построен на Chromium.
   projects: [
     {
