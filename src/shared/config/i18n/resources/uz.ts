@@ -159,12 +159,10 @@ export const uz = {
   },
   goals: {
     add: 'Maqsad yaratish',
-    addAria: 'Toʻldirish',
     added: 'Maqsad {{amount}}ga toʻldirildi',
     addReserve: 'Moliyaviy zaxira yaratish',
     contribute: 'Toʻldirish',
     contributeHint: 'Toʻldirish oy xarajatlariga jamgʻarma sifatida yoziladi.',
-    create: 'Maqsad yaratish',
     deadline: 'Muddat',
     deleted: 'Maqsad oʻchirildi. Toʻldirishlar byudjet xarajatlarida qoldi.',
     deleteGoal: 'Maqsadni oʻchirish',
@@ -206,7 +204,6 @@ export const uz = {
     withdrawn: '{{amount}} yechildi',
   },
   home: {
-    addOperation: 'Operatsiya qoʻshish',
     allLessonsDone: 'Barcha darslar tugadi. Ularni istalgan payt qayta oʻqish mumkin.',
     expenses: 'Xarajat',
     fund: 'Moliyaviy zaxira',
@@ -250,7 +247,6 @@ export const uz = {
     levelXp: '{{current}}/{{needed}} XP',
     nextLesson: 'Keyingi dars, {{minutes}} daqiqa',
     overspent: 'Shu oydagi ortiqcha xarajat',
-    progressAria: 'Daraja boʻyicha progress',
     savingsTitle: 'Jamgʻarma',
     settingsAria: 'Sozlamalar',
     spent: 'Shu oyda sarflandi',

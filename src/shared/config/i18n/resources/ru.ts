@@ -166,12 +166,10 @@ export const ru = {
   },
   goals: {
     add: 'Создать цель',
-    addAria: 'Пополнить',
     added: 'Цель пополнена на {{amount}}',
     addReserve: 'Создать подушку безопасности',
     contribute: 'Пополнить',
     contributeHint: 'Пополнение запишется в расходы месяца как сбережения.',
-    create: 'Создать цель',
     deadline: 'Срок',
     deleted: 'Цель удалена. Пополнения остались в расходах бюджета.',
     deleteGoal: 'Удалить цель',
@@ -213,7 +211,6 @@ export const ru = {
     withdrawn: 'Снято {{amount}}',
   },
   home: {
-    addOperation: 'Добавить операцию',
     allLessonsDone: 'Все уроки пройдены. Их можно перечитать в любой момент.',
     expenses: 'Расходы',
     fund: 'Подушка безопасности',
@@ -256,7 +253,6 @@ export const ru = {
     levelXp: '{{current}}/{{needed}} XP',
     nextLesson: 'Следующий урок, {{minutes}} мин',
     overspent: 'Перерасход в этом месяце',
-    progressAria: 'Прогресс уровня',
     savingsTitle: 'Сбережения',
     settingsAria: 'Настройки',
     spent: 'Потрачено в этом месяце',

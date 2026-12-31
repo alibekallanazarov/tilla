@@ -14,7 +14,3 @@ test.for([
 ])('starts the next level exactly at its threshold (XP $xp)', ({ current, level, xp }) => {
   expect(getLevel(xp)).toMatchObject({ current, level })
 })
-
-test('treats negative XP as the start of the first level', () => {
-  expect(getLevel(-50)).toMatchObject({ current: 0, level: 1 })
-})

@@ -213,7 +213,13 @@ export function GoalContribution({ goal, onGoalReached }: Readonly<GoalContribut
         >
           <Minus aria-hidden />
         </Button>
-        <Button aria-label={t('goals.addAria')} className="col-start-3 row-start-2" isIconOnly size="lg" type="submit">
+        <Button
+          aria-label={t('goals.contribute')}
+          className="col-start-3 row-start-2"
+          isIconOnly
+          size="lg"
+          type="submit"
+        >
           <Plus aria-hidden />
         </Button>
       </Form>
