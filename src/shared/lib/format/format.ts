@@ -13,7 +13,7 @@ const formatDecimal = createNumberFormat(1)
 
 interface FormatWords {
   currency: string
-  units: { billion: string; million: string; thousand: string }
+  units: { billion: string; million: string; thousand: string; trillion: string }
 }
 
 // В узбекском пишут 26%, русская типографика ставит неразрывный пробел: 26 %.
@@ -36,7 +36,10 @@ export interface NumberFormatters {
 
 type NumberLocale = keyof typeof PERCENT_SEPARATOR
 
+// Триллион: сумма нескольких операций и итог вклада на пределах калькулятора больше 12 цифр («8 трлн», а не
+// «8 000 млрд»).
 const COMPACT_STEPS = [
+  { unit: 'trillion', value: 1e12 },
   { unit: 'billion', value: 1e9 },
   { unit: 'million', value: 1e6 },
   { unit: 'thousand', value: 1e3 },
@@ -83,7 +86,8 @@ export function formatAmountInput(input: string): string {
 }
 
 // То же, что formatAmountInput, и позиция курсора в результате: курсор остаётся после тех же цифр, что
-// и до форматирования. Удаление пробела между разрядами только переносит курсор через него.
+// и до форматирования. Удаление пробела между разрядами клавишей Backspace только переносит курсор через него;
+// после Delete курсор переносит keepAmountCaret (shared/ui/amount-field).
 export function formatAmountInputAt(input: string, caret: number): { caret: number; value: string } {
   const value = formatAmountInput(input)
   const digits = input.replace(/\D/g, '')

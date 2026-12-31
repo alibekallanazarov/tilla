@@ -11,7 +11,7 @@ import {
 
 const uzWords = {
   currency: 'soʻm',
-  units: { billion: 'mlrd', million: 'mln', thousand: 'ming' },
+  units: { billion: 'mlrd', million: 'mln', thousand: 'ming', trillion: 'trln' },
 }
 
 describe('number formatters', () => {
@@ -25,6 +25,7 @@ describe('number formatters', () => {
   test.for([
     { expected: '1,3 mlrd', value: 1_250_000_000 },
     { expected: '500 ming', value: 500_000 },
+    { expected: '0', value: 0 },
     { expected: '999', value: 999 },
     // Значение, которое при округлении до десятых даёт тысячу единиц, переходит в следующую ступень.
     { expected: '1 ming', value: 999.95 },
@@ -32,6 +33,10 @@ describe('number formatters', () => {
     { expected: '1 mln', value: 999_950 },
     { expected: '1 mlrd', value: 999_999_999 },
     { expected: '-1 mln', value: -999_999 },
+    // Сумма нескольких операций и итог вклада на пределах калькулятора больше 12 цифр.
+    { expected: '999,9 mlrd', value: 999_940_000_000 },
+    { expected: '1 trln', value: 999_950_000_000 },
+    { expected: '7,3 trln', value: 7_250_000_000_000 },
   ])('formats $value compactly as "$expected"', ({ expected, value }) => {
     expect(fmt.compact(value)).toBe(expected.replace(' ', ' '))
   })
@@ -43,6 +48,7 @@ describe('number formatters', () => {
     { expected: '1,3 mln', value: 1_234_567 },
     { expected: '1 mln', value: 999_940 },
     { expected: '84', value: 83.2 },
+    { expected: '0', value: 0 },
   ])('formats $value compactly rounded up as "$expected"', ({ expected, value }) => {
     expect(fmt.compactUp(value)).toBe(expected.replace(' ', ' '))
   })
@@ -93,6 +99,7 @@ describe('rounding as shown', () => {
     [0.99999, 0.99],
     [1, 1],
     [1.004, 1],
+    [1.2, 1.2],
   ] as const)('rounds %f to the shown percent %f', ([ratio, expected]) => {
     expect(roundPercent(ratio)).toBe(expected)
     expect(fmt.percent(expected)).toBe(fmt.percent(ratio))
@@ -101,6 +108,11 @@ describe('rounding as shown', () => {
   test('shows a share between none and all as neither 0% nor 100%', () => {
     expect(fmt.percent(0.0012)).toBe('1%')
     expect(fmt.percent(0.99999)).toBe('99%')
+  })
+
+  // Доля больше целого (платежи больше дохода) показывается как есть, а не обрезается до 100%.
+  test('shows a share above the whole as it is', () => {
+    expect(fmt.percent(1.2)).toBe('120%')
   })
 })
 

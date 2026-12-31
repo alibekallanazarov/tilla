@@ -1,3 +1,4 @@
+import { Toast, toast } from '@heroui/react'
 import { createMemoryHistory, createRootRoute, createRoute, createRouter, RouterProvider } from '@tanstack/react-router'
 import { beforeEach, expect, test, vi } from 'vitest'
 import { render } from 'vitest-browser-react'
@@ -34,13 +35,20 @@ async function renderEditPage(debtId: string) {
       ]),
     ]),
   })
-  const screen = await render(<RouterProvider router={router} />)
+  // Toast.Provider — как в RootLayout: тост после сохранения был бы виден.
+  const screen = await render(
+    <>
+      <RouterProvider router={router} />
+      <Toast.Provider />
+    </>,
+  )
 
   return { router, screen }
 }
 
 beforeEach(() => {
   vi.setSystemTime(new Date(2026, 11, 15))
+  toast.clear()
   useDebtStore.getState().reset()
 })
 
@@ -68,6 +76,23 @@ test('saves the changed debt instead of adding another and returns to its screen
   router.history.back()
 
   await expect.element(screen.getByRole('heading', { name: 'Debts' })).toBeVisible()
+})
+
+// Правку видно на экране долга, на который возвращается форма: тост с отменой не нужен.
+test('returns to the debt without a toast', async () => {
+  const id = useDebtStore
+    .getState()
+    .addDebt({ endMonth: '2027-11', lender: 'Банк', payment: 2_000_000, paymentDay: 20, rate: 24, type: 'credit' })
+  const { screen } = await renderEditPage(id)
+
+  await screen.getByRole('textbox', { name: 'Платёж в месяц, сум' }).fill('1500000')
+  await screen.getByRole('button', { name: 'Сохранить' }).click()
+
+  await expect.element(screen.getByRole('heading', { exact: true, name: 'Debt' })).toBeVisible()
+  expect(useDebtStore.getState().debts).toMatchObject([{ payment: 1_500_000 }])
+  // Тост появился бы со следующей отрисовкой после возврата: проверка ждёт её.
+  await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
+  expect(screen.getByRole('alertdialog').query()).toBeNull()
 })
 
 test('tells that a missing debt may have been deleted and leads home', async () => {

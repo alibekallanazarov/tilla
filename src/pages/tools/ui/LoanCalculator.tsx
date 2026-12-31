@@ -11,7 +11,7 @@ import { CardHeading } from '~/shared/ui/card-heading'
 import { MoneyFigure } from '~/shared/ui/money-figure'
 import { SliderField } from '~/shared/ui/slider-field'
 
-import { newDebtSearch } from '../model/newDebtSearch'
+import { newDebtSearch, type CalculatedDebt } from '../model/newDebtSearch'
 import { useCalculatorStore } from '../model/store'
 import { useDebtLoad } from '../model/useDebtLoad'
 import { DebtLoad } from './DebtLoad'
@@ -24,15 +24,24 @@ const MAX_MONTHS = 240
 // он не пересчитывает нагрузку, а поясняет разницу.
 const BANK_MAX_MONTHS = 60
 
+// Обработчики полей объявлены вне компонента: ссылка на них не меняется, и поле с прежним значением не
+// перерисовывается на каждом шаге соседнего слайдера (memo в AmountField и SliderField).
+const { update } = useCalculatorStore.getState()
+const setAmount = (amount: number): void => {
+  update('loan', { amount })
+}
+const setMonths = (months: number): void => {
+  update('loan', { months })
+}
+const setRate = (rate: number): void => {
+  update('loan', { rate })
+}
+
 export function LoanCalculator() {
   const { t } = useTranslation()
   const fmt = useFormatters()
   const amountLabel = (label: string): string => `${label}, ${t('common.currency')}`
-  const monthsShort = (count: number): string => t('common.monthsShort', { count })
-  // Скринридер читает срок полностью: сокращение «мес.» он озвучил бы буквами.
-  const monthsLong = (count: number): string => t('common.months', { count })
   const { amount, months, rate } = useCalculatorStore((s) => s.loan)
-  const update = useCalculatorStore((s) => s.update)
 
   const annuity = useMemo(() => annuitySchedule(amount, rate, months), [amount, months, rate])
   const diff = useMemo(() => differentiatedSchedule(amount, rate, months), [amount, months, rate])
@@ -41,8 +50,8 @@ export function LoanCalculator() {
   // Новый долг и нагрузка — по аннуитету, как главный платёж выше. Убывающие платежи нагрузку не увеличивают, хотя
   // первый из них больше: банк делит все платежи поровну на срок (тот же пункт 8 Положения № 3618), а в сумме они
   // не больше аннуитетных.
-  const newDebt = newDebtSearch({ months, payment: firstAnnuity, rate, type: 'credit' })
-  const load = useDebtLoad(newDebt)
+  const calculatedDebt: CalculatedDebt = { months, payment: firstAnnuity, rate, type: 'credit' }
+  const load = useDebtLoad(newDebtSearch(calculatedDebt))
   // Совет «увеличьте срок» верен, только пока банк учтёт больший срок: дальше он помог бы лишь ипотеке.
   const canExtendTerm = months < BANK_MAX_MONTHS
 
@@ -86,9 +95,7 @@ export function LoanCalculator() {
           label={amountLabel(t('tools.loanAmount'))}
           max={1_000_000_000}
           min={1_000_000}
-          onChange={(value) => {
-            update('loan', { amount: value })
-          }}
+          onChange={setAmount}
           value={amount}
         />
         <SliderField
@@ -96,27 +103,25 @@ export function LoanCalculator() {
           label={t('tools.loanRate')}
           max={60}
           min={0}
-          onChange={(value) => {
-            update('loan', { rate: value })
-          }}
+          onChange={setRate}
           step={0.5}
           value={rate}
         />
         <SliderField
-          format={monthsShort}
+          format={fmt.monthsShort}
           label={t('tools.term')}
           max={MAX_MONTHS}
           min={3}
-          onChange={(value) => {
-            update('loan', { months: value })
-          }}
+          onChange={setMonths}
           step={3}
           value={months}
-          valueText={monthsLong}
+          // Скринридер читает срок полностью: сокращение «мес.» он озвучил бы буквами.
+          valueText={fmt.months}
         />
       </Card>
 
       <DebtLoad
+        calculatedDebt={calculatedDebt}
         load={load}
         messages={{
           debtsHigh: 'tools.dstiDebtsHigh',
@@ -125,7 +130,6 @@ export function LoanCalculator() {
           shareAll: 'tools.dstiShareAll',
           shareNew: 'tools.dstiShareNew',
         }}
-        newDebt={newDebt}
       />
 
       <Card>

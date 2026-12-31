@@ -118,6 +118,20 @@ describe('summarizeDebts', () => {
       totalBalance: 3_000_000,
     })
   })
+
+  // Схема хранилища месяцы между собой не сравнивает: у записи, исправленной вне формы, первый платёж может
+  // оказаться позже последнего. Платежей у такого долга нет, а остаток не становится отрицательным.
+  test('counts no payments for a debt whose first month is after the last one', () => {
+    const broken = debt({ endMonth: '2027-12', startMonth: '2028-01' })
+
+    expect(nextPaymentDate(broken, '2026-12-15')).toBeNull()
+    expect(remainingPayments(broken, '2026-12-15')).toBe(0)
+    expect(summarizeDebts([broken], 8_000_000, '2026-12-15')).toStrictEqual({
+      monthlyPayments: 0,
+      share: 0,
+      totalBalance: 0,
+    })
+  })
 })
 
 describe('sortByNextPayment', () => {

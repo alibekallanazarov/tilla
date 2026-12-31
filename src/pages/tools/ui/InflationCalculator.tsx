@@ -9,13 +9,24 @@ import { SliderField } from '~/shared/ui/slider-field'
 
 import { useCalculatorStore } from '../model/store'
 
+// Обработчики полей объявлены вне компонента: ссылка на них не меняется, и поле с прежним значением не
+// перерисовывается на каждом шаге соседнего слайдера (memo в AmountField и SliderField).
+const { update } = useCalculatorStore.getState()
+const setAmount = (amount: number): void => {
+  update('inflation', { amount })
+}
+const setInflation = (inflation: number): void => {
+  update('inflation', { inflation })
+}
+const setPeriod = (period: number): void => {
+  update('inflation', { period })
+}
+
 export function InflationCalculator() {
   const { t } = useTranslation()
   const fmt = useFormatters()
   const amountLabel = (label: string): string => `${label}, ${t('common.currency')}`
-  const years = (count: number): string => t('common.years', { count })
   const { amount, inflation, period } = useCalculatorStore((s) => s.inflation)
-  const update = useCalculatorStore((s) => s.update)
 
   const real = realValue(amount, inflation, period)
   const kept = amount > 0 ? real / amount : 0
@@ -33,7 +44,7 @@ export function InflationCalculator() {
           <Trans
             components={{ b: <strong className="font-semibold tabular-nums" /> }}
             i18nKey="tools.worth"
-            values={{ amount: fmt.money(amount), real: fmt.money(real), years: years(period) }}
+            values={{ amount: fmt.money(amount), real: fmt.money(real), years: fmt.years(period) }}
           />
         </p>
       </Card>
@@ -42,9 +53,7 @@ export function InflationCalculator() {
           label={amountLabel(t('tools.todayAmount'))}
           max={500_000_000}
           min={1_000_000}
-          onChange={(value) => {
-            update('inflation', { amount: value })
-          }}
+          onChange={setAmount}
           value={amount}
         />
         <SliderField
@@ -52,20 +61,16 @@ export function InflationCalculator() {
           label={t('tools.inflationRate')}
           max={25}
           min={1}
-          onChange={(value) => {
-            update('inflation', { inflation: value })
-          }}
+          onChange={setInflation}
           step={0.5}
           value={inflation}
         />
         <SliderField
-          format={years}
+          format={fmt.years}
           label={t('tools.term')}
           max={30}
           min={1}
-          onChange={(value) => {
-            update('inflation', { period: value })
-          }}
+          onChange={setPeriod}
           step={1}
           value={period}
         />

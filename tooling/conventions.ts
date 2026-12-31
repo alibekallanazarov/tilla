@@ -24,7 +24,25 @@ const UNSTYLED_COMPONENTS = new Set(['radio', 'radio-group'])
 const read = (file: string): string => readFileSync(file, 'utf8')
 const readJson = (file: string): unknown => JSON.parse(read(file))
 const version = (file: string): string => (readJson(file) as { version: string }).version
-const lines = (file: string): string[] => read(file).replace(/\n$/, '').split('\n')
+const split = (text: string): string[] => text.replace(/\n$/, '').split('\n')
+const lines = (file: string): string[] => split(read(file))
+// Скрипты, которые называет строка: pnpm run <скрипт>.
+const scriptsIn = (line: string): string[] => [...line.matchAll(/pnpm run ([\w:-]+)/g)].map(([, script = '']) => script)
+// Стили и код приложения, в которых ищутся CSS и классы Tailwind.
+const isSource = (name: string): boolean => /^src\/.*\.(css|tsx?)$/.test(name)
+// Строки исходника без комментариев: правило ищется в коде, а комментарий, который его называет, находкой не
+// считается. Комментарий заменяется пробелами с теми же переносами строк: номера строк сохраняются. В коде
+// комментарий начинается с начала строки, после пробела или «{» (JSX): «//» в адресе и «/*» в строке ими не считаются.
+const codeLines = (file: string): string[] => {
+  const blank = (comment: string): string => comment.replaceAll(/[^\n]/g, ' ')
+  const code = read(file)
+
+  return split(
+    file.endsWith('.css')
+      ? code.replaceAll(/\/\*[^]*?\*\//g, blank)
+      : code.replaceAll(/(?<=^|[\s{])(?:\/\*[^]*?\*\/|\/\/.*$)/gm, blank),
+  )
+}
 const major = (value: string | undefined): string | undefined => value?.match(/\d+/)?.[0]
 
 // Пути из вывода команды git. git ищется в PATH, как в хуках и скриптах проекта.
@@ -60,14 +78,16 @@ const ownDocs = files.filter((file) => {
 
 // Размер инструкций агента: AGENTS.md и CLAUDE.md — до 200 строк и 40 000 символов, SKILL.md — до 500 строк
 // (документация Claude Code: memory, skills). Длинные инструкции занимают контекст, и агент хуже их соблюдает; предел
-// в символах нужен, потому что в одной строке бывает целый абзац.
+// в символах нужен, потому что в одной строке бывает целый абзац. Имя сверяется без каталога: правила каталога
+// (e2e/AGENTS.md) — те же инструкции.
 const MAIN_INSTRUCTIONS = new Set(['AGENTS.md', 'CLAUDE.md'])
+const isMainInstruction = (file: string): boolean => MAIN_INSTRUCTIONS.has(file.slice(file.lastIndexOf('/') + 1))
 const MAX_CHARS = 40_000
 const limitOf = (file: string): number | undefined => {
   if (file.endsWith('SKILL.md')) {
     return 500
   }
-  return MAIN_INSTRUCTIONS.has(file) ? 200 : undefined
+  return isMainInstruction(file) ? 200 : undefined
 }
 const checkInstructionSize = (): void => {
   for (const file of ownDocs) {
@@ -77,7 +97,7 @@ const checkInstructionSize = (): void => {
       report('size', file, `${String(count)} строк, предел ${String(limit)}`)
     }
     const chars = read(file).length
-    if (MAIN_INSTRUCTIONS.has(file) && chars > MAX_CHARS) {
+    if (isMainInstruction(file) && chars > MAX_CHARS) {
       report('size', file, `${String(chars)} символов, предел ${String(MAX_CHARS)}`)
     }
   }
@@ -118,7 +138,7 @@ const checkLine = (at: string, line: string): void => {
     }
   }
 
-  for (const [, script = ''] of line.matchAll(/pnpm run ([\w:-]+)/g)) {
+  for (const script of scriptsIn(line)) {
     if (!(script in pkg.scripts)) {
       report('links', at, `нет скрипта ${script} в package.json`)
     }
@@ -146,6 +166,29 @@ const checkPinnedActions = (): void => {
       } else if (action !== '' && !/# v\d/.test(line)) {
         report('actions', `${file}:${String(index + 1)}`, `у ${action} нет тега версии в комментарии`)
       }
+    }
+  }
+}
+
+// CI выполняет те же проверки, что pnpm run check (скилл checklist, «Согласование проектов»): каждый скрипт из check
+// запускает шаг CI — сам или скриптом, который его вызывает (types:check выполняет build). Комментарии YAML тоже
+// называют скрипты, поэтому отбрасываются.
+const CI = '.github/workflows/ci.yml'
+const checkCi = (): void => {
+  const ran = new Set<string>()
+  const run = (script: string): void => {
+    if (!ran.has(script)) {
+      ran.add(script)
+      scriptsIn(pkg.scripts[script] ?? '').forEach(run)
+    }
+  }
+  lines(CI)
+    .flatMap((line) => scriptsIn(line.replace(/(^|\s)#.*$/, '')))
+    .forEach(run)
+
+  for (const script of scriptsIn(pkg.scripts.check ?? '')) {
+    if (!ran.has(script)) {
+      report('ci', CI, `pnpm run ${script} из скрипта check не выполняется в CI`)
     }
   }
 }
@@ -211,6 +254,75 @@ const checkComponentStyles = (): void => {
   }
 }
 
+// CSS, которого нет в браузерах из «Требований» README.md (Chrome 111, Firefox 128, Safari 16.4): такой браузер
+// отбрасывает объявление, и раскладка расходится, а тесты идут в свежем Chromium и этого не видят. Ищется само слово
+// в коде без комментариев: так находится и класс Tailwind, и значение в CSS или в style. Границей слова считается
+// всё, кроме букв и цифр: в значении Tailwind в [] пробел пишется подчёркиванием (grid-cols-[subgrid_[a]]), а для
+// \b оно часть слова. Улучшение, без которого раскладка остаётся той же (scrollbar-gutter), сюда не входит.
+const NEWER_CSS = [
+  // caniuse: css-subgrid.
+  { name: 'subgrid', pattern: /(?<![a-z\d])subgrid(?![a-z\d])/i, since: 'Chrome 117' },
+]
+const checkBrowserSupport = (): void => {
+  for (const file of files.filter(isSource)) {
+    for (const [index, line] of codeLines(file).entries()) {
+      for (const { name, pattern, since } of NEWER_CSS) {
+        if (pattern.test(line)) {
+          const message = `${name} появился в ${since}: в браузерах из «Требований» README.md его нет`
+          report('browsers', `${file}:${String(index + 1)}`, message)
+        }
+      }
+    }
+  }
+}
+
+// Своих цветов нет (AGENTS.md, «Тема»): цвет приходит из палитры через семантические утилиты и переменные темы.
+// Не бывает hex-цветов, цветовых функций, утилит цвета с прозрачностью (bg-surface/85), утилит палитры Tailwind
+// (bg-white, text-red-500) и цвета в [] или (); в CSS цвета задаются только в слое theme (палитра и блок Telegram)
+// и в @theme (цвета логотипа). Тесты не проверяются: в них цвета темы клиента Telegram и ожидаемые значения.
+// Hex-цвет — запись #rgb, #rgba, #rrggbb или #rrggbbaa, но не &#39; и не часть слова.
+const HEX_COLOR = /(?<![&\w])#(?:[\da-f]{3,4}|[\da-f]{6}|[\da-f]{8})\b/i
+const COLOR_FUNCTION = /(?<![\w-])(?:--alpha|color-mix|hsla?|hwb|lab|lch|oklab|oklch|rgba?)\(/
+const COLOR_UTILITY =
+  /(?<![\w-])(?:accent|bg|border|caret|decoration|divide|fill|from|outline|placeholder|ring|shadow|stroke|text|to|via)-/
+// Цвета палитры Tailwind по умолчанию: семантических утилит HeroUI с такими именами нет.
+const TAILWIND_HUES =
+  'amber|blue|cyan|emerald|fuchsia|gray|green|indigo|lime|neutral|orange|pink|purple|red|rose|sky|slate|stone|teal|' +
+  'violet|yellow|zinc'
+// Утилита цвета не из палитры темы: с прозрачностью числом, в [] или в () (text-sm/6 — размер шрифта с высотой
+// строки, а не цвет; shadow-lg/20 — цвет), из палитры Tailwind, со значением в [] или () — тип color, имя цвета
+// или переменная (text-[13px] — размер).
+const COLOR_CLASS = new RegExp(
+  COLOR_UTILITY.source +
+    String.raw`(?:(?!(?<=text-)(?:base|lg|sm|xl|xs)/)[a-z][\w-]*/[\d[(]|` +
+    String.raw`(?:black|white|(?:${TAILWIND_HUES})-\d{2,3})(?![\w-])|\[(?:color:|[a-z]+\]|var\(|--)|\(--)`,
+)
+// Объявление цвета в CSS не переменной темы: color: white.
+const CSS_COLOR = new RegExp(
+  String.raw`(?:^|[\s;{])(?:[a-z-]*color|background|fill|stroke)\s*:\s*` +
+    String.raw`(?!(?:currentcolor|inherit|initial|none|revert|transparent|unset)\b|var\()[#a-z]`,
+  'i',
+)
+// Блоки CSS, где цвета заданы по правилу.
+const COLOR_BLOCK = /^@(?:layer theme|theme)\b/
+const checkOwnColors = (): void => {
+  for (const file of files.filter((name) => isSource(name) && !name.includes('.test.'))) {
+    const isCss = file.endsWith('.css')
+    let block = ''
+    let depth = 0
+
+    for (const [index, line] of codeLines(file).entries()) {
+      block = depth === 0 ? line.trim() : block
+      const isOwn =
+        HEX_COLOR.test(line) || COLOR_FUNCTION.test(line) || COLOR_CLASS.test(line) || (isCss && CSS_COLOR.test(line))
+      if (isOwn && !(isCss && COLOR_BLOCK.test(block))) {
+        report('colors', `${file}:${String(index + 1)}`, `свой цвет: цвета задаёт палитра в слое theme файла ${STYLES}`)
+      }
+      depth += line.split('{').length - line.split('}').length
+    }
+  }
+}
+
 // Копии скилла в .agents/skills и .claude/skills одинаковы: каждый агент читает свой каталог.
 const checkSkillCopies = (): void => {
   const names = new Set(
@@ -249,13 +361,41 @@ const checkEnv = (): void => {
   }
 }
 
+// Стор данных с safePersist читается при запуске и очищается сбросом всех данных (AGENTS.md, «Данные»): стор, которого
+// нет в PERSISTED_STORES, не прочитал бы сохранённое, а пропущенный в сбросе пережил бы удаление всех данных.
+// Стор ищется в самих списках: импорта или другого использования в файле недостаточно.
+const STORE_USERS = [
+  { file: 'src/app/entrypoint/main.tsx', lists: /PERSISTED_STORES = \[([^\]]*)\]/g, name: 'PERSISTED_STORES' },
+  { file: 'src/pages/settings/model/reset.ts', lists: /for \(const store of \[([^\]]*)\]\)/g, name: 'списках сброса' },
+]
+const checkStores = (): void => {
+  // Имена, названные в списках каждого файла.
+  const users = STORE_USERS.map((user) => ({
+    ...user,
+    listed: new Set([...read(user.file).matchAll(user.lists)].flatMap(([, list = '']) => list.match(/\w+/g) ?? [])),
+  }))
+  const sources = files.filter((name) => /^src\/.*\.ts$/.test(name) && !name.includes('.test.'))
+
+  for (const file of sources.filter((name) => read(name).includes('safePersist({'))) {
+    for (const [, store = ''] of read(file).matchAll(/^export const (use\w+) = create/gm)) {
+      for (const user of users.filter(({ listed }) => !listed.has(store))) {
+        report('stores', file, `${store} сохраняется, но не назван в ${user.name} (${user.file})`)
+      }
+    }
+  }
+}
+
 checkInstructionSize()
 checkDocLinks()
 checkPinnedActions()
+checkCi()
 checkVersions()
 checkComponentStyles()
+checkBrowserSupport()
+checkOwnColors()
 checkSkillCopies()
 checkEnv()
+checkStores()
 
 console.log(findings.length > 0 ? findings.join('\n') : 'Соглашения соблюдены')
 if (findings.length > 0) {

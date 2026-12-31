@@ -1,7 +1,8 @@
 import { createMemoryHistory, createRootRoute, createRoute, createRouter, RouterProvider } from '@tanstack/react-router'
-import { beforeEach, expect, test, vi } from 'vitest'
+import i18n from 'i18next'
+import { beforeEach, expect, onTestFinished, test, vi } from 'vitest'
 import { render } from 'vitest-browser-react'
-import { userEvent } from 'vitest/browser'
+import { page, userEvent } from 'vitest/browser'
 
 import { useTransactionStore, type Transaction } from '~/entities/transaction'
 
@@ -9,6 +10,19 @@ import { BudgetPage } from './BudgetPage'
 
 function add(transaction: Omit<Transaction, 'id'>): void {
   useTransactionStore.getState().addTransaction(transaction)
+}
+
+// Тексты элементов, которые выступают за левый или правый край страницы.
+function outsideOf(container: HTMLElement): string[] {
+  const { left, right } = container.getBoundingClientRect()
+
+  return [...container.querySelectorAll('*')]
+    .filter((element) => {
+      const box = element.getBoundingClientRect()
+
+      return Math.round(box.left) < Math.round(left) || Math.round(box.right) > Math.round(right)
+    })
+    .map(textOf)
 }
 
 async function renderBudgetPage(path = '/budget') {
@@ -21,6 +35,33 @@ async function renderBudgetPage(path = '/budget') {
   })
 
   return render(<RouterProvider router={router} />)
+}
+
+// Самые длинные строки каждой карточки на экране 320px: доход и расход по 12 цифр, комментарий в 60 символов
+// без пробелов. Страница здесь без контейнера экрана RootLayout (px-4): 288px — ширина её содержимого. Она задана
+// странице, а не окну: полоса прокрутки тестового браузера отнимает место, а на телефоне лежит поверх экрана.
+async function renderLongestRows(language: string) {
+  await showNarrowScreen(language)
+  const note = 'ш'.repeat(60)
+  add({ amount: 999_999_999_999, categoryId: 'salary', date: '2026-12-01', note: '', type: 'income' })
+  add({ amount: 999_999_999_999, categoryId: 'rent', date: '2026-12-03', note, type: 'expense' })
+
+  const screen = await renderBudgetPage()
+  screen.container.style.width = '288px'
+  await expect.element(screen.getByText(note)).toBeVisible()
+
+  return screen
+}
+
+// Экран шириной 320px на языке теста.
+async function showNarrowScreen(language: string): Promise<void> {
+  await i18n.changeLanguage(language)
+  await page.viewport(320, 640)
+  onTestFinished(async () => {
+    await i18n.changeLanguage('ru')
+    // Размер окна тестов по умолчанию.
+    await page.viewport(414, 896)
+  })
 }
 
 // Текст с обычными пробелами вместо неразрывных: в суммах они неразрывные.
@@ -63,6 +104,20 @@ test('lists operations of the current month by day, newest day first', async () 
       .map(textOf),
   ).toStrictEqual(['РынокПродукты−150 000 сум', 'ЗарплатаЗарплата+5 000 000 сум'])
   await expect.element(screen.getByText('Ноябрьский обед')).not.toBeInTheDocument()
+})
+
+// Операций в месяце бывают сотни: список их не обрезает и не теряет, каждая стоит под своим днём.
+test('lists every one of several hundred operations under its day', async () => {
+  for (let index = 0; index < 300; index += 1) {
+    const day = String((index % 15) + 1).padStart(2, '0')
+    add({ amount: 1000, categoryId: 'food', date: `2026-12-${day}`, note: `Покупка ${String(index)}`, type: 'expense' })
+  }
+  const screen = await renderBudgetPage()
+
+  await expect.element(screen.getByText('Покупка 299', { exact: true })).toBeInTheDocument()
+  const days = screen.getByRole('region').elements()
+  expect(days.map((day) => day.querySelectorAll('a').length)).toStrictEqual(Array.from({ length: 15 }, () => 20))
+  expect(textOf(screen.container)).toContain('Продукты300 000 сум')
 })
 
 test('names the last two days in words', async () => {
@@ -116,18 +171,88 @@ test('explains the budget rule with the income and sums of the month', async () 
   expect(textOf(screen.getByRole('definition').first().element())).toBe('40 % / 50 %2 000 000 сум')
 })
 
-// Итог из 13 цифр не помещается рядом с заголовком на экране 320px (288px — ширина содержимого).
-test('fits the largest total of expenses on a narrow screen', async () => {
+// Итог из 13 цифр не помещается рядом с заголовком на экране 320px (288px — ширина содержимого). На узбекском
+// длиннее и заголовок, и валюта.
+test.for([
+  { language: 'ru', title: 'Расходы по категориям', total: '1 999 999 999 998 сум' },
+  { language: 'uz', title: 'Toifalar boʻyicha xarajatlar', total: '1 999 999 999 998 soʻm' },
+])('fits the largest total of expenses on a narrow screen ($language)', async ({ language, title, total }) => {
+  await i18n.changeLanguage(language)
+  onTestFinished(async () => {
+    await i18n.changeLanguage('ru')
+  })
   add({ amount: 999_999_999_999, categoryId: 'rent', date: '2026-12-03', note: '', type: 'expense' })
   add({ amount: 999_999_999_999, categoryId: 'food', date: '2026-12-05', note: '', type: 'expense' })
   const screen = await renderBudgetPage()
   screen.container.style.width = '288px'
 
-  const heading = screen.getByRole('heading', { level: 2, name: 'Расходы по категориям' })
+  const heading = screen.getByRole('heading', { level: 2, name: title })
   await expect.element(heading).toBeVisible()
   const header = heading.element().parentElement
-  expect(textOf(header)).toBe('Расходы по категориям1 999 999 999 998 сум')
+  expect(textOf(header)).toBe(`${title}${total}`)
   expect(header?.scrollWidth).toBe(header?.clientWidth)
+})
+
+// Комментарий без пробелов переносится по символам и не шире строки, сумма рядом с ним не сжимается; название
+// категории уступает место её сумме.
+test.for(['ru', 'uz'])(
+  'keeps the longest note and the largest sums within the rows at 320px (%s)',
+  async (language) => {
+    const screen = await renderLongestRows(language)
+
+    const rows = [...screen.container.querySelectorAll('a, li')]
+    expect(rows.filter((row) => row.scrollWidth > row.clientWidth).map(textOf)).toStrictEqual([])
+    expect(outsideOf(screen.container)).toStrictEqual([])
+  },
+)
+
+// Рядом с суммой из 12 цифр названию и подсказке корзины остаётся треть строки: они переносятся, а не выступают
+// из своей колонки к сумме.
+test.for(['ru', 'uz'])('keeps the budget rule names clear of the largest sum at 320px (%s)', async (language) => {
+  const screen = await renderLongestRows(language)
+
+  const cells = [...screen.container.querySelectorAll('dd, dt')]
+  expect(cells.filter((cell) => cell.scrollWidth > cell.clientWidth).map(textOf)).toStrictEqual([])
+})
+
+// Доход в 1 сум и два расхода по 12 цифр: доля корзины — 15 цифр («199 999 999 999 800 %»), она длиннее самой
+// большой суммы. Названию корзины остаётся читаемая часть строки, а не буква в строке: переносится доля.
+test.for(['ru', 'uz'])(
+  'keeps the budget rule names readable next to the largest share at 320px (%s)',
+  async (language) => {
+    await showNarrowScreen(language)
+    add({ amount: 1, categoryId: 'salary', date: '2026-12-01', note: '', type: 'income' })
+    add({ amount: 999_999_999_999, categoryId: 'rent', date: '2026-12-03', note: '', type: 'expense' })
+    add({ amount: 999_999_999_999, categoryId: 'food', date: '2026-12-04', note: '', type: 'expense' })
+
+    const screen = await renderBudgetPage()
+    screen.container.style.width = '288px'
+    await expect.element(screen.getByRole('term').first()).toBeVisible()
+
+    const squeezed = [...screen.container.querySelectorAll('dl > div')].filter((row) => {
+      const name = row.querySelector('dt')?.getBoundingClientRect().width ?? 0
+
+      return name < row.getBoundingClientRect().width * 0.3
+    })
+    expect(squeezed.map(textOf)).toStrictEqual([])
+    expect(outsideOf(screen.container)).toStrictEqual([])
+  },
+)
+
+// Два расхода по 12 цифр в одной категории: её сумма — 13 цифр, длиннее самой большой суммы одной операции.
+test.for(['ru', 'uz'])('keeps a category total of 13 digits within its row at 320px (%s)', async (language) => {
+  await showNarrowScreen(language)
+  add({ amount: 999_999_999_999, categoryId: 'transport', date: '2026-12-03', note: '', type: 'expense' })
+  add({ amount: 999_999_999_999, categoryId: 'transport', date: '2026-12-04', note: '', type: 'expense' })
+
+  const screen = await renderBudgetPage()
+  screen.container.style.width = '288px'
+  await expect.element(screen.getByRole('heading', { level: 2 }).first()).toBeVisible()
+
+  const rows = [...screen.container.querySelectorAll('a, li')]
+  expect(rows.map(textOf).filter((row) => row.includes('1 999 999 999 998'))).toHaveLength(1)
+  expect(rows.filter((row) => row.scrollWidth > row.clientWidth).map(textOf)).toStrictEqual([])
+  expect(outsideOf(screen.container)).toStrictEqual([])
 })
 
 test('hides expenses by category in a month with income only', async () => {

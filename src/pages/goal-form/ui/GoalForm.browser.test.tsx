@@ -236,6 +236,31 @@ test.for([300, 200])('lets the target of an existing goal drop to %i with 300 sa
   expect(useGoalStore.getState().goals).toStrictEqual([{ ...goal, target }])
 })
 
+// Иконка подушки безопасности делает цель подушкой на главной, другая иконка — снова обычной целью. Меняется
+// только иконка: накопления и название остаются. Иконки соседние: Tab встаёт на выбранную, стрелка выбирает другую.
+test.for([
+  { from: 'celebration', key: '{ArrowLeft}', name: 'Подушка безопасности', to: 'reserve' },
+  { from: 'reserve', key: '{ArrowRight}', name: 'Той и праздники', to: 'celebration' },
+] as const)(
+  'changes the icon of a saved goal from $from to $to and keeps its savings',
+  async ({ from, key, name, to }) => {
+    const onSuccess = vi.fn()
+    useGoalStore.getState().addGoal({ deadline: '2099-01', icon: from, saved: 300, target: 500, title: 'Запас' })
+    const [goal] = useGoalStore.getState().goals
+    const screen = await render(<GoalForm goal={goal} onSuccess={onSuccess} />)
+
+    await userEvent.tab()
+    await userEvent.keyboard(key)
+    await expect.element(screen.getByRole('radio', { name })).toBeChecked()
+    await screen.getByRole('button', { name: 'Сохранить' }).click()
+
+    await vi.waitFor(() => {
+      expect(onSuccess).toHaveBeenCalledOnce()
+    })
+    expect(useGoalStore.getState().goals).toStrictEqual([{ ...goal, icon: to }])
+  },
+)
+
 // Копить больше нечего: «Нужно откладывать 0 сум в месяц» спорило бы с экраном цели.
 test('says that an existing goal is reached when its target drops to the savings', async () => {
   useGoalStore.getState().addGoal({ deadline: '2099-01', icon: 'phone', saved: 300, target: 500, title: 'Ноутбук' })

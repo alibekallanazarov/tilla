@@ -173,7 +173,9 @@ export function GoalContribution({ goal, onGoalReached }: Readonly<GoalContribut
         ))}
       </div>
       {/* Enter в поле пополняет цель: это кнопка отправки формы; снятие — отдельной кнопкой.
-          Строки поля (подпись, ввод, ошибка) — строки этой сетки (subgrid): кнопки стоят вровень с вводом. */}
+          Подпись, ввод и ошибка поля — строки этой сетки (у поля display: contents): кнопки стоят вровень с вводом.
+          Вложенная сетка со строками родителя для этого не годится: она появилась в Chrome 117, а README обещает
+          Chrome 111. */}
       <Form
         className="grid grid-cols-[minmax(0,1fr)_auto_auto] gap-x-2 gap-y-1"
         onSubmit={(event) => void submitWithSign(1)(event)}
@@ -184,8 +186,7 @@ export function GoalContribution({ goal, onGoalReached }: Readonly<GoalContribut
           name="amount"
           render={({ field, fieldState }) => (
             <TextField
-              // min-w-0: иначе элемент грида не сжимается меньше содержимого и выталкивает кнопки из карточки.
-              className="row-span-3 grid min-w-0 grid-rows-subgrid"
+              className="contents"
               isInvalid={fieldState.invalid}
               name={field.name}
               onBlur={field.onBlur}
@@ -195,7 +196,8 @@ export function GoalContribution({ goal, onGoalReached }: Readonly<GoalContribut
               value={field.value}
               variant="secondary"
             >
-              <Label>{t('goals.otherAmount')}</Label>
+              {/* Подпись занимает первую строку целиком: ввод встаёт во вторую, к кнопкам, ошибка — в третью. */}
+              <Label className="col-span-full">{t('goals.otherAmount')}</Label>
               {/* min-w-0: в сетке поле не сжимается уже своей ширины по умолчанию и заходит под кнопку снятия. */}
               <Input className="min-w-0" inputMode="numeric" onChange={keepAmountCaret} ref={field.ref} />
               <FieldError message={fieldState.error?.message} />

@@ -17,6 +17,11 @@ interface Formatters extends NumberFormatters {
   // Срок в месяцах словами: «6 месяцев», «9 лет 11 месяцев».
   duration: (months: number) => string
   month: (monthKey: string) => string
+  // Число месяцев и лет словами: «6 месяцев», «6 мес.», «3 года». Ссылка на функцию не меняется, пока язык тот же:
+  // её можно передать полю с memo (SliderField).
+  months: (count: number) => string
+  monthsShort: (count: number) => string
+  years: (count: number) => string
 }
 
 // Форматтеры под текущий язык i18next.
@@ -33,6 +38,7 @@ export function useFormatters(): Formatters & { locale: Locale } {
           billion: t('common.units.billion'),
           million: t('common.units.million'),
           thousand: t('common.units.thousand'),
+          trillion: t('common.units.trillion'),
         },
       }),
       day: (isoDate, today) => formatDay(isoDate, locale, today),
@@ -48,6 +54,9 @@ export function useFormatters(): Formatters & { locale: Locale } {
         return rest ? `${years} ${t('common.months', { count: rest })}` : years
       },
       month: (monthKey) => formatMonth(monthKey, locale),
+      months: (count) => t('common.months', { count }),
+      monthsShort: (count) => t('common.monthsShort', { count }),
+      years: (count) => t('common.years', { count }),
     }),
     [locale, t],
   )

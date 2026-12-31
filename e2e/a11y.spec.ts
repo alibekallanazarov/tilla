@@ -8,14 +8,20 @@ import { expect, test } from './fixtures.ts'
 // История в памяти не читает адрес, поэтому экраны открываются переходами с главного экрана.
 // heading — заголовок открытого экрана: экраны грузятся асинхронно, а заголовок первого уровня есть
 // и у предыдущего экрана, поэтому проверка ждёт именно его (у бюджета это текущий месяц).
+// overlay открывает слой поверх экрана (диалог, список) уже после проверки заголовка: пока слой открыт, React Aria
+// делает остальной экран недоступным (inert), и проверка заголовка по роли от этого зависеть не должна.
 interface Screen {
   heading: RegExp | string
   name: string
   open: (page: Page) => Promise<void>
+  overlay?: (page: Page) => Promise<void>
 }
 
 // 39 символов при пределе 40 (TITLE_MAX_LENGTH формы цели).
 const LONG_GOAL_TITLE = 'Toʻy va bayramlar uchun katta jamgʻarma'
+
+// Верные ответы первого урока по порядку вопросов (src/entities/lesson/content/uz.ts).
+const RIGHT_ANSWERS = ['20%', 'Alohida maqsad ochib, oldindan yigʻish', 'Daromad tushishi bilan jamgʻarmani ajratish']
 
 const SCREENS: readonly Screen[] = [
   { heading: 'Tilla', name: 'home', open: () => Promise.resolve() },
@@ -32,6 +38,16 @@ const SCREENS: readonly Screen[] = [
       await page.getByRole('link', { name: 'Operatsiya qoʻshish' }).click()
       await page.getByRole('button', { name: 'Saqlash' }).click()
       await expect(page.getByRole('textbox', { name: 'Summa, soʻm' })).toHaveAttribute('aria-invalid', 'true')
+    },
+  },
+  // Открытый список: у попапа свои стили (прокрутка, высота пункта).
+  {
+    heading: 'Yangi operatsiya',
+    name: 'transaction form with an open list',
+    open: (page) => page.getByRole('link', { name: 'Operatsiya qoʻshish' }).click(),
+    overlay: async (page) => {
+      await page.getByRole('button', { name: /Oy/ }).click()
+      await expect(page.getByRole('listbox')).toBeVisible()
     },
   },
   {
@@ -57,6 +73,16 @@ const SCREENS: readonly Screen[] = [
     open: async (page) => {
       await overspend(page)
       await openTab(page, 'Byudjet')
+    },
+  },
+  // Карточка долгов со шкалой доли платежей видна на главном экране только с долгом; тост о нём ещё на экране.
+  {
+    heading: 'Tilla',
+    name: 'home with a debt',
+    open: async (page) => {
+      await submitDebt(page, 'Bank')
+      await expect(page.getByRole('link', { name: 'Qarzlarga' })).toBeVisible()
+      await expect(page.getByRole('alertdialog').filter({ hasText: 'Qarz qoʻshildi' })).toBeVisible()
     },
   },
   {
@@ -149,6 +175,16 @@ const SCREENS: readonly Screen[] = [
     name: 'goal details with a long title',
     open: (page) => openGoal(page, LONG_GOAL_TITLE),
   },
+  // Цель достигнута: кольцо и сообщение меняют цвет, а тост остаётся на вложенном экране.
+  {
+    heading: 'Toʻy',
+    name: 'goal details with a reached goal',
+    open: async (page) => {
+      await openGoal(page, 'Toʻy')
+      await page.getByRole('button', { name: '+1 mln' }).click()
+      await expect(page.getByText('Maqsadga erishildi. Keyingisini qoʻysangiz boʻladi.')).toBeVisible()
+    },
+  },
   {
     heading: 'Maqsadni oʻzgartirish',
     name: 'goal edit',
@@ -177,24 +213,38 @@ const SCREENS: readonly Screen[] = [
     heading: 'Byudjet va 50/30/20 qoidasi',
     name: 'lesson result',
     open: async (page) => {
-      await openLesson(page)
-      await page.getByRole('button', { name: 'Testni boshlash' }).click()
-      await answerQuestion(page)
-      await page.getByRole('button', { name: 'Keyingi savol' }).click()
-      await answerQuestion(page)
-      await page.getByRole('button', { name: 'Keyingi savol' }).click()
-      await answerQuestion(page)
-      await page.getByRole('button', { name: 'Natijani koʻrish' }).click()
+      await finishQuiz(page)
       // Остальные уроки не пройдены: на итоге есть и следующий шаг, и возврат к урокам.
       await expect(page.getByRole('button', { name: 'Darslarga' })).toBeVisible()
     },
   },
+  // Зачёт со всеми верными ответами: монета, награда и следующий урок вместо повтора.
+  {
+    heading: 'Byudjet va 50/30/20 qoidasi',
+    name: 'lesson result with every answer right',
+    open: async (page) => {
+      await finishQuiz(page, RIGHT_ANSWERS)
+      await expect(page.getByRole('heading', { level: 2, name: '3 tadan 3' })).toBeVisible()
+    },
+  },
   { heading: 'Sozlamalar', name: 'settings', open: (page) => page.getByRole('link', { name: 'Sozlamalar' }).click() },
+  {
+    heading: 'Sozlamalar',
+    name: 'settings with the reset dialog',
+    open: (page) => page.getByRole('link', { name: 'Sozlamalar' }).click(),
+    overlay: async (page) => {
+      await page.getByRole('button', { name: 'Barcha maʼlumotlarni oʻchirish' }).click()
+      await expect(page.getByRole('alertdialog', { name: 'Barcha maʼlumotlar oʻchirilsinmi?' })).toBeVisible()
+    },
+  },
 ]
 
-// Отвечает первым вариантом и ждёт пояснения к ответу.
-async function answerQuestion(page: Page): Promise<void> {
-  await page.getByRole('main').getByRole('button').filter({ hasNotText: 'Orqaga' }).first().click()
+// Отвечает этим вариантом, а без него — первым, и ждёт пояснения к ответу.
+async function answerQuestion(page: Page, option?: string): Promise<void> {
+  const options = page.getByRole('main').getByRole('button')
+  const answer = option ? options.filter({ hasText: option }) : options.filter({ hasNotText: 'Orqaga' }).first()
+
+  await answer.click()
   await expect(page.getByRole('main').getByRole('status')).toBeVisible()
 }
 
@@ -219,6 +269,17 @@ async function createGoal(page: Page, title: string): Promise<void> {
 
   await page.getByRole('button', { name: 'Maqsad yaratish' }).click()
   await expect(page.getByRole('link', { name: title })).toBeVisible()
+}
+
+// Проходит тест первого урока до итога: отвечает этими вариантами, а без них — первым вариантом каждого вопроса.
+async function finishQuiz(page: Page, answers: readonly string[] = []): Promise<void> {
+  await openLesson(page)
+  await page.getByRole('button', { name: 'Testni boshlash' }).click()
+
+  for (const [index, next] of ['Keyingi savol', 'Keyingi savol', 'Natijani koʻrish'].entries()) {
+    await answerQuestion(page, answers[index])
+    await page.getByRole('button', { name: next }).click()
+  }
 }
 
 async function openCalculator(page: Page, name: string): Promise<void> {
@@ -270,6 +331,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
         await expect(page.locator('html')).toHaveAttribute('data-theme', colorScheme)
         await screen.open(page)
         await expect(page.getByRole('heading', { exact: true, level: 1, name: screen.heading })).toBeVisible()
+        await screen.overlay?.(page)
 
         const results = await new AxeBuilder({ page })
           .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])

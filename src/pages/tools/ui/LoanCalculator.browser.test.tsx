@@ -55,18 +55,30 @@ function dstiText(element: Element): string {
   return element.textContent.replaceAll(/\s/gu, ' ')
 }
 
+function NewDebtScreen() {
+  return <h1>New debt</h1>
+}
+
 // Строка текущих платежей — ссылка на список долгов: калькулятор рендерится внутри роутера.
 async function renderCalculator() {
+  const { screen } = await renderWithRouter()
+
+  return screen
+}
+
+// С роутером: тест смотрит, с какими параметрами ссылка открывает форму нового долга.
+async function renderWithRouter() {
   const rootRoute = createRootRoute()
   const router = createRouter({
     history: createMemoryHistory(),
     routeTree: rootRoute.addChildren([
       createRoute({ component: LoanCalculator, getParentRoute: () => rootRoute, path: '/' }),
       createRoute({ component: DebtsScreen, getParentRoute: () => rootRoute, path: '/debts' }),
+      createRoute({ component: NewDebtScreen, getParentRoute: () => rootRoute, path: '/debts/new' }),
     ]),
   })
 
-  return render(<RouterProvider router={router} />)
+  return { router, screen: await render(<RouterProvider router={router} />) }
 }
 
 // 50 млн под 24 % на 24 месяца. Аннуитет: 24 платежа по 2 643 554,86 — это 63 445 317, из них 13 445 317 сверх
@@ -399,6 +411,21 @@ test('leaves out debts whose term has ended', async () => {
 
   await expect.element(screen.getByText('Аннуитетный платёж занимает 33', { exact: false })).toBeVisible()
   await expect.element(screen.getByText('Текущие платежи по долгам')).not.toBeInTheDocument()
+})
+
+// Калькулятор открыли в декабре, а ссылку нажали в январе: первый платёж — в феврале. С месяцами, посчитанными
+// при отрисовке, форма открылась бы с «Платежи уже идут», и в долге стало бы на платёж меньше, чем в расчёте.
+test('counts the months of the new debt from the day the link is pressed', async () => {
+  vi.setSystemTime(new Date(2026, 11, 31))
+  const { router, screen } = await renderWithRouter()
+  const link = screen.getByRole('link', { name: 'Добавить в долги' })
+  await expect.element(link).toBeVisible()
+  vi.setSystemTime(new Date(2027, 0, 15))
+
+  await link.click()
+
+  await expect.element(screen.getByRole('heading', { name: 'New debt' })).toBeVisible()
+  expect(router.state.location.search).toMatchObject({ endMonth: '2029-01', startMonth: '2027-02' })
 })
 
 // Калькулятор открыт в полночь: последний платёж был вчера, и нагрузка считается уже без него.

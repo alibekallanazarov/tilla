@@ -6,6 +6,7 @@ import {
   RouterProvider,
   useSearch,
 } from '@tanstack/react-router'
+import i18n from 'i18next'
 import { beforeEach, expect, onTestFinished, test, vi } from 'vitest'
 import { render } from 'vitest-browser-react'
 import { page } from 'vitest/browser'
@@ -36,6 +37,18 @@ async function renderGoalsPage() {
   })
 
   return render(<RouterProvider router={router} />)
+}
+
+// Экран 320px на выбранном языке. Страница здесь без контейнера экрана RootLayout (px-4): 288px — ширина
+// её содержимого на экране 320px.
+async function setNarrowScreen(language: string): Promise<void> {
+  await i18n.changeLanguage(language)
+  await page.viewport(288, 640)
+  onTestFinished(async () => {
+    await i18n.changeLanguage('ru')
+    // Размер окна тестов по умолчанию.
+    await page.viewport(414, 896)
+  })
 }
 
 beforeEach(() => {
@@ -104,22 +117,57 @@ test.for([
   expect(ofTarget.element().parentElement?.textContent.replaceAll(/\s/gu, ' ')).toBe(expected)
 })
 
-// «из 1 000 000 000 сум» одной строкой шире колонки на 320px и заходил бы под стрелку строки,
-// а самая большая цель, какую принимает форма, шире её и одна.
-test.for([
-  { saved: 999_960_000, target: 1_000_000_000 },
-  { saved: 999_960_000_000, target: 999_999_999_999 },
-])('keeps exact amounts within the row at 320px for a target of $target', async ({ saved, target }) => {
-  // Страница здесь без контейнера экрана RootLayout (px-4): 288px — ширина её содержимого на экране 320px.
-  await page.viewport(288, 640)
-  onTestFinished(async () => {
-    await page.viewport(414, 896)
-  })
-  addGoal({ deadline: '2027-06', saved, target, title: 'Квартира' })
+// Перевыполненная цель — тоже 100 %: кольцо и его подпись не показывают больше, а суммы остаются настоящими.
+test('caps the ring of an overfunded goal at 100%', async () => {
+  addGoal({ deadline: '2027-06', saved: 1_500_000, target: 1_000_000, title: 'Отпуск' })
   const screen = await renderGoalsPage()
 
-  const ofTarget = screen.getByText('из', { exact: false })
-  await expect.element(ofTarget).toBeVisible()
-  const column = ofTarget.element().parentElement?.getBoundingClientRect()
-  expect(ofTarget.element().getBoundingClientRect().right).toBeLessThanOrEqual(column?.right ?? 0)
+  const link = screen.getByRole('link', { name: /Отпуск/ })
+  // Процент отделён неразрывным пробелом: имя кольца сверяется вместе с ним.
+  await expect
+    .element(link.getByRole('progressbar', { name: 'Накоплено 100\u00a0%' }))
+    .toHaveAttribute('aria-valuenow', '100')
+  expect(link.element().textContent.replaceAll(/\s/gu, ' ')).toBe('Отпуск1,5 млн из 1 млн сумЦель достигнута')
+})
+
+// «из 1 000 000 000 сум» одной строкой шире колонки на 320px и заходил бы под стрелку строки,
+// а самая большая цель, какую принимает форма, шире её и одна. На узбекском вместо «из» стоит «/», а валюта длиннее.
+test.for([
+  { language: 'ru', of: 'из', saved: 999_960_000, target: 1_000_000_000 },
+  { language: 'ru', of: 'из', saved: 999_960_000_000, target: 999_999_999_999 },
+  { language: 'uz', of: '/', saved: 999_960_000, target: 1_000_000_000 },
+  { language: 'uz', of: '/', saved: 999_960_000_000, target: 999_999_999_999 },
+])(
+  'keeps exact amounts within the row at 320px for a target of $target ($language)',
+  async ({ language, of, saved, target }) => {
+    await setNarrowScreen(language)
+    addGoal({ deadline: '2027-06', saved, target, title: 'Квартира' })
+    const screen = await renderGoalsPage()
+
+    const ofTarget = screen.getByText(of, { exact: false })
+    await expect.element(ofTarget).toBeVisible()
+    const column = ofTarget.element().parentElement?.getBoundingClientRect()
+    expect(ofTarget.element().getBoundingClientRect().right).toBeLessThanOrEqual(column?.right ?? 0)
+  },
+)
+
+// Название в 40 символов без пробелов переносится по символам: рядом с самыми большими суммами оно не выталкивает
+// из строки ни их, ни стрелку.
+test.for(['ru', 'uz'])('keeps the longest title without spaces within the row at 320px (%s)', async (language) => {
+  await setNarrowScreen(language)
+  const title = 'ш'.repeat(40)
+  addGoal({ deadline: '2027-06', saved: 999_960_000_000, target: 999_999_999_999, title })
+  const screen = await renderGoalsPage()
+
+  const link = screen.getByRole('link', { name: new RegExp(title, 'u') })
+  await expect.element(link).toBeVisible()
+  const row = link.element()
+  expect(row.scrollWidth).toBeLessThanOrEqual(row.clientWidth)
+  const { left, right } = screen.container.getBoundingClientRect()
+  const outside = [...row.querySelectorAll('*')].filter((element) => {
+    const box = element.getBoundingClientRect()
+
+    return Math.round(box.left) < Math.round(left) || Math.round(box.right) > Math.round(right)
+  })
+  expect(outside).toStrictEqual([])
 })

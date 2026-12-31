@@ -145,6 +145,28 @@ test('keeps focus on the tab bar when switching tabs', async () => {
   await expect.element(budgetTab).toHaveFocus()
 })
 
+// Появление экрана анимирует CSS: вкладки переключаются на месте, а с data-reduce-motion на <html> (слабые
+// Android-устройства) вложенный экран появляется сразу.
+test('plays the screen-in animation on nested screens only and not with reduced motion', async () => {
+  onTestFinished(() => {
+    delete document.documentElement.dataset.reduceMotion
+  })
+  const screen = await renderApp()
+  const animation = () => getComputedStyle(screen.getByRole('main').element()).animationName
+
+  await screen.getByRole('link', { name: 'Бюджет' }).click()
+  await expect.element(screen.getByRole('button', { name: 'Предыдущий месяц' })).toBeVisible()
+  expect(animation()).toBe('none')
+
+  await screen.getByRole('link', { name: 'Добавить операцию' }).click()
+  await expect.element(screen.getByRole('heading', { level: 1, name: 'Новая операция' })).toBeVisible()
+  expect(animation()).toBe('screen-in')
+
+  document.documentElement.dataset.reduceMotion = 'true'
+
+  expect(animation()).toBe('none')
+})
+
 // В меню Telegram есть пункт «Настройки»: своя кнопка на главном экране не нужна, пункт открывает настройки.
 test('opens settings from the native Settings button', async () => {
   sdk.settingsButton.show.isAvailable.mockReturnValue(true)
@@ -182,9 +204,39 @@ test('loads the settings screen before the native Settings button is pressed', a
   await expect.poll(() => loadSettings).toHaveBeenCalled()
 })
 
-// Приложение, экран которого («Цели») загружается, пока не выполнен loaded, и показывает индикатор загрузки.
-function renderSlowApp(loaded: Promise<unknown>, initialEntries = ['/']) {
-  const rootRoute = createRootRoute({ component: RootLayout })
+// Пункт меню Telegram виден и на экране настроек. Повторный переход не добавляет экран в историю второй раз:
+// иначе «Назад» открыл бы его снова.
+test('opens settings once when the native Settings button is pressed again', async () => {
+  sdk.settingsButton.show.isAvailable.mockReturnValue(true)
+  const screen = await renderApp()
+  const settings = screen.getByRole('heading', { level: 1, name: 'Настройки' })
+  await expect.element(screen.getByRole('navigation', { name: 'Разделы' })).toBeVisible()
+
+  sdk.settingsButton.onClick.mock.lastCall?.[0]()
+  await expect.element(settings).toBeVisible()
+  sdk.settingsButton.onClick.mock.lastCall?.[0]()
+  sdk.backButton.onClick.mock.lastCall?.[0]()
+
+  await expect.element(screen.getByRole('navigation', { name: 'Разделы' })).toBeVisible()
+  await expect.element(settings).not.toBeInTheDocument()
+})
+
+// Промис, исход которого задаёт тест: загрузка экрана или ответ клиента на запись.
+function deferred() {
+  let reject: (reason: Error) => void = () => undefined
+  let resolve: () => void = () => undefined
+  const promise = new Promise<void>((onResolve, onReject) => {
+    reject = onReject
+    resolve = onResolve
+  })
+
+  return { promise, reject, resolve }
+}
+
+// Приложение, экран которого («Цели») загружается, пока идёт loader, и показывает индикатор загрузки; сбой
+// загрузки показывает страница ошибки.
+function renderSlowApp(loader: () => Promise<unknown>, initialEntries = ['/']) {
+  const rootRoute = createRootRoute({ component: RootLayout, errorComponent: RootErrorLayout })
   const homeRoute = createRoute({
     component: () => <Link to="/goals">Медленный экран</Link>,
     getParentRoute: () => rootRoute,
@@ -196,7 +248,7 @@ function renderSlowApp(loaded: Promise<unknown>, initialEntries = ['/']) {
   const slowRoute = createRoute({
     component: () => <h1 tabIndex={-1}>Медленный экран</h1>,
     getParentRoute: () => rootRoute,
-    loader: () => loaded,
+    loader,
     path: '/goals/',
     pendingComponent: () => <p>Загрузка</p>,
     pendingMs: 0,
@@ -221,17 +273,13 @@ function renderSlowApp(loaded: Promise<unknown>, initialEntries = ['/']) {
 
 // Медленный экран сначала показывает индикатор загрузки без заголовка: фокус встаёт на h1, когда экран готов.
 test('moves focus to the heading of a screen that loaded slowly', async () => {
-  let finishLoading: (value?: unknown) => void = () => undefined
-  const screen = await renderSlowApp(
-    new Promise((resolve) => {
-      finishLoading = resolve
-    }),
-  )
+  const loading = deferred()
+  const screen = await renderSlowApp(() => loading.promise)
 
   await screen.getByRole('link', { name: 'Медленный экран' }).click()
   await expect.element(screen.getByText('Загрузка')).toBeVisible()
 
-  finishLoading()
+  loading.resolve()
 
   await expect.element(screen.getByRole('heading', { level: 1, name: 'Медленный экран' })).toHaveFocus()
 })
@@ -239,7 +287,7 @@ test('moves focus to the heading of a screen that loaded slowly', async () => {
 // На медленной сети с индикатора загрузки уходят кнопкой «Назад» Telegram: другого выхода с него нет.
 // Двойное касание возвращает на один экран, а не на два.
 test('goes back once from a screen that is still loading', async () => {
-  const screen = await renderSlowApp(new Promise(() => undefined), ['/', '/debts'])
+  const screen = await renderSlowApp(() => deferred().promise, ['/', '/debts'])
   await screen.getByRole('link', { name: 'Медленный экран' }).click()
   await expect.element(screen.getByText('Загрузка')).toBeVisible()
 
@@ -249,6 +297,18 @@ test('goes back once from a screen that is still loading', async () => {
 
   await expect.element(screen.getByRole('heading', { level: 1, name: 'Список' })).toBeVisible()
   await expect.element(screen.getByText('Загрузка')).not.toBeInTheDocument()
+})
+
+// Экран со ссылкой размонтирован, как только появился индикатор загрузки, и фокус упал на <body>. После «Назад»
+// путь тот же, что до перехода, но экран отрисован заново: фокус переходит на его заголовок.
+test('moves focus to the heading after going back from a screen that is still loading', async () => {
+  const screen = await renderSlowApp(() => deferred().promise, ['/', '/debts'])
+  await screen.getByRole('link', { name: 'Медленный экран' }).click()
+  await expect.element(screen.getByText('Загрузка')).toBeVisible()
+
+  sdk.backButton.onClick.mock.lastCall?.[0]()
+
+  await expect.element(screen.getByRole('heading', { level: 1, name: 'Список' })).toHaveFocus()
 })
 
 // Панели вкладок на странице ошибки нет: в Telegram с неё уводит кнопка «Назад».
@@ -282,6 +342,25 @@ test('goes back from the error page with the Back button', async () => {
 
   // Вместе со страницей ошибки исчезают и её кнопки: фокус переходит на заголовок экрана, а не на <body>.
   await expect.element(screen.getByRole('heading', { level: 1, name: 'Главная' })).toHaveFocus()
+})
+
+// «Повторить» на странице ошибки, экран загружается медленно: вместо страницы ошибки сначала виден индикатор
+// загрузки без заголовка. Кнопка с фокусом исчезла: фокус переходит на заголовок, когда экран готов.
+test('moves focus to the heading of a screen that loads slowly after retry on the error page', async () => {
+  vi.spyOn(console, 'error').mockImplementation(() => undefined)
+  // Первая загрузка падает, вторая идёт, пока тест её не завершит.
+  const loading = deferred()
+  const loader = vi
+    .fn<() => Promise<unknown>>()
+    .mockRejectedValueOnce(new Error('Failed to load'))
+    .mockReturnValueOnce(loading.promise)
+  const screen = await renderSlowApp(loader, ['/', '/goals'])
+
+  await screen.getByRole('button', { name: 'Повторить' }).click()
+  await expect.element(screen.getByText('Загрузка')).toBeVisible()
+  loading.resolve()
+
+  await expect.element(screen.getByRole('heading', { level: 1, name: 'Медленный экран' })).toHaveFocus()
 })
 
 // Тост перекрывал бы низ формы, поэтому на вложенном экране закрывается; на списке с keepsToasts — нет.
@@ -422,7 +501,7 @@ test('keeps keyboard focus among the toasts while others remain', async () => {
 
   await expect.poll(() => document.activeElement?.closest('[data-slot="toast"]')).not.toBeNull()
   // RootLayout проверяет фокус через кадр: тест ждёт его, иначе проверка ниже могла бы пройти раньше.
-  await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
+  await nextFrames()
   expect(document.activeElement?.closest('[data-slot="toast"]')).not.toBeNull()
 })
 
@@ -560,16 +639,17 @@ test.for(LANGUAGES)('keeps every undo toast within the reserved height in %s at 
   })
   const screen = await renderApp()
 
-  // Самая длинная сумма из тех, что вводят на практике, в том же виде, что в тосте: с валютой и неразрывными
-  // пробелами (fmt.money в GoalContribution).
+  // Самая длинная сумма, которую принимает поле ввода (12 цифр), в том же виде, что в тосте: с валютой
+  // и неразрывными пробелами (fmt.money в GoalContribution).
   const amount = createNumberFormatters(language, {
     currency: i18n.t('common.currency'),
     units: {
       billion: i18n.t('common.units.billion'),
       million: i18n.t('common.units.million'),
       thousand: i18n.t('common.units.thousand'),
+      trillion: i18n.t('common.units.trillion'),
     },
-  }).money(1_000_000_000)
+  }).money(999_999_999_999)
   const keys = [
     'addTransaction.saved',
     'debts.added',
@@ -599,24 +679,16 @@ test.for(LANGUAGES)('keeps every undo toast within the reserved height in %s at 
   expect(tooHigh).toEqual([])
 })
 
-test('warns that saved data could not be loaded and restarts on retry', async () => {
-  vi.spyOn(keyValueStorage, 'getItem').mockRejectedValueOnce(new Error('DeviceStorage did not answer'))
-  vi.spyOn(console, 'error').mockImplementation(() => undefined)
-  // Стор после сбоя чтения не пишет, а предупреждение остаётся, пока запись не удалят.
-  onTestFinished(() => {
-    useGoalStore.persist.clearStorage()
-  })
-  await useGoalStore.persist.rehydrate()
-  const screen = await renderApp()
+// Операция, запись которой тесты находят в хранилище по комментарию «Обед».
+function addLunch(): void {
+  useTransactionStore
+    .getState()
+    .addTransaction({ amount: 50_000, categoryId: 'food', date: '2026-01-10', note: 'Обед', type: 'expense' })
+}
 
-  await expect.element(screen.getByRole('heading', { level: 1 })).toBeVisible()
-  // Предупреждение озвучивается (WCAG 4.1.3): у Alert HeroUI нет роли. Кнопка вне alert, роль только у текста.
-  const alert = screen.getByRole('alert')
-  await expect.element(alert).toMatchTextContent('Не удалось загрузить данные')
-  await expect.element(alert.getByRole('button')).not.toBeInTheDocument()
-
-  // «Повторить» читает данные заново перезапуском. Событие navigate сообщает о перезагрузке и отменяет её: иначе
-  // перезагрузилась бы страница теста.
+// «Повторить» читает данные заново перезапуском. Событие navigate сообщает о перезагрузке и отменяет её: иначе
+// перезагрузилась бы страница теста.
+function captureNavigations(): string[] {
   const navigations: string[] = []
   const cancelNavigation = (event: NavigateEvent) => {
     event.preventDefault()
@@ -627,7 +699,141 @@ test('warns that saved data could not be loaded and restarts on retry', async ()
     window.navigation.removeEventListener('navigate', cancelNavigation)
   })
 
+  return navigations
+}
+
+// Отказ localStorage: хранилище переполнено.
+function failWrite(): never {
+  throw new DOMException('Quota exceeded', 'QuotaExceededError')
+}
+
+// Два кадра: столько RootLayout ждёт перед проверкой фокуса, и к этому времени отрисован результат действия.
+function nextFrames(): Promise<void> {
+  return new Promise((resolve) => {
+    requestAnimationFrame(() =>
+      requestAnimationFrame(() => {
+        resolve()
+      }),
+    )
+  })
+}
+
+// Приложение, в котором стор целей не прочитал свою запись: открыто с предупреждением о сбое чтения. Стор после
+// такого сбоя не пишет, а предупреждение остаётся, пока запись не удалят.
+async function renderAfterReadFailure(): Promise<RenderResult> {
+  vi.spyOn(keyValueStorage, 'getItem').mockRejectedValueOnce(new Error('DeviceStorage did not answer'))
+  vi.spyOn(console, 'error').mockImplementation(() => undefined)
+  onTestFinished(() => {
+    useGoalStore.persist.clearStorage()
+  })
+  await useGoalStore.persist.rehydrate()
+  await useTransactionStore.persist.rehydrate()
+  const screen = await renderApp()
+  await expect.element(screen.getByRole('alert')).toMatchTextContent('Не удалось загрузить данные')
+
+  return screen
+}
+
+test('warns that saved data could not be loaded and restarts on retry', async () => {
+  const screen = await renderAfterReadFailure()
+
+  await expect.element(screen.getByRole('heading', { level: 1 })).toBeVisible()
+  // Предупреждение озвучивается (WCAG 4.1.3): у Alert HeroUI нет роли. Кнопка вне alert, роль только у текста.
+  const alert = screen.getByRole('alert')
+  await expect.element(alert).toMatchTextContent('Не удалось загрузить данные')
+  await expect.element(alert.getByRole('button')).not.toBeInTheDocument()
+
+  const navigations = captureNavigations()
+
   await screen.getByRole('button', { name: 'Повторить' }).click()
+
+  await expect.poll(() => navigations).toStrictEqual(['reload'])
+})
+
+// Один стор не прочитал запись, другой не записал изменение: предупреждение говорит о чтении, и перезапуск стёр бы
+// несохранённое. «Повторить» сначала записывает его ещё раз.
+test('saves the changes that were not written before it restarts on retry', async () => {
+  const screen = await renderAfterReadFailure()
+  vi.spyOn(Storage.prototype, 'setItem').mockImplementationOnce(failWrite)
+  addLunch()
+  expect(localStorage.getItem('tilla-transactions') ?? '').not.toContain('Обед')
+  const navigations = captureNavigations()
+
+  await screen.getByRole('button', { name: 'Повторить' }).click()
+
+  await expect.poll(() => navigations).toStrictEqual(['reload'])
+  expect(localStorage.getItem('tilla-transactions')).toContain('Обед')
+})
+
+// Повторная запись снова не прошла, и перезапуска нет. Предупреждение говорит уже о записи: с прежним текстом
+// о чтении нажатие ничего не изменило бы на экране.
+test('says that the changes are still not saved when retry fails after a read failure', async () => {
+  const screen = await renderAfterReadFailure()
+  // Не проходят запись операции и её первый повтор.
+  vi.spyOn(Storage.prototype, 'setItem').mockImplementationOnce(failWrite).mockImplementationOnce(failWrite)
+  addLunch()
+  const navigations = captureNavigations()
+  const retry = screen.getByRole('button', { name: 'Повторить' })
+
+  await retry.click()
+
+  await expect.element(screen.getByRole('alert')).toMatchTextContent('Не удалось сохранить данные')
+  expect(navigations).toStrictEqual([])
+  await expect.element(retry).toHaveFocus()
+
+  await retry.click()
+
+  await expect.poll(() => navigations).toStrictEqual(['reload'])
+  expect(localStorage.getItem('tilla-transactions')).toContain('Обед')
+})
+
+// Запись операции ещё идёт, когда нажата «Повторить»: повторять пока нечего, и перезапуск ждёт её исхода. Клиент
+// её отклонил: перезапуска нет, и предупреждение говорит о записи, как после неудачного повтора.
+test('says that the changes are not saved when a write fails while retry waits for it', async () => {
+  const screen = await renderAfterReadFailure()
+  const write = deferred()
+  const setItem = vi.spyOn(keyValueStorage, 'setItem').mockReturnValueOnce(write.promise)
+  addLunch()
+  const navigations = captureNavigations()
+
+  await screen.getByRole('button', { name: 'Повторить' }).click()
+  write.reject(new Error('Client error'))
+
+  await expect.element(screen.getByRole('alert')).toMatchTextContent('Не удалось сохранить данные')
+  expect(setItem.mock.calls).toHaveLength(1)
+  expect(navigations).toStrictEqual([])
+})
+
+// В Telegram запись идёт асинхронно. Перезапуск ждёт исхода повторной записи: до ответа клиента он оборвал бы её,
+// а после нового отказа несохранённое пропало бы без предупреждения.
+test('restarts after a read failure only when the unsaved changes are written', async () => {
+  const screen = await renderAfterReadFailure()
+  // Клиент отклоняет запись операции и её первый повтор, а на второй повтор отвечает не сразу.
+  const write = deferred()
+  const setItem = vi
+    .spyOn(keyValueStorage, 'setItem')
+    .mockRejectedValueOnce(new Error('Client error'))
+    .mockRejectedValueOnce(new Error('Client error'))
+    .mockReturnValueOnce(write.promise)
+  addLunch()
+  const navigations = captureNavigations()
+  const retry = screen.getByRole('button', { name: 'Повторить' })
+
+  await retry.click()
+  await expect.poll(() => setItem.mock.calls).toHaveLength(2)
+  await nextFrames()
+
+  // Повтор не удался: операция осталась только в памяти, и перезапуск её стёр бы.
+  expect(navigations).toStrictEqual([])
+  expect(useTransactionStore.getState().transactions).toHaveLength(1)
+
+  await retry.click()
+  await expect.poll(() => setItem.mock.calls).toHaveLength(3)
+  await nextFrames()
+
+  expect(navigations).toStrictEqual([])
+
+  write.resolve()
 
   await expect.poll(() => navigations).toStrictEqual(['reload'])
 })
@@ -637,9 +843,7 @@ test('warns that changes were not saved and saves them on retry', async () => {
   await useGoalStore.persist.rehydrate()
   const screen = await renderApp()
   await expect.element(screen.getByRole('heading', { level: 1 })).toBeVisible()
-  vi.spyOn(Storage.prototype, 'setItem').mockImplementationOnce(() => {
-    throw new DOMException('Quota exceeded', 'QuotaExceededError')
-  })
+  vi.spyOn(Storage.prototype, 'setItem').mockImplementationOnce(failWrite)
   vi.spyOn(console, 'error').mockImplementation(() => undefined)
 
   useGoalStore.getState().addGoal({ deadline: '2099-01', icon: 'gift', saved: 0, target: 100, title: 'Подарок' })
@@ -654,4 +858,35 @@ test('warns that changes were not saved and saves them on retry', async () => {
   expect(localStorage.getItem('tilla-goals')).toContain('Подарок')
   // Кнопка исчезла вместе с предупреждением: фокус переходит на заголовок экрана, а не на <body>.
   await expect.element(screen.getByRole('heading', { level: 1 })).toHaveFocus()
+})
+
+// В Telegram повторная запись ждёт ответа клиента до нескольких секунд: кнопка показывает ожидание. Второе нажатие
+// за это время ничего не отправляет: запись уже идёт.
+test('shows that retry is in progress and ignores a second press meanwhile', async () => {
+  await useGoalStore.persist.rehydrate()
+  const screen = await renderApp()
+  await expect.element(screen.getByRole('heading', { level: 1 })).toBeVisible()
+  // Клиент отклоняет запись цели, а на повтор отвечает не сразу.
+  const write = deferred()
+  const setItem = vi
+    .spyOn(keyValueStorage, 'setItem')
+    .mockRejectedValueOnce(new Error('Client error'))
+    .mockReturnValueOnce(write.promise)
+  vi.spyOn(console, 'error').mockImplementation(() => undefined)
+  useGoalStore.getState().addGoal({ deadline: '2099-01', icon: 'gift', saved: 0, target: 100, title: 'Подарок' })
+  await expect.element(screen.getByRole('alert')).toMatchTextContent('Не удалось сохранить данные')
+
+  screen.getByRole('button', { name: 'Повторить' }).element().focus()
+  await userEvent.keyboard('{Enter}')
+
+  await expect.element(screen.getByRole('status', { name: 'Загрузка' })).toBeVisible()
+
+  await userEvent.keyboard('{Enter}')
+  await nextFrames()
+
+  expect(setItem.mock.calls).toHaveLength(2)
+
+  write.resolve()
+
+  await expect.element(screen.getByText('Не удалось сохранить данные')).not.toBeInTheDocument()
 })

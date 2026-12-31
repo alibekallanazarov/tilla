@@ -71,9 +71,6 @@ export function TransactionForm({ children, date, onSuccess, transaction }: Read
   const lastCategories = useRef(DEFAULT_CATEGORY)
   const type = useWatch({ control, name: 'type' })
   const categories = CATEGORIES.filter((c) => c.type === type)
-  // Пополнение цели записывается такой операцией, но дальше они независимы (удаление цели операции сохраняет):
-  // подсказка говорит, что правка операции накопления цели не меняет.
-  const isSavings = useWatch({ control, name: 'categoryId' }) === 'savings'
   const typeOptions = [
     { label: t('addTransaction.expense'), value: 'expense' },
     { label: t('addTransaction.income'), value: 'income' },
@@ -234,9 +231,12 @@ export function TransactionForm({ children, date, onSuccess, transaction }: Read
             </div>
             <FieldError message={fieldState.error?.message} />
             {/* Подсказка в DOM всегда, пустая скрыта: React Aria связывает её с группой (aria-describedby),
-                только если она есть при первой отрисовке. */}
+                только если она есть при первой отрисовке. Пополнение цели записывается операцией «Сбережения»,
+                но дальше они независимы (удаление цели операции сохраняет): подсказка говорит, что правка операции
+                накопления цели не меняет. Категория берётся из поля, а не подпиской формы: её выбор перерисовывает
+                только плитки, а не всю форму со списками даты. */}
             <Description className="px-1 empty:hidden">
-              {isSavings ? t('addTransaction.savingsHint') : null}
+              {field.value === 'savings' ? t('addTransaction.savingsHint') : null}
             </Description>
           </RadioGroup>
         )}

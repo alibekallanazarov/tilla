@@ -12,7 +12,10 @@ function formatAxis(value: number) {
 
 test.for([
   { balance: 338, expected: ['400 сум', '200 сум', '0 сум'], name: 'rounds the top up to a value with a whole half' },
-  // Без денег верх оси был бы 1, а его половина 0,5 после округления — тоже «1».
+  // Вклад в несколько сумов: у верха 3 половина 1,5 подписалась бы как «2», у верха 15 — 7,5 как «8».
+  { balance: 3, expected: ['4 сум', '2 сум', '0 сум'], name: 'keeps the half whole when the top is 3 sums' },
+  { balance: 15, expected: ['16 сум', '8 сум', '0 сум'], name: 'keeps the half whole when the top is 15 sums' },
+  // Без денег верх оси условный, и его делениям нечего показывать.
   { balance: 0, expected: ['0 сум'], name: 'shows only zero when there is no money' },
 ])('$name', async ({ balance, expected }) => {
   const points = [0, 1, 2].map((year) => ({ balance, contributed: balance, year }))
@@ -32,7 +35,7 @@ test('labels the middle of the axis exactly', async () => {
   const points = [0, 1].map((year) => ({ balance: 2_100_000_000, contributed: 0, year }))
   const { compact } = createNumberFormatters('ru', {
     currency: 'сум',
-    units: { billion: 'млрд', million: 'млн', thousand: 'тыс.' },
+    units: { billion: 'млрд', million: 'млн', thousand: 'тыс.', trillion: 'трлн' },
   })
 
   const screen = await render(<GrowthChart formatAxis={compact} label="График" points={points} />)

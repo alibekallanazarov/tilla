@@ -151,6 +151,23 @@ test('counts the installment added to the debts once', async () => {
   )
 })
 
+// Расчёт со ставкой выше 100 % (342,3 %) или без переплаты уходит в форму со ставкой 0, и долг сохраняется с ней:
+// калькулятор узнаёт его и по такой ставке. Вывод тот же, что без долга: 300 тыс. из 8 млн — 4 %, 500 тыс. — 6 %.
+test.for([
+  { name: 'at a rate above 100%', payment: 300_000, price: 1_000_000, share: '4 %' },
+  { name: 'without overpayment', payment: 500_000, price: 6_000_000, share: '6 %' },
+])('counts once an installment added without a rate ($name)', async ({ payment, price, share }) => {
+  useCalculatorStore.getState().update('installment', { payment, price })
+  addDebt({ endMonth: '2027-12', payment, rate: 0, startMonth: '2027-01', type: 'installment' })
+  const screen = await renderCalculator()
+
+  const status = screen.getByRole('status').filter(DSTI_STATUS)
+  await expect.element(status).toBeVisible()
+  expect(dstiText(status.element())).toBe(
+    `Платёж рассрочки занимает ${share} дохода. Норма Центрального банка: не больше 50 %.`,
+  )
+})
+
 // При доходе 1 млн платёж 650 тыс. — 65 %. Платёж вводят, а не считают из цены и срока: нагрузку снижает только
 // меньший платёж, поэтому совет называет его, на любом сроке.
 test.for([12, 36])('advises a smaller payment at a %i-month term', async (months) => {

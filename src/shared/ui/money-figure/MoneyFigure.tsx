@@ -2,7 +2,12 @@ import { useTranslation } from 'react-i18next'
 
 import { useFormatters } from '~/shared/config'
 import { classNames } from '~/shared/lib/class-names'
-import { AnimatedNumber } from '~/shared/ui/animated-number'
+import { useAnimatedNumber } from '~/shared/ui/animated-number'
+
+interface AnimatedFigureProps extends MoneyFigureProps {
+  currency: string
+  format: (value: number) => string
+}
 
 interface MoneyFigureProps {
   // Красит сумму, например `text-danger` при перерасходе.
@@ -16,21 +21,38 @@ const LONG_VALUE = 1e10
 
 // Фирменная цифра приложения: сумма крупно, акцидентным шрифтом, валюта мельче и приглушённым цветом.
 // Скринридер читает её одной фразой ("1 250 000 soʻm").
-export function MoneyFigure({ className = '', durationMs, value }: Readonly<MoneyFigureProps>) {
+export function MoneyFigure({ className, durationMs, value }: Readonly<MoneyFigureProps>) {
   const fmt = useFormatters()
   const { t } = useTranslation()
+
+  return (
+    <AnimatedFigure
+      className={className}
+      currency={t('common.currency')}
+      durationMs={durationMs}
+      format={fmt.amount}
+      value={value}
+    />
+  )
+}
+
+// Число меняется на каждом кадре анимации: перерисовывается только эта часть, хуки перевода остаются снаружи.
+function AnimatedFigure({ className = '', currency, durationMs, format, value }: Readonly<AnimatedFigureProps>) {
+  // Кегль выбирается по числу на экране, а не по новому значению: пока длинная сумма считает вниз к короткой,
+  // крупным кеглем она ещё не помещается.
+  const shown = useAnimatedNumber(value, durationMs)
 
   return (
     <p
       className={classNames(
         'flex flex-wrap items-baseline gap-x-2 font-display',
-        value >= LONG_VALUE ? 'text-2xl' : 'text-figure',
+        shown >= LONG_VALUE ? 'text-2xl' : 'text-figure',
         'leading-none font-semibold tracking-tight',
         className,
       )}
     >
-      <AnimatedNumber durationMs={durationMs} format={fmt.amount} value={value} />
-      <span className="font-sans text-xl font-medium tracking-normal text-muted">{t('common.currency')}</span>
+      <span className="tabular-nums">{format(shown)}</span>
+      <span className="font-sans text-xl font-medium tracking-normal text-muted">{currency}</span>
     </p>
   )
 }

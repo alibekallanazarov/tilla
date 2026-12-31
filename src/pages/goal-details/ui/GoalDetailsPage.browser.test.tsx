@@ -1,8 +1,9 @@
 import { Toast, toast } from '@heroui/react'
 import { createMemoryHistory, createRootRoute, createRoute, createRouter, RouterProvider } from '@tanstack/react-router'
-import { beforeEach, expect, test, vi } from 'vitest'
+import i18n from 'i18next'
+import { beforeEach, expect, onTestFinished, test, vi } from 'vitest'
 import { render } from 'vitest-browser-react'
-import { userEvent } from 'vitest/browser'
+import { page, userEvent } from 'vitest/browser'
 
 import { useGoalStore, type Goal } from '~/entities/goal'
 import { useProgressStore, XP } from '~/entities/progress'
@@ -56,9 +57,13 @@ beforeEach(() => {
   useTransactionStore.getState().reset()
 })
 
-test('asks to save the whole rest at once when the deadline is this month', async () => {
+// Прошедший срок — то же, что срок в этом месяце: месяцев на пополнения не осталось.
+test.for([
+  { deadline: '2026-10', name: 'has passed' },
+  { deadline: '2026-12', name: 'is this month' },
+])('asks to save the whole rest at once when the deadline $name', async ({ deadline }) => {
   vi.setSystemTime(new Date(2026, 11, 15))
-  const screen = await renderDetailsPage(addGoal({ deadline: '2026-12' }))
+  const screen = await renderDetailsPage(addGoal({ deadline }))
 
   const pace = screen.getByText('Срок подошёл.', { exact: false })
   await expect.element(pace).toBeVisible()
@@ -87,11 +92,52 @@ test('shows the deadline and how much is saved', async () => {
   await expect.element(screen.getByText('400 000', { exact: true })).toBeVisible()
 })
 
-test('tells that the goal is reached', async () => {
-  const screen = await renderDetailsPage(addGoal({ saved: 1_000_000 }))
+// Цель в 1 000 000. Перевыполненная — тоже достигнутая: кольцо и его подпись не показывают больше 100 %.
+test.for([1_000_000, 1_500_000])('tells that the goal is reached with %i saved', async (saved) => {
+  const screen = await renderDetailsPage(addGoal({ saved }))
 
   await expect.element(screen.getByText('Цель достигнута. Можно ставить следующую.')).toBeVisible()
+  await expect
+    .element(screen.getByRole('progressbar', { name: 'Накоплено 100\u00a0%' }))
+    .toHaveAttribute('aria-valuenow', '100')
 })
+
+// Название в 40 символов без пробелов и суммы по 12 цифр на экране 320px: название переносится и не сжимает кнопку
+// правки (область нажатия 44px, WCAG 2.5.8), строки с суммами и подписи кнопок не шире карточек. Страница здесь
+// без контейнера экрана RootLayout (px-4): 288px — ширина её содержимого. Она задана странице, а не окну: полоса
+// прокрутки тестового браузера отнимает место, а на телефоне лежит поверх экрана.
+test.for(['ru', 'uz'])(
+  'keeps the longest title and the largest amounts on the screen at 320px (%s)',
+  async (language) => {
+    await i18n.changeLanguage(language)
+    await page.viewport(320, 640)
+    onTestFinished(async () => {
+      await i18n.changeLanguage('ru')
+      // Размер окна тестов по умолчанию.
+      await page.viewport(414, 896)
+    })
+    const goalId = addGoal({ saved: 999_999_999_998, target: 999_999_999_999, title: 'ш'.repeat(40) })
+    const screen = await renderDetailsPage(goalId)
+    screen.container.style.width = '288px'
+
+    // Ссылка на экране одна: правка цели.
+    const edit = screen.getByRole('link')
+    await expect.element(edit).toBeVisible()
+    const { right } = screen.container.getBoundingClientRect()
+    const editBox = edit.element().getBoundingClientRect()
+    expect(Math.min(editBox.width, editBox.height)).toBeGreaterThanOrEqual(44)
+    expect(editBox.right).toBeLessThanOrEqual(right)
+    expect(screen.getByRole('heading', { level: 1 }).element().getBoundingClientRect().right).toBeLessThanOrEqual(
+      editBox.left,
+    )
+    // Правый край: слева кнопка «Назад» заходит в поле экрана, которого у страницы в тесте нет.
+    const lines = [...screen.container.querySelectorAll('button, h1, p')].filter(
+      (line) =>
+        line.scrollWidth > line.clientWidth || Math.round(line.getBoundingClientRect().right) > Math.round(right),
+    )
+    expect(lines.map((line) => line.textContent)).toStrictEqual([])
+  },
+)
 
 test('deletes the goal at once, keeps its contributions and returns to goals', async () => {
   useTransactionStore

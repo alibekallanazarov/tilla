@@ -3,6 +3,7 @@ import { beforeEach, expect, test } from 'vitest'
 import { render } from 'vitest-browser-react'
 
 import { useDebtStore } from '~/entities/debt'
+import { getLessons } from '~/entities/lesson'
 import { useProgressStore } from '~/entities/progress'
 
 import { LearnPage } from './LearnPage'
@@ -66,4 +67,28 @@ test('marks the lesson suggested by the recorded debt without moving it', async 
   await expect.element(microloan).toMatchTextContent('Следующий урок')
   await expect.element(budget).not.toMatchTextContent('Следующий урок')
   expect(titlesOf()).toStrictEqual(titles)
+})
+
+// Пройдены все уроки, каждый с зачётной половиной верных ответов: предлагать нечего, и ни одна строка не названа
+// следующим уроком.
+test('marks no lesson as next when every lesson is passed', async () => {
+  for (const lesson of getLessons('ru')) {
+    useProgressStore.getState().completeLesson(lesson.id, Math.ceil(lesson.quiz.length / 2), lesson.quiz.length)
+  }
+
+  const screen = await renderLearnPage()
+
+  await expect.element(screen.getByText('Пройдено 12 из 12 уроков')).toBeVisible()
+  expect(screen.getByRole('listitem').elements()).toHaveLength(12)
+  await expect.element(screen.getByText('Следующий урок')).not.toBeInTheDocument()
+})
+
+// Разряды XP сгруппированы, как у сумм.
+test('groups the digits of the collected XP', async () => {
+  useProgressStore.getState().addXp(12_345)
+
+  const screen = await renderLearnPage()
+
+  await expect.element(screen.getByText('Пройдено 0 из 12 уроков')).toBeVisible()
+  expect(screen.container.textContent).toContain('12\u00a0345 XP')
 })
