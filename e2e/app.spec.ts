@@ -38,7 +38,12 @@ async function deleteAllData(page: Page) {
 // Кнопка «Назад» есть только на вложенном экране, поэтому её нажатие ждёт, пока запись откроется.
 async function expectSamePlaceAfterBack(page: Page, record: Locator, top: number) {
   const heading = await page.getByRole('heading', { level: 1 }).textContent()
-  await page.evaluate(`scrollTo(0, ${String(top)})`)
+  // Роутер запоминает место списка, только когда пришло событие scroll, а оно приходит со следующим кадром:
+  // без ожидания переход иногда опережал бы его, и список открывался бы с начала.
+  await page.evaluate(`new Promise((resolve) => {
+    addEventListener('scroll', () => resolve(), { once: true })
+    scrollTo(0, ${String(top)})
+  })`)
   expect(await page.evaluate('scrollY')).toBe(top)
 
   // Клик из DOM: клик Playwright прокрутил бы список к ссылке.
