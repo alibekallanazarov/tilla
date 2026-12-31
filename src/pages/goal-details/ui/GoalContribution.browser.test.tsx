@@ -211,6 +211,26 @@ test('clears the withdraw error after a quick contribution', async () => {
   await expect.element(field).not.toHaveAccessibleDescription('Введите сумму не больше накопленной')
 })
 
+// Отмена снятия тоже возвращает накопленное: снять введённую сумму снова можно.
+test('clears the withdraw error after an undone withdrawal', async () => {
+  const screen = await render(<ContributionScreen />)
+  const field = screen.getByRole('textbox', { name: 'Другая сумма' })
+  await field.fill('1000000')
+  await screen.getByRole('button', { name: 'Снять сумму' }).click()
+  await expect.poll(savedOf).toBe(0)
+
+  await field.fill('100000')
+  await screen.getByRole('button', { name: 'Снять сумму' }).click()
+  await expect.element(field).toHaveAccessibleDescription('Введите сумму не больше накопленной')
+
+  await screen.getByRole('button', { name: 'Отменить' }).click()
+
+  await expect.poll(savedOf).toBe(1_000_000)
+  await expect.element(field).toHaveValue('100 000')
+  await expect.element(field).not.toHaveAttribute('aria-invalid')
+  await expect.element(field).not.toHaveAccessibleDescription()
+})
+
 test('withdraws everything that is saved', async () => {
   const screen = await render(<ContributionScreen />)
 

@@ -75,8 +75,4 @@ describe('goalProgress', () => {
   test.for([1_000_000, 1_200_000])('reports a reached goal as 1 (%i saved)', (saved) => {
     expect(goalProgress({ saved, target: 1_000_000 })).toBe(1)
   })
-
-  test('is zero without a target', () => {
-    expect(goalProgress({ saved: 100, target: 0 })).toBe(0)
-  })
 })

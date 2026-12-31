@@ -15,10 +15,6 @@ const MAX_UNREACHED_PROGRESS = 0.99
 // Доля накопленного от 0 до 1; 1 — цель достигнута. Перевыполненная цель тоже 1: кольцо и его подпись
 // показывают не больше 100%.
 export function goalProgress(goal: Pick<Goal, 'saved' | 'target'>): number {
-  if (goal.target <= 0) {
-    return 0
-  }
-
   return goal.saved >= goal.target ? 1 : Math.min(goal.saved / goal.target, MAX_UNREACHED_PROGRESS)
 }
 

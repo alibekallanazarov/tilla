@@ -39,16 +39,15 @@ export function GoalContribution({ goal, onGoalReached }: Readonly<GoalContribut
   const { t } = useTranslation()
   const fmt = useFormatters()
 
-  // «Отменить» относится к этой цели: при уходе с её экрана тосты закрываются. Иначе они перекрывали бы
+  // «Отменить» относится к этой цели: при уходе с её экрана тост закрывается. Иначе он перекрывал бы
   // другие экраны, а отмена после удаления цели убрала бы из бюджета её пополнение.
-  const undoToastIds = useRef(new Set<string>())
-  useEffect(() => {
-    const toastIds = undoToastIds.current
-
-    return () => {
-      closeToasts(toastIds)
-    }
-  }, [])
+  const undoToastId = useRef<null | string>(null)
+  useEffect(
+    () => () => {
+      closeToast(undoToastId.current)
+    },
+    [],
+  )
 
   const contributeToGoal = useGoalStore((s) => s.contribute)
   const addTransaction = useTransactionStore((s) => s.addTransaction)
@@ -58,7 +57,7 @@ export function GoalContribution({ goal, onGoalReached }: Readonly<GoalContribut
     // Отменить можно только последнее действие: накопления не уходят ниже нуля, и отмена старого действия
     // после нового вернула бы не ту сумму (пополнение, снятие, отмена пополнения, отмена снятия — у цели
     // остались бы деньги без операции «Сбережения»).
-    closeToasts(undoToastIds.current)
+    closeToast(undoToastId.current)
 
     const isReachedNow = goal.saved < goal.target && goal.saved + amount >= goal.target
     contributeToGoal(goal.id, amount)
@@ -76,7 +75,7 @@ export function GoalContribution({ goal, onGoalReached }: Readonly<GoalContribut
         : null
 
     // Деньги меняются одним нажатием, поэтому результат назван и его можно отменить.
-    const toastId = showUndoToast(
+    undoToastId.current = showUndoToast(
       t(amount > 0 ? 'goals.added' : 'goals.withdrawn', { amount: fmt.money(Math.abs(amount)) }),
       t('common.undo'),
       () => {
@@ -85,11 +84,8 @@ export function GoalContribution({ goal, onGoalReached }: Readonly<GoalContribut
         if (transactionId) {
           removeTransaction(transactionId)
         }
-
-        undoToastIds.current.delete(toastId)
       },
     )
-    undoToastIds.current.add(toastId)
 
     if (isReachedNow) {
       haptic.notify('success')
@@ -117,6 +113,12 @@ export function GoalContribution({ goal, onGoalReached }: Readonly<GoalContribut
       submittedAt.current = Date.now()
     }
   }, [goal.saved])
+
+  // Накопленное изменилось (быстрое пополнение, отмена): прежняя ошибка поля, например «не больше накопленной», могла
+  // устареть, а поле само перепроверится только при вводе или отправке.
+  useEffect(() => {
+    clearErrors('amount')
+  }, [clearErrors, goal.saved])
 
   const submitWithSign = (sign: -1 | 1) =>
     handleSubmit(
@@ -161,9 +163,6 @@ export function GoalContribution({ goal, onGoalReached }: Readonly<GoalContribut
             key={amount}
             onPress={() => {
               contribute(amount)
-              // Накопленное изменилось: прежняя ошибка поля (например, «не больше накопленного») могла устареть,
-              // а поле само перепроверится только при вводе или отправке.
-              clearErrors('amount')
             }}
             size="lg"
             variant="tertiary"
@@ -222,10 +221,8 @@ export function GoalContribution({ goal, onGoalReached }: Readonly<GoalContribut
   )
 }
 
-function closeToasts(toastIds: Set<string>): void {
-  for (const id of toastIds) {
-    toast.close(id)
+function closeToast(toastId: null | string): void {
+  if (toastId) {
+    toast.close(toastId)
   }
-
-  toastIds.clear()
 }
