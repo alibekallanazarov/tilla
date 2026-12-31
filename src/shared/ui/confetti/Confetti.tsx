@@ -2,7 +2,7 @@ import { useState } from 'react'
 
 import { prefersReducedMotion } from '~/shared/lib/motion'
 
-// Семантические цвета HeroUI, чтобы залп следовал теме Telegram.
+// Семантические цвета HeroUI: залп следует теме приложения, а в теме Telegram — цвету её кнопки (акцент).
 const CONFETTI_COLORS = ['var(--accent)', 'var(--success)', 'var(--warning)', 'var(--danger)'] as const
 const CONFETTI_COUNT = 36
 

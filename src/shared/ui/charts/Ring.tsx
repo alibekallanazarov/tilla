@@ -5,20 +5,18 @@ import { ProgressCircle } from '@heroui/react'
 import { useFormatters } from '~/shared/config'
 import { classNames } from '~/shared/lib/class-names'
 
-type RingColor = 'accent' | 'danger' | 'success' | 'warning'
-
 interface RingProps {
   children?: ReactNode
-  color?: RingColor
+  color: 'accent' | 'success' | 'warning'
   label: string
   // Диаметр: класс размера Tailwind, например `size-16`.
-  sizeClassName?: string
+  sizeClassName: string
   // 0..1, значения вне диапазона обрезаются.
   value: number
 }
 
 // ProgressCircle из HeroUI с содержимым в центре.
-export function Ring({ children, color = 'accent', label, sizeClassName = 'size-24', value }: Readonly<RingProps>) {
+export function Ring({ children, color, label, sizeClassName, value }: Readonly<RingProps>) {
   const fmt = useFormatters()
   const clamped = Math.min(1, Math.max(0, value))
 

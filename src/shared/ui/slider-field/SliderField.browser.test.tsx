@@ -56,6 +56,18 @@ test('accepts a tap next to the thin track', async () => {
   await expect.element(screen.getByRole('slider', { name: 'Muddat' })).toHaveAttribute('aria-valuetext', '123 oy')
 })
 
+// По краям дорожки у HeroUI прозрачные рамки по 12px, на них лежит половина бегунка: область нажатия покрывает и их.
+test('accepts a tap next to the end of the track', async () => {
+  const screen = await render(<MonthsSlider />)
+  const track = screen.container.querySelector('[data-slot="slider-track"]')
+  assert(track instanceof HTMLElement)
+
+  // Отсчёт — от внутреннего края рамки: точка лежит над рамкой, выше видимой дорожки.
+  await userEvent.click(track, { position: { x: -10, y: -8 } })
+
+  await expect.element(screen.getByRole('slider', { name: 'Muddat' })).toHaveAttribute('aria-valuetext', '3 oy')
+})
+
 // Отклик selectionChanged — только для смены выбора (https://core.telegram.org/bots/webapps#hapticfeedback).
 test('gives haptic feedback only when the value changes', async () => {
   const selection = vi.spyOn(haptic, 'selection')

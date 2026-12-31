@@ -8,7 +8,7 @@ import { userEvent } from 'vitest/browser'
 import { DatePickerField } from './DatePickerField'
 
 // Значение хранится снаружи, как в форме: поле получает его обратно через value.
-function DateForm({ max }: Readonly<{ max?: string }>) {
+function DateForm({ max }: Readonly<{ max: string }>) {
   const [value, setValue] = useState('')
 
   return (
@@ -28,7 +28,6 @@ test.for([
   { day: 'День', december: 'Декабрь', february: 'Февраль', language: 'ru', month: 'Месяц', year: 'Год' },
   { day: 'Kun', december: 'Dekabr', february: 'Fevral', language: 'uz', month: 'Oy', year: 'Yil' },
 ])('picks a date from three lists and does not go past the latest date ($language)', async (labels) => {
-  vi.setSystemTime(new Date(2026, 11, 7))
   await i18n.changeLanguage(labels.language)
   const screen = await render(<DateForm max="2026-12-07" />)
   const pick = async (list: string, option: string) => {
@@ -65,15 +64,15 @@ test('offers no months after the latest date in its year', async () => {
   expect(screen.getByRole('option').elements()).toHaveLength(3)
 })
 
-// Список годов начинается 10 лет назад: год более давней операции в нём тоже есть, иначе поле было бы пустым.
+// Список годов начинается за 10 лет до самой поздней даты: год более давней операции в нём тоже есть, иначе поле
+// было бы пустым.
 test('shows a date older than the usual range of years', async () => {
-  const screen = await render(<DatePickerField label="Дата" onChange={vi.fn()} value="2010-05-05" />)
+  const screen = await render(<DatePickerField label="Дата" max="2026-12-07" onChange={vi.fn()} value="2010-05-05" />)
 
   await expect.element(screen.getByRole('button', { exact: false, name: 'Год' })).toMatchTextContent('2010')
 })
 
 test('picks a date from the keyboard', async () => {
-  vi.setSystemTime(new Date(2026, 11, 7))
   const screen = await render(<DateForm max="2026-12-07" />)
 
   await userEvent.tab()
@@ -91,7 +90,14 @@ test('picks a date from the keyboard', async () => {
 // Описание группы скринридеры при переходе в неё обычно не читают, поэтому ошибка — описание каждого списка.
 test('describes each list with the error', async () => {
   const screen = await render(
-    <DatePickerField errorMessage="validation.date" isInvalid label="Дата" onChange={vi.fn()} value="" />,
+    <DatePickerField
+      errorMessage="validation.date"
+      isInvalid
+      label="Дата"
+      max="2026-12-07"
+      onChange={vi.fn()}
+      value=""
+    />,
   )
 
   for (const list of ['День', 'Месяц', 'Год']) {
@@ -104,7 +110,14 @@ test('describes each list with the error', async () => {
 // Подпись поля с ошибкой краснеет, как у полей React Aria: в форме ошибка видна у каждого поля одинаково.
 test('colors the label like the error', async () => {
   const screen = await render(
-    <DatePickerField errorMessage="validation.date" isInvalid label="Дата" onChange={vi.fn()} value="" />,
+    <DatePickerField
+      errorMessage="validation.date"
+      isInvalid
+      label="Дата"
+      max="2026-12-07"
+      onChange={vi.fn()}
+      value=""
+    />,
   )
 
   await expect.element(screen.getByText('Дата')).toBeVisible()
