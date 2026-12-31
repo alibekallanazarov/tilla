@@ -32,14 +32,15 @@ const scriptsIn = (line: string): string[] => [...line.matchAll(/pnpm run ([\w:-
 const isSource = (name: string): boolean => /^src\/.*\.(css|tsx?)$/.test(name)
 // Строки исходника без комментариев: правило ищется в коде, а комментарий, который его называет, находкой не
 // считается. Комментарий заменяется пробелами с теми же переносами строк: номера строк сохраняются. В коде
-// комментарий начинается с начала строки, после пробела или «{» (JSX): «//» в адресе и «/*» в строке ими не считаются.
+// комментарий начинается с начала строки, после пробела или «{» (JSX): «//» в адресе и «/*» в пути ('../*.md')
+// ими не считаются.
 const codeLines = (file: string): string[] => {
   const blank = (comment: string): string => comment.replaceAll(/[^\n]/g, ' ')
   const code = read(file)
 
   return split(
     file.endsWith('.css')
-      ? code.replaceAll(/\/\*[^]*?\*\//g, blank)
+      ? code.replaceAll(/(?<=^|\s)\/\*[^]*?\*\//gm, blank)
       : code.replaceAll(/(?<=^|[\s{])(?:\/\*[^]*?\*\/|\/\/.*$)/gm, blank),
   )
 }
@@ -219,7 +220,8 @@ const checkComponentStyles = (): void => {
       .replaceAll('-', '')
       .toLowerCase()
   const components = new Map(readdirSync(HEROUI_COMPONENTS).map((name) => [flat(name), name]))
-  const styles = read(STYLES)
+  // Без комментариев: закомментированный импорт стили не подключает.
+  const styles = codeLines(STYLES).join('\n')
   const missing = new Set(
     readdirSync(HEROUI_STYLES)
       .filter((file) => file.endsWith('.css') && !styles.includes(`/components/${file}'`))
@@ -283,8 +285,10 @@ const checkBrowserSupport = (): void => {
 // Hex-цвет — запись #rgb, #rgba, #rrggbb или #rrggbbaa, но не &#39; и не часть слова.
 const HEX_COLOR = /(?<![&\w])#(?:[\da-f]{3,4}|[\da-f]{6}|[\da-f]{8})\b/i
 const COLOR_FUNCTION = /(?<![\w-])(?:--alpha|color-mix|hsla?|hwb|lab|lch|oklab|oklch|rgba?)\(/
-const COLOR_UTILITY =
-  /(?<![\w-])(?:accent|bg|border|caret|decoration|divide|fill|from|outline|placeholder|ring|shadow|stroke|text|to|via)-/
+// Утилиты Tailwind, которые принимают цвет; у border — и для отдельных сторон (border-t-red-500).
+const COLOR_UTILITIES =
+  'accent|bg|border(?:-(?:be|bs|[belrstxy]))?|caret|decoration|divide|drop-shadow|fill|from|inset-ring|inset-shadow|' +
+  'outline|placeholder|ring|ring-offset|scrollbar-thumb|scrollbar-track|shadow|stroke|text|text-shadow|to|via'
 // Цвета палитры Tailwind по умолчанию: семантических утилит HeroUI с такими именами нет.
 const TAILWIND_HUES =
   'amber|blue|cyan|emerald|fuchsia|gray|green|indigo|lime|neutral|orange|pink|purple|red|rose|sky|slate|stone|teal|' +
@@ -293,7 +297,7 @@ const TAILWIND_HUES =
 // строки, а не цвет; shadow-lg/20 — цвет), из палитры Tailwind, со значением в [] или () — тип color, имя цвета
 // или переменная (text-[13px] — размер).
 const COLOR_CLASS = new RegExp(
-  COLOR_UTILITY.source +
+  String.raw`(?<![\w-])(?:${COLOR_UTILITIES})-` +
     String.raw`(?:(?!(?<=text-)(?:base|lg|sm|xl|xs)/)[a-z][\w-]*/[\d[(]|` +
     String.raw`(?:black|white|(?:${TAILWIND_HUES})-\d{2,3})(?![\w-])|\[(?:color:|[a-z]+\]|var\(|--)|\(--)`,
 )
@@ -369,10 +373,12 @@ const STORE_USERS = [
   { file: 'src/pages/settings/model/reset.ts', lists: /for \(const store of \[([^\]]*)\]\)/g, name: 'списках сброса' },
 ]
 const checkStores = (): void => {
-  // Имена, названные в списках каждого файла.
+  // Имена, названные в списках каждого файла; закомментированный стор не читается и не сбрасывается.
   const users = STORE_USERS.map((user) => ({
     ...user,
-    listed: new Set([...read(user.file).matchAll(user.lists)].flatMap(([, list = '']) => list.match(/\w+/g) ?? [])),
+    listed: new Set(
+      [...codeLines(user.file).join('\n').matchAll(user.lists)].flatMap(([, list = '']) => list.match(/\w+/g) ?? []),
+    ),
   }))
   const sources = files.filter((name) => /^src\/.*\.ts$/.test(name) && !name.includes('.test.'))
 
