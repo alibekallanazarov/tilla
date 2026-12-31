@@ -7,7 +7,7 @@ type NotificationType = 'error' | 'success' | 'warning'
 
 // Тактильный отклик; там, где его нет (браузер, старые клиенты), вызов молча пропускается.
 export const haptic = {
-  impact(style: ImpactStyle = 'light'): void {
+  impact(style: ImpactStyle): void {
     if (isTelegramEnv()) {
       hapticFeedback.impactOccurred.ifAvailable(style)
     }

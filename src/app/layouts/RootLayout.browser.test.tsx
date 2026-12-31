@@ -313,7 +313,7 @@ test('moves focus to the heading after going back from a screen that is still lo
 
 // Панели вкладок на странице ошибки нет: в Telegram с неё уводит кнопка «Назад».
 test('goes back from the error page with the Back button', async () => {
-  // Страница ошибки в режиме разработки выводит ошибку в консоль; в выводе тестов она не нужна.
+  // Пойманную ошибку React выводит в консоль; в выводе тестов она не нужна.
   vi.spyOn(console, 'error').mockImplementation(() => undefined)
   const rootRoute = createRootRoute({ component: RootLayout, errorComponent: RootErrorLayout })
   const homeRoute = createRoute({

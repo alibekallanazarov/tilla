@@ -106,7 +106,9 @@ async function bootstrap(root: HTMLElement) {
 }
 
 // Текст ошибки вместо экрана: при сбое запуска и когда React убрал экран из-за непойманной ошибки.
+// Роль ставится раньше текста: иначе скринридер мог бы не озвучить его появление (WCAG 4.1.3).
 function showError(root: HTMLElement) {
+  root.setAttribute('role', 'alert')
   root.className = 'px-6 py-8 text-center'
   root.textContent = ERROR_TEXT
 }
