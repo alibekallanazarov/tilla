@@ -80,6 +80,73 @@ test('creates a debt from the given terms', async () => {
   expect(useDebtStore.getState().debts).toMatchObject([{ ...DRAFT, lender: 'Магазин', paymentDay: 10 }])
 })
 
+// Вид долга — радиогруппа, день, первый платёж, месяц и год — списки: форма заполняется и отправляется без указателя.
+test('creates a debt from the keyboard', async () => {
+  const onSuccess = vi.fn()
+  const screen = await render(<DebtForm onSuccess={onSuccess} />)
+  const paymentDay = screen.getByRole('button', { exact: false, name: 'День платежа' })
+  const startMonth = screen.getByRole('button', { exact: false, name: 'Первый платёж' })
+  const endYear = screen.getByRole('button', { exact: false, name: 'Год' })
+
+  // Tab ставит фокус на выбранный вид, стрелка выбирает соседний (шаблон радиогруппы WAI-ARIA APG).
+  await userEvent.tab()
+  await expect.element(screen.getByRole('radio', { name: 'Кредит' })).toHaveFocus()
+  await userEvent.keyboard('{ArrowRight}')
+  await expect.element(screen.getByRole('radio', { name: 'Рассрочка' })).toBeChecked()
+
+  await userEvent.tab()
+  await userEvent.keyboard('Магазин')
+  await userEvent.tab()
+  await userEvent.keyboard('500000')
+
+  // Enter открывает список на первом или выбранном варианте, стрелка переходит к следующему, Enter выбирает его.
+  await userEvent.tab()
+  await expect.element(paymentDay).toHaveFocus()
+  await userEvent.keyboard('{Enter}')
+  await expect.element(screen.getByRole('option', { exact: true, name: '1' })).toHaveFocus()
+  await userEvent.keyboard('{ArrowDown}{Enter}')
+  await expect.element(paymentDay).toHaveTextContent('2')
+
+  await userEvent.tab()
+  await expect.element(startMonth).toHaveFocus()
+  await userEvent.keyboard('{Enter}')
+  await expect.element(screen.getByRole('option', { name: 'Платежи уже идут' })).toHaveFocus()
+  await userEvent.keyboard('{ArrowDown}{Enter}')
+  await expect.element(startMonth).toHaveTextContent('Январь 2027')
+
+  // Список месяцев начинается с текущего, декабря 2026: год после него выбирается следующий.
+  await userEvent.tab()
+  await userEvent.keyboard('{Enter}')
+  await expect.element(screen.getByRole('option', { name: 'Декабрь' })).toHaveFocus()
+  await userEvent.keyboard('{Enter}')
+  await userEvent.tab()
+  await expect.element(endYear).toHaveFocus()
+  await userEvent.keyboard('{Enter}')
+  await expect.element(screen.getByRole('option', { name: '2026' })).toHaveFocus()
+  await userEvent.keyboard('{ArrowDown}{Enter}')
+  await expect.element(endYear).toHaveTextContent('2027')
+
+  // Enter в поле ввода отправляет форму.
+  await userEvent.tab()
+  await expect.element(screen.getByRole('textbox', { name: 'Ставка, % годовых' })).toHaveFocus()
+  await userEvent.keyboard('{Enter}')
+
+  await vi.waitFor(() => {
+    expect(onSuccess).toHaveBeenCalledOnce()
+  })
+  expect(useDebtStore.getState().debts).toMatchObject([
+    {
+      endMonth: '2027-12',
+      lender: 'Магазин',
+      payment: 500_000,
+      paymentDay: 2,
+      rate: 0,
+      startMonth: '2027-01',
+      type: 'installment',
+    },
+  ])
+})
+
 // Поле управляет React Hook Form: курсор остаётся у правки и после группировки.
 test('keeps the caret in the middle of the amount', async () => {
   const screen = await render(<DebtForm onSuccess={vi.fn()} />)

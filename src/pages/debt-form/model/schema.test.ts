@@ -33,6 +33,20 @@ describe('debtFormSchema', () => {
     expect(debtFormSchema.parse({ ...valid, startMonth })).toMatchObject({ startMonth })
   })
 
+  // Месяц первого платежа наступил, пока форма была открыта (поле уже показывает «Платежи уже идут»): платежи
+  // идут, и месяц не сохраняется, как у долга без него.
+  test.for(['2026-11', '2026-12'])('does not keep the first month %s, which has come', (startMonth) => {
+    expect(debtFormSchema.parse({ ...valid, startMonth })).not.toHaveProperty('startMonth')
+  })
+
+  // Долг с таким месяцем первого платежа стор отбросил бы при следующем чтении.
+  test.for(['', '2027-00', '2027-1', '2027-13'])('rejects the first month "%s" as not chosen', (startMonth) => {
+    const result = debtFormSchema.safeParse({ ...valid, startMonth })
+
+    expect(result.error?.issues.map((issue) => issue.message)).toStrictEqual(['validation.deadlineMissing'])
+    expect(result.error?.issues[0]?.path).toStrictEqual(['startMonth'])
+  })
+
   // Сравнение месяцев не ждёт, пока заполнят остальные поля.
   test.for([
     { expected: ['validation.startMonth'], name: 'alone', payment: valid.payment },

@@ -38,6 +38,13 @@ describe('compoundGrowth', () => {
 
     expect(points.at(-1)?.balance).toBeCloseTo(expected, 0)
   })
+
+  // В калькуляторе срок не меньше года, но и без срока ответ есть: только начальная точка.
+  test('has only the starting point for a term of zero years', () => {
+    expect(compoundGrowth({ annualRate: 12, initial: 1000, monthly: 100, years: 0 })).toStrictEqual([
+      { balance: 1000, contributed: 1000, year: 0 },
+    ])
+  })
 })
 
 describe('loans', () => {
@@ -56,8 +63,19 @@ describe('loans', () => {
     expect(overpayment).toBeCloseTo(66_185.46, 5)
   })
 
-  test('a term of zero months gives no annuity payment', () => {
-    expect(annuityPayment(1_000_000, 12, 0)).toBe(0)
+  // Без срока или суммы платить нечего: платёж не становится отрицательным.
+  test.for([
+    { amount: 1_000_000, months: -3, name: 'a negative term' },
+    { amount: 1_000_000, months: 0, name: 'a term of zero months' },
+    { amount: 0, months: 12, name: 'no amount' },
+  ])('$name gives no annuity payment', ({ amount, months }) => {
+    expect(annuityPayment(amount, 12, months)).toBe(0)
+  })
+
+  // За краем полей (сумма из 13 цифр под 100% на 30 лет) платёж остаётся конечным и чуть больше процентов
+  // за месяц (83 333 333 333,33).
+  test('annuity payment at the edge: 1 000 000 000 000 at 100% for 360 months ≈ 83 333 333 333.36', () => {
+    expect(annuityPayment(1e12, 100, 360)).toBeCloseTo(83_333_333_333.36, 2)
   })
 
   test('differentiated payments decrease and cost less than annuity', () => {
@@ -87,6 +105,18 @@ describe('loans', () => {
     expect(schedule(50_000_000, 0, 240)).toMatchObject({ overpayment: 0, totalPaid: 50_000_000 })
   })
 
+  // Единственный платёж возвращает весь кредит и проценты за месяц.
+  test.for([
+    ['annuity', annuitySchedule],
+    ['differentiated', differentiatedSchedule],
+  ] as const)('a one-month %s loan is repaid by a single payment', ([, schedule]) => {
+    expect(schedule(1_000_000, 12, 1)).toStrictEqual({
+      overpayment: 10_000,
+      payments: [{ interest: 10_000, payment: 1_010_000 }],
+      totalPaid: 1_010_000,
+    })
+  })
+
   // Без срока платежей нет: переплата не должна выйти отрицательной.
   test.for([
     ['annuity', annuitySchedule],
@@ -111,13 +141,24 @@ describe('annuityRate', () => {
     expect(annuityRate(1_000_000, 300_000, 12)).toBeCloseTo(342.28, 2)
   })
 
-  // Сумма в рассрочку не больше цены, или платежей нет: платы за деньги нет.
+  // Наценка в один сум на всю рассрочку: ставка почти нулевая, но она есть и возвращает тот же платёж.
+  test('finds the rate of a markup of one sum', () => {
+    const rate = annuityRate(1_199_999, 100_000, 12) ?? Number.NaN
+
+    expect(rate).toBeGreaterThan(0)
+    expect(annuityPayment(1_199_999, rate, 12)).toBeCloseTo(100_000, 6)
+  })
+
+  // Сумма в рассрочку не больше цены, или платежей нет: платы за деньги нет. Отрицательные срок и цена, как
+  // и нулевые, ставки не дают.
   test.for([
     { amount: 1_200_000, months: 12, payment: 100_000 },
     { amount: 1_200_000, months: 12, payment: 90_000 },
     { amount: 1_200_000, months: 1, payment: 1_200_000 },
     { amount: 1_200_000, months: 0, payment: 100_000 },
+    { amount: 1_200_000, months: -12, payment: 100_000 },
     { amount: 0, months: 12, payment: 100_000 },
+    { amount: -1_200_000, months: 12, payment: 100_000 },
   ])('has no rate for $payment × $months against $amount', ({ amount, months, payment }) => {
     expect(annuityRate(amount, payment, months)).toBeNull()
   })
@@ -178,10 +219,12 @@ describe('extraPaymentSavings', () => {
   })
 })
 
-// Доля сравнивается такой, какой её видно: 50,4 % на экране — 50 %, это ещё норма.
+// Доля сравнивается такой, какой её видно: 50,4 % на экране — 50 %, это ещё норма, а 50,5 % — уже 51 %.
 test.for([
   { expected: false, share: 0.5 },
   { expected: false, share: 0.504 },
+  { expected: false, share: 0.504_999_9 },
+  { expected: true, share: 0.505 },
   { expected: true, share: 0.506 },
   { expected: true, share: 0.51 },
 ])('tells whether the share $share exceeds the DSTI limit', ({ expected, share }) => {
@@ -223,5 +266,11 @@ describe('budget helpers', () => {
 
   test('inflation lowers the real value', () => {
     expect(realValue(110, 10, 1)).toBeCloseTo(100)
+  })
+
+  // Без инфляции или без срока деньги стоят столько же.
+  test('keeps the amount without inflation or time', () => {
+    expect(realValue(1000, 0, 5)).toBe(1000)
+    expect(realValue(1000, 10, 0)).toBe(1000)
   })
 })

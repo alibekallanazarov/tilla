@@ -17,6 +17,9 @@ function Formatted() {
       <li>{fmt.duration(6)}</li>
       <li>{fmt.duration(119)}</li>
       <li>{fmt.duration(120)}</li>
+      <li>{fmt.months(3)}</li>
+      <li>{fmt.monthsShort(3)}</li>
+      <li>{fmt.years(3)}</li>
     </ul>
   )
 }
@@ -46,6 +49,9 @@ test('binds number and date formatting to the current language', async () => {
     '6 месяцев',
     '9 лет 11 месяцев',
     '10 лет',
+    '3 месяца',
+    '3 мес.',
+    '3 года',
   ])
 })
 
@@ -64,5 +70,8 @@ test('formats in Uzbek after a language switch', async () => {
     '6 oy',
     '9 yil 11 oy',
     '10 yil',
+    '3 oy',
+    '3 oy',
+    '3 yil',
   ])
 })

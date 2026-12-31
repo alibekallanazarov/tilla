@@ -1,15 +1,18 @@
 import { createMemoryHistory, createRootRoute, createRouter, RouterProvider } from '@tanstack/react-router'
-import { afterEach, beforeEach, expect, test, vi } from 'vitest'
+import i18n from 'i18next'
+import { afterEach, beforeEach, expect, onTestFinished, test, vi } from 'vitest'
 import { render, type RenderResult } from 'vitest-browser-react'
-import { userEvent } from 'vitest/browser'
+import { page, userEvent } from 'vitest/browser'
 
 import { useDebtStore } from '~/entities/debt'
-import { getLessons } from '~/entities/lesson'
+import { getLessons, type Lesson } from '~/entities/lesson'
 import { useProgressStore, XP } from '~/entities/progress'
 
 import { LessonQuiz } from './LessonQuiz'
 
 const [lesson, secondLesson] = getLessons('ru')
+// Урок на экране: первый русский, если тест не выбрал другой.
+let shown: Lesson | undefined = lesson
 const onDone = vi.fn()
 const onOpenLesson = vi.fn()
 
@@ -30,7 +33,7 @@ function nextButtonName(index: number, total: number): string {
 }
 
 function QuizScreen() {
-  return lesson ? <LessonQuiz lesson={lesson} onDone={onDone} onOpenLesson={onOpenLesson} /> : null
+  return shown ? <LessonQuiz lesson={shown} onDone={onDone} onOpenLesson={onOpenLesson} /> : null
 }
 
 // Заголовок экрана урока возвращает назад через роутер, поэтому урок рендерится внутри него.
@@ -55,6 +58,7 @@ beforeEach(() => {
   useDebtStore.getState().reset()
   useProgressStore.getState().reset()
   vi.setSystemTime(new Date('2026-12-01T10:00:00'))
+  shown = lesson
 })
 
 afterEach(() => {
@@ -194,10 +198,13 @@ test('marks wrong answers and grants no XP for a failed quiz', async () => {
     await expect
       .element(screen.getByRole('status'))
       .toMatchTextContent(`Неверно. Верный ответ: ${question.options[question.correctIndex] ?? ''}.`)
-    // Верный вариант назван скрытым текстом, а не только цветом.
+    // Верный вариант и ошибочный выбор названы скрытым текстом, а не только цветом.
     await expect
       .element(screen.getByRole('button', { exact: false, name: 'верный ответ' }))
       .toMatchTextContent(question.options[question.correctIndex] ?? '')
+    await expect
+      .element(screen.getByRole('button', { exact: false, name: 'ваш ответ, неверный' }))
+      .toMatchTextContent(question.options[wrongIndex] ?? '')
 
     await screen.getByRole('button', { name: nextButtonName(index, quiz.length) }).click()
   }
@@ -205,6 +212,23 @@ test('marks wrong answers and grants no XP for a failed quiz', async () => {
   await expect.element(screen.getByText('Перечитайте урок и пройдите тест ещё раз.')).toBeVisible()
   await expect.element(screen.getByText('XP', { exact: false })).not.toBeInTheDocument()
   expect(useProgressStore.getState().xp).toBe(0)
+})
+
+// Награда — за первый зачётный результат: повтор пройденного урока с результатом не лучше прежнего её не показывает,
+// а лучший результат остаётся.
+test('shows no reward when a passed lesson is retaken without improvement', async () => {
+  const lessonId = lesson?.id ?? ''
+  const earned = useProgressStore.getState().completeLesson(lessonId, 3, 3)
+  const screen = await renderQuiz()
+
+  await screen.getByRole('button', { name: 'Пройти тест' }).click()
+  await answerQuiz(screen, 2)
+
+  await expect.element(screen.getByRole('heading', { level: 2, name: '2 из 3' })).toBeVisible()
+  await expect.element(screen.getByText('Урок засчитан.', { exact: false })).toBeVisible()
+  await expect.element(screen.getByText('XP', { exact: false })).not.toBeInTheDocument()
+  const { lessonScores, xp } = useProgressStore.getState()
+  expect({ lessonScores, xp }).toStrictEqual({ lessonScores: { [lessonId]: 3 }, xp: earned })
 })
 
 test('moves focus to each new question from the keyboard', async () => {
@@ -282,4 +306,38 @@ test('scrolls to the top when the quiz starts and when the lesson is reread', as
   await expect.element(start).toBeVisible()
   expect(scrollTo).toHaveBeenCalledTimes(before + 2)
   expect(scrollTo).toHaveBeenLastCalledWith(expect.objectContaining({ top: 0 }))
+})
+
+// Каждый урок на обоих языках на экране 320px (288px — ширина содержимого): текст урока, вопросы и итог помещаются
+// по ширине. Ответы неверные: пояснение с верным вариантом — самая длинная строка вопроса.
+test.for(
+  (['ru', 'uz'] as const).flatMap((language) => getLessons(language).map((item) => ({ id: item.id, item, language }))),
+)('fits the lesson $id in $language into a narrow screen at every step', async ({ item, language }) => {
+  await i18n.changeLanguage(language)
+  await page.viewport(320, 640)
+  onTestFinished(async () => {
+    await i18n.changeLanguage('ru')
+    // Размер окна тестов по умолчанию.
+    await page.viewport(414, 896)
+  })
+  shown = item
+  const screen = await renderQuiz()
+  screen.container.style.width = '288px'
+  const overflow = (): number => screen.container.scrollWidth - screen.container.clientWidth
+
+  await expect.element(screen.getByText(item.keyTakeaway)).toBeVisible()
+  expect(overflow()).toBe(0)
+
+  await screen.getByRole('button', { name: i18n.t('learn.startQuiz') }).click()
+
+  for (const [index, { correctIndex, options }] of item.quiz.entries()) {
+    await screen.getByRole('button', { name: options[correctIndex === 0 ? 1 : 0] }).click()
+    await expect.element(screen.getByRole('status')).toBeVisible()
+    expect(overflow()).toBe(0)
+    const next = index === item.quiz.length - 1 ? i18n.t('learn.showResult') : i18n.t('learn.next')
+    await screen.getByRole('button', { name: next }).click()
+  }
+
+  await expect.element(screen.getByText(i18n.t('learn.resultOf', { score: 0, total: item.quiz.length }))).toBeVisible()
+  expect(overflow()).toBe(0)
 })

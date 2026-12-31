@@ -6,9 +6,10 @@ import {
   Link,
   RouterProvider,
 } from '@tanstack/react-router'
-import { beforeEach, expect, test, vi } from 'vitest'
+import i18n from 'i18next'
+import { beforeEach, expect, onTestFinished, test, vi } from 'vitest'
 import { render } from 'vitest-browser-react'
-import { userEvent } from 'vitest/browser'
+import { page, userEvent } from 'vitest/browser'
 
 import { useDebtStore, type Debt } from '~/entities/debt'
 
@@ -103,6 +104,31 @@ test('lists debts by the next payment with their type, ended ones last', async (
     'ДругЛичный долг · Платежи закончились',
   ])
 })
+
+// Самая длинная строка списка: кредитор из 40 символов без пробелов и самый большой платёж формы. Страница здесь
+// без контейнера экрана RootLayout (px-4): 288px — ширина её содержимого на экране 320px. На узбекском подпись
+// длиннее и стоит перед суммой.
+test.for(['ru', 'uz'])(
+  'keeps the longest lender and the largest payment inside the row on a narrow screen (%s)',
+  async (language) => {
+    await i18n.changeLanguage(language)
+    await page.viewport(320, 640)
+    onTestFinished(async () => {
+      await i18n.changeLanguage('ru')
+      // 414×896 — размер окна тестов по умолчанию.
+      await page.viewport(414, 896)
+    })
+    addDebt({ lender: 'Щ'.repeat(40), payment: 999_999_999 })
+    const screen = await renderDebtsPage()
+    screen.container.style.width = '288px'
+
+    const row = screen.getByRole('listitem').getByRole('link')
+    await expect.element(row).toBeVisible()
+    // Строка и её части: название, платёж, вид с датой. Не поместившийся текст шире своей части.
+    const parts = [row.element(), ...row.element().querySelectorAll('span, strong')]
+    expect(parts.filter((part) => part.scrollWidth > part.clientWidth)).toStrictEqual([])
+  },
+)
 
 test.for([
   { add: () => undefined, name: 'without debts', shown: 'Добавить долг' },

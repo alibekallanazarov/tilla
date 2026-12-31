@@ -41,18 +41,26 @@ export const debtFormSchema = z
       })
       .transform((value) => (value === '' ? 0 : Number(value.replace(',', '.'))))
       .pipe(z.number().max(MAX_DEBT_RATE, { error: 'validation.rate' })),
-    // Месяц из списка формы или PAYMENTS_STARTED.
-    startMonth: z.string(),
+    // Месяц из списка формы или PAYMENTS_STARTED. Долг с другим значением стор отбросил бы при следующем чтении
+    // (debtSchema).
+    startMonth: z.string().refine((value) => value === PAYMENTS_STARTED || MONTH_KEY_PATTERN.test(value), {
+      error: 'validation.deadlineMissing',
+    }),
     type: z.enum(DEBT_TYPES),
   })
   .refine(({ endMonth, startMonth }) => startMonth === PAYMENTS_STARTED || startMonth <= endMonth, {
     error: 'validation.startMonth',
     path: ['startMonth'],
     // Месяцы сравниваются, как только последний выбран верно, даже если остальные поля ещё пустые (как накопления
-    // и сумма цели в goalFormSchema). Без последнего месяца сравнивать не с чем.
-    when: ({ issues }) => issues.every(({ path: [field] = [] }) => field !== undefined && field !== 'endMonth'),
+    // и сумма цели в goalFormSchema). Без верного месяца, первого или последнего, сравнивать не с чем.
+    when: ({ issues }) =>
+      issues.every(({ path: [field] = [] }) => field !== undefined && field !== 'endMonth' && field !== 'startMonth'),
   })
-  .transform(({ startMonth, ...debt }) => (startMonth === PAYMENTS_STARTED ? debt : { ...debt, startMonth }))
+  // Наступивший месяц первого платежа не сохраняется, как и выбор «Платежи уже идут»: он мог наступить, пока форма
+  // была открыта, и поле его уже не показывает.
+  .transform(({ startMonth, ...debt }) =>
+    startMonth === PAYMENTS_STARTED || startMonth <= monthKeyOf(todayIso()) ? debt : { ...debt, startMonth },
+  )
 
 export type DebtFormInput = z.input<typeof debtFormSchema>
 export type DebtFormOutput = z.output<typeof debtFormSchema>

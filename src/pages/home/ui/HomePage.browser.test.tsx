@@ -11,14 +11,28 @@ import { useTransactionStore, type Transaction } from '~/entities/transaction'
 
 import { HomePage } from './HomePage'
 
-function add(transaction: Omit<Transaction, 'date' | 'id' | 'note'>): void {
-  useTransactionStore.getState().addTransaction({ ...transaction, date: '2026-12-10', note: '' })
+function add(transaction: Omit<Transaction, 'date' | 'id' | 'note'>, date = '2026-12-10'): void {
+  useTransactionStore.getState().addTransaction({ ...transaction, date, note: '' })
 }
 
 function addDebt(debt: Partial<Debt> & Pick<Debt, 'payment'>): string {
   return useDebtStore
     .getState()
     .addDebt({ endMonth: '2027-11', lender: 'Банк', paymentDay: 20, rate: 24, type: 'credit', ...debt })
+}
+
+// Секция баланса целиком: заголовок, главное число (валюта стоит рядом с ним), доход и расходы.
+function balanceOf(container: HTMLElement): string {
+  return textOf(container.querySelector('section'))
+}
+
+// Тексты элементов, которые выступают за правый край страницы.
+function beyondRightEdge(elements: Iterable<Element>, container: HTMLElement): string[] {
+  const { right } = container.getBoundingClientRect()
+
+  return [...elements]
+    .filter((element) => Math.round(element.getBoundingClientRect().right) > Math.round(right))
+    .map(textOf)
 }
 
 // Заголовки карточек в порядке на экране.
@@ -52,9 +66,6 @@ beforeEach(() => {
 })
 
 describe('balance', () => {
-  // Секция баланса целиком: заголовок, главное число (валюта стоит рядом с ним), доход и расходы.
-  const balanceOf = (container: HTMLElement) => textOf(container.querySelector('section'))
-
   test('shows what is left when nothing is recorded', async () => {
     const screen = await renderHomePage()
 
@@ -83,6 +94,16 @@ describe('balance', () => {
     await expect.poll(() => balanceOf(screen.container)).toContain('Потрачено в этом месяце50 000сум')
   })
 
+  // Записан только доход: пока расходов нет, он остаётся целиком.
+  test('counts the whole income as left when nothing is spent yet', async () => {
+    add({ amount: 1_000_000, categoryId: 'salary', type: 'income' })
+    const screen = await renderHomePage()
+
+    await expect
+      .poll(() => balanceOf(screen.container))
+      .toContain('Осталось в этом месяце1 000 000сумДоходы1 000 000 сумРасходы0 сум')
+  })
+
   // Доход и расходы по 12 цифр не помещаются рядом на экране 320px (288px — ширина содержимого). На узбекском суммы
   // шире: «soʻm» длиннее, чем «сум».
   test('fits the largest sums on a narrow screen', async () => {
@@ -99,6 +120,24 @@ describe('balance', () => {
     const sums = [...screen.container.querySelectorAll('section dl, section dd')]
     expect(sums).toHaveLength(3)
     expect(sums.filter((sum) => sum.scrollWidth > sum.clientWidth)).toStrictEqual([])
+  })
+
+  // Две операции по 12 цифр дают итог из 13: он длиннее самой большой суммы одной операции.
+  test('fits a balance and an income of 13 digits on a narrow screen', async () => {
+    await i18n.changeLanguage('uz')
+    onTestFinished(async () => {
+      await i18n.changeLanguage('ru')
+    })
+    add({ amount: 999_999_999_999, categoryId: 'salary', type: 'income' })
+    add({ amount: 999_999_999_999, categoryId: 'side', type: 'income' })
+    const screen = await renderHomePage()
+    screen.container.style.width = '288px'
+
+    // Главное число досчитывает до итога: кегль выбирается по числу на экране.
+    await expect.poll(() => balanceOf(screen.container)).toContain('1 999 999 999 998soʻm')
+    const sums = [...screen.container.querySelectorAll('section p, section dl, section dd')]
+    expect(sums.filter((sum) => sum.scrollWidth > sum.clientWidth).map(textOf)).toStrictEqual([])
+    expect(beyondRightEdge(screen.container.querySelectorAll('section *'), screen.container)).toStrictEqual([])
   })
 })
 
@@ -166,6 +205,21 @@ describe('debts', () => {
       .toBeVisible()
     await expect.element(screen.getByRole('meter')).not.toBeInTheDocument()
   })
+
+  // У долга с прошедшим сроком нет ни платежей, ни остатка: сводка его не считает, и урок по нему не предлагается.
+  // Карточка остаётся входом в долги: там такой долг удаляют или меняют месяц последнего платежа.
+  test('leaves an ended debt out of the debts summary', async () => {
+    add({ amount: 1_000_000, categoryId: 'salary', type: 'income' })
+    addDebt({ endMonth: '2026-11', payment: 500_000 })
+    const screen = await renderHomePage()
+
+    const meter = screen.getByRole('meter', { name: 'Платежи от дохода месяца' })
+    await expect.element(meter).toHaveAttribute('aria-valuetext', '0\u00a0%')
+    expect(textOf(screen.getByText('Осталось выплатить').element().parentElement)).toBe('Осталось выплатить0 сум')
+    expect(textOf(screen.getByText('Платежи в месяц').element().parentElement)).toBe('Платежи в месяц0 сум')
+    await expect.element(screen.getByRole('link', { name: 'К долгам' })).toBeVisible()
+    await expect.element(screen.getByText('Вы записали', { exact: false })).not.toBeInTheDocument()
+  })
 })
 
 describe('insights', () => {
@@ -226,6 +280,48 @@ describe('insights', () => {
     await expect.element(screen.getByRole('link', { name: 'Пополнить' })).toHaveAttribute('href', `/goals/${reserveId}`)
     await expect.element(screen.getByRole('link', { name: 'Создать цель' })).not.toBeInTheDocument()
   })
+
+  // Доход 1 000 000 и подушка на полгода расходов: совет остаётся один, по расходам месяца. При перерасходе он тоже
+  // один, хотя на необходимое ушло больше половины дохода. Доля в тексте та же, что в карточке правила.
+  test.for([
+    {
+      expenses: [
+        ['cafe', 300_000],
+        ['rent', 500_000],
+        ['savings', 200_000],
+      ],
+      tip: 'Бюджет укладывается в правило 50/30/20.',
+    },
+    {
+      expenses: [['rent', 1_500_000]],
+      tip: 'В этом месяце расходы больше доходов. Посмотрите самую крупную категорию в бюджете.',
+    },
+    {
+      expenses: [
+        ['rent', 600_000],
+        ['savings', 200_000],
+      ],
+      tip: 'На необходимое ушло 60 % дохода, это больше половины. Проверьте аренду и тарифы связи.',
+    },
+    {
+      expenses: [
+        ['celebrations', 150_000],
+        ['savings', 200_000],
+      ],
+      tip: 'На той и праздники ушло больше 10 % дохода. Копите на них заранее отдельной целью.',
+    },
+  ] as const)('shows the tip "$tip"', async ({ expenses, tip }) => {
+    add({ amount: 1_000_000, categoryId: 'salary', type: 'income' })
+    for (const [categoryId, amount] of expenses) {
+      add({ amount, categoryId, type: 'expense' })
+    }
+    useGoalStore
+      .getState()
+      .addGoal({ deadline: '2027-12', icon: 'reserve', saved: 9_000_000, target: 12_000_000, title: 'Подушка' })
+    const screen = await renderHomePage()
+
+    await expect.poll(() => screen.getByRole('listitem').elements().map(textOf)).toStrictEqual([tip])
+  })
 })
 
 test('names the month the budget rule is counted for', async () => {
@@ -235,6 +331,27 @@ test('names the month the budget rule is counted for', async () => {
   const heading = screen.getByRole('heading', { level: 2, name: 'Правило 50/30/20' })
   await expect.element(heading).toBeVisible()
   expect(heading.element().parentElement?.textContent).toBe('Правило 50/30/20Декабрь 2026')
+})
+
+// Начался новый месяц, а операции есть только в прошлых: суммы месяца идут с нуля, доход просит карточка правила
+// (совета «бюджет укладывается» без дохода нет), а подушка по-прежнему считается по расходам полных месяцев.
+test('starts a new month from zero and counts the emergency fund by the past months', async () => {
+  add({ amount: 1_000_000, categoryId: 'rent', type: 'expense' }, '2026-10-10')
+  add({ amount: 5_000_000, categoryId: 'salary', type: 'income' }, '2026-11-01')
+  add({ amount: 1_000_000, categoryId: 'rent', type: 'expense' }, '2026-11-10')
+  useGoalStore
+    .getState()
+    .addGoal({ deadline: '2027-12', icon: 'reserve', saved: 3_000_000, target: 6_000_000, title: 'Подушка' })
+  const screen = await renderHomePage()
+
+  await expect
+    .element(screen.getByText('Добавьте доход за этот месяц, чтобы сравнить расходы с правилом 50/30/20.'))
+    .toBeVisible()
+  expect(balanceOf(screen.container)).toContain('Осталось в этом месяце0сумДоходы0 сумРасходы0 сум')
+  await expect
+    .element(screen.getByRole('meter', { name: 'Подушка безопасности' }))
+    .toHaveAttribute('aria-valuetext', 'Месяцев: 3. Ориентир от 3 до 6 месяцев')
+  await expect.element(screen.getByRole('heading', { name: 'Подсказки' })).not.toBeInTheDocument()
 })
 
 // На первый уровень ушло 100 XP, на второй нужно 200.
@@ -247,6 +364,15 @@ test('shows the level and the XP collected within it', async () => {
   await expect
     .element(screen.getByRole('progressbar', { name: 'Прогресс уровня' }))
     .toHaveAttribute('aria-valuenow', '75')
+})
+
+// На девять уровней ушло 4500 XP, на десятый нужно 1000: разряды сгруппированы, как у сумм.
+test('groups the digits of the XP a level needs', async () => {
+  useProgressStore.getState().addXp(5450)
+  const screen = await renderHomePage()
+
+  await expect.element(screen.getByRole('heading', { level: 2, name: /^Уровень 10:/ })).toBeVisible()
+  expect(screen.container.textContent).toContain('950/1\u00a0000 XP')
 })
 
 // Пополнение цели — расход «Сбережения»: по нему месяцев подушки не посчитать.
@@ -282,6 +408,28 @@ test('compares the emergency fund with its minimum as shown', async () => {
   // Шкала — 6 месяцев: заполнена половина.
   await expect.element(fund).toHaveAttribute('aria-valuenow', '50')
   await expect.element(screen.getByText('Подушки безопасности хватит', { exact: false })).not.toBeInTheDocument()
+})
+
+// Первые дни записей: подушка в 12 цифр при расходе в 1 сум — столько же месяцев. Число не короче самой суммы,
+// и на экране 320px (288px — ширина содержимого) оно переносится под подпись, а не выходит из карточки.
+test.for(['ru', 'uz'])('keeps the largest emergency fund within its card on a narrow screen (%s)', async (language) => {
+  await i18n.changeLanguage(language)
+  onTestFinished(async () => {
+    await i18n.changeLanguage('ru')
+  })
+  add({ amount: 1, categoryId: 'rent', type: 'expense' })
+  useGoalStore
+    .getState()
+    .addGoal({ deadline: '2027-12', icon: 'reserve', saved: 999_999_999_999, target: 999_999_999_999, title: 'Запас' })
+  const screen = await renderHomePage()
+  screen.container.style.width = '288px'
+
+  // Долгов нет: шкала на экране одна.
+  const fund = screen.getByRole('meter')
+  await expect.element(fund).toBeVisible()
+  expect(textOf(fund.element())).toContain('999 999 999 999 /')
+  expect(fund.element().scrollWidth).toBeLessThanOrEqual(fund.element().clientWidth)
+  expect(beyondRightEdge(fund.element().querySelectorAll('*'), screen.container)).toStrictEqual([])
 })
 
 // Накопления на другие цели уже на что-то отложены: подушкой они не считаются.

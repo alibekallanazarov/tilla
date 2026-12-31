@@ -11,7 +11,7 @@ import { AmountField } from '~/shared/ui/amount-field'
 import { CardHeading } from '~/shared/ui/card-heading'
 import { TargetMeter } from '~/shared/ui/target-meter'
 
-import type { NewDebtSearch } from '../model/newDebtSearch'
+import { newDebtSearch, type CalculatedDebt } from '../model/newDebtSearch'
 import { INCOME_MAX, INCOME_MIN, type DebtLoadState } from '../model/useDebtLoad'
 
 // Строка-ссылка выступает за отступ карточки на величину своего, чтобы текст стоял вровень с полями;
@@ -36,15 +36,15 @@ interface DebtLoadMessages {
 }
 
 interface DebtLoadProps {
+  // Посчитанный кредит или рассрочка для формы нового долга.
+  calculatedDebt: CalculatedDebt
   load: DebtLoadState
   // Ключи i18n вывода от калькулятора: они называют его платёж и то, что в нём можно изменить.
   messages: DebtLoadMessages
-  // Посчитанный кредит или рассрочка для формы нового долга.
-  newDebt: NewDebtSearch
 }
 
 // Долговая нагрузка в калькуляторах кредита и рассрочки: доход, платежи по долгам, доля дохода и вывод.
-export function DebtLoad({ load, messages, newDebt }: Readonly<DebtLoadProps>) {
+export function DebtLoad({ calculatedDebt, load, messages }: Readonly<DebtLoadProps>) {
   const { t } = useTranslation()
   const fmt = useFormatters()
 
@@ -100,7 +100,9 @@ export function DebtLoad({ load, messages, newDebt }: Readonly<DebtLoadProps>) {
           {messages.note ? ` ${t(messages.note)}` : null}
         </p>
       </div>
-      <Link className={ADD_TO_DEBTS_CLASS_NAME} search={newDebt} to="/debts/new">
+      {/* Месяцы платежей считаются при нажатии, а не при отрисовке: калькулятор мог остаться открытым до следующего
+          месяца, и первый платёж оказался бы в уже идущем. */}
+      <Link className={ADD_TO_DEBTS_CLASS_NAME} search={() => newDebtSearch(calculatedDebt)} to="/debts/new">
         {t('tools.addToDebts')}
       </Link>
     </Card>

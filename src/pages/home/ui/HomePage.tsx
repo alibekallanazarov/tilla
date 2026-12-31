@@ -263,7 +263,7 @@ export function HomePage() {
             {t('home.level', { level: level.level, title: t(LEVEL_TITLE_KEYS[level.titleIndex]) })}
           </CardHeading>
           <Card.Description className="tabular-nums">
-            {level.current}/{level.needed} XP
+            {t('home.levelXp', { current: fmt.amount(level.current), needed: fmt.amount(level.needed) })}
           </Card.Description>
         </Card.Header>
         <ProgressBar aria-label={t('home.progressAria')} value={level.progress * 100}>

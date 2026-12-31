@@ -39,6 +39,127 @@ const unstyledList = {
   selector: 'JSXOpeningElement[name.name=/^[ou]l$/]:not(:has(> JSXAttribute[name.name="role"]))',
 }
 
+// Дополнение: области нажатия — 44px (AGENTS.md, «Тема»): у кнопки HeroUI это size="lg", у ссылки со стилями
+// кнопки — size: 'lg' в buttonVariants.
+const buttonSize = [
+  {
+    message: 'Кнопка получает size="lg": область нажатия 44px.',
+    selector: 'JSXOpeningElement[name.name="Button"]:not(:has(> JSXAttribute[name.name="size"][value.value="lg"]))',
+  },
+  {
+    message: "Ссылка со стилями кнопки получает size: 'lg': область нажатия 44px.",
+    selector: 'CallExpression[callee.name="buttonVariants"]:not(:has(Property[key.name="size"][value.value="lg"]))',
+  },
+]
+
+// Дополнение: дата — три списка DatePickerField или два MonthPickerField (AGENTS.md, «UI: HeroUI v3»). Нативное поле
+// даты не следует языку приложения, а у Calendar и DatePicker HeroUI нет узбекских строк.
+const dateField = [
+  {
+    message: 'Дата — DatePickerField или MonthPickerField: нативное поле даты не следует языку приложения.',
+    selector: 'JSXAttribute[name.name="type"][value.value=/^(date|datetime-local|month|week)$/]',
+  },
+  {
+    message: 'Дата — DatePickerField или MonthPickerField: узбекских строк у Calendar и DatePicker HeroUI нет.',
+    selector:
+      'ImportDeclaration[source.value="@heroui/react"] > ImportSpecifier[imported.name=/^(Calendar|DatePicker)$/]',
+  },
+]
+
+// Дополнение: классы подписи, описания и ошибки полей HeroUI в className (AGENTS.md, «UI: HeroUI v3»): класс даёт
+// только вид, без связей и ролей, которые ставит компонент.
+const fieldClass = {
+  message: 'Описание, ошибка и подпись — компоненты Description, FieldError и Label из HeroUI.',
+  // Класс ищется и внутри classNames(…), и в шаблонной строке, а не только в прямом значении className.
+  selector:
+    `JSXAttribute[name.name='className'] :matches(Literal[value=${heroUiFieldClasses}], ` +
+    `TemplateElement[value.cooked=${heroUiFieldClasses}])`,
+}
+
+// Дополнение: сумму вводят в AmountField или TextField с formatAmountInput (AGENTS.md, «UI: HeroUI v3»): группировка
+// NumberField зависит от данных локали в WebView.
+const numberField = {
+  message: 'Сумма — AmountField или TextField с formatAmountInput: группировка NumberField зависит от локали WebView.',
+  selector: 'ImportDeclaration[source.value="@heroui/react"] > ImportSpecifier[imported.name="NumberField"]',
+}
+
+// Дополнение: из слайса страницы импортируется только её компонент и типы (AGENTS.md, «Маршруты»): значение,
+// импортированное файлом маршрута, загрузило бы код страницы при запуске.
+const pageImport = {
+  message: 'Из слайса страницы импортируются только её компонент (…Page) и типы: значения маршрута — в его файле.',
+  selector:
+    'ImportDeclaration[source.value=/^~\\/pages\\//][importKind!="type"] > :matches(ImportDefaultSpecifier, ' +
+    'ImportNamespaceSpecifier, ImportSpecifier[importKind!="type"]:not([imported.name=/Page$/]))',
+}
+
+// Дополнение: getRouteApi объявляется на уровне модуля (AGENTS.md, «Маршруты»), а не в компоненте или хуке.
+const routeApi = {
+  message: 'getRouteApi вызывается на уровне модуля, а не в компоненте или хуке.',
+  selector: ':function CallExpression[callee.name="getRouteApi"]',
+}
+
+// Дополнение: второстепенная кнопка — variant="tertiary" (AGENTS.md, «Тема»): у secondary HeroUI текст цвета акцента,
+// а жёлтый остаётся у главного действия. У полей вариант secondary свой, их правило не касается.
+const secondaryButton = [
+  {
+    message: 'Второстепенная кнопка — variant="tertiary": у secondary текст цвета акцента.',
+    selector: 'JSXOpeningElement[name.name="Button"] > JSXAttribute[name.name="variant"][value.value="secondary"]',
+  },
+  {
+    message: "Второстепенная ссылка-кнопка — variant: 'tertiary': у secondary текст цвета акцента.",
+    selector:
+      'CallExpression[callee.name="buttonVariants"] > ObjectExpression > ' +
+      'Property[key.name="variant"][value.value="secondary"]',
+  },
+]
+
+// Дополнение: встроенных узбекских строк у React Aria нет (AGENTS.md, «UI: HeroUI v3»): Select без своего
+// placeholder показал бы в пустом поле «Select an item».
+const selectPlaceholder = {
+  message: 'Select получает placeholder: иначе пустое поле покажет английское «Select an item».',
+  selector: 'JSXOpeningElement[name.name="Select"]:not(:has(> JSXAttribute[name.name="placeholder"]))',
+}
+
+// Дополнение: data-theme на <html> ставит только applyColorScheme из shared/lib/telegram (AGENTS.md, «Тема»): темой
+// всего приложения управляет одно место. Запрещены запись и удаление атрибута, чтение разрешено.
+const themeAttribute = {
+  message: 'Атрибут data-theme ставит и снимает только applyColorScheme (shared/lib/telegram).',
+  selector:
+    ':matches(AssignmentExpression[left.property.name="theme"][left.object.property.name="dataset"], ' +
+    'CallExpression[callee.property.name=/^(removeAttribute|setAttribute|toggleAttribute)$/]' +
+    '[arguments.0.value="data-theme"], ' +
+    'UnaryExpression[operator="delete"][argument.property.name="theme"][argument.object.property.name="dataset"])',
+}
+
+// Дополнение: одиночный выбор — RadioGroup, образец — Segmented (AGENTS.md, «UI: HeroUI v3»): ToggleButtonGroup
+// управляет фокусом как панель инструментов, а не по шаблону радиогруппы WAI-ARIA APG. Выбор нескольких вариантов
+// (selectionMode="multiple") правило не затрагивает.
+const toggleButtonGroup = {
+  message: 'Одиночный выбор — RadioGroup (Segmented): ToggleButtonGroup управляет фокусом как панель инструментов.',
+  selector:
+    'JSXOpeningElement[name.name="ToggleButtonGroup"]' +
+    ':not(:has(> JSXAttribute[name.name="selectionMode"][value.value="multiple"]))',
+}
+
+// Дополнение: запреты для кода в src, по алфавиту имён. В файлах без JSX (хуки страниц, файлы маршрутов) действуют
+// они же: правила разметки там ничего не находят, а импорт, вызов buttonVariants и getRouteApi возможны и в них.
+const sourceSyntax = [
+  ...buttonSize,
+  ...dateField,
+  fieldClass,
+  numberField,
+  pageImport,
+  routeApi,
+  ...secondaryButton,
+  selectPlaceholder,
+  toggleButtonGroup,
+  unstyledList,
+]
+
+// Дополнение: запреты для компонентов в src. Значение no-restricted-syntax заменяет общее, заданное для TSX, поэтому
+// правило именованных компонентов повторено.
+const componentSyntax = [namedComponentFunction, ...sourceSyntax]
+
 // Правила для кода: JS, TS и TSX.
 export const code = defineConfig([
   // Дополнение: базовые правила ESLint действуют для всех файлов, а не только для TS, чтобы проверялись и JS-конфиги.
@@ -200,23 +321,35 @@ export const code = defineConfig([
     },
   },
   {
-    // Дополнение: подписи, описания и ошибки — компоненты HeroUI (AGENTS.md, «UI: HeroUI v3»), а не их BEM-классы
-    // на своей разметке: класс даёт только вид, без связей и ролей, которые ставит компонент.
+    // Дополнение: правила из AGENTS.md («Маршруты», «UI: HeroUI v3», «Тема»), которые видны в синтаксисе: см.
+    // componentSyntax.
     files: ['src/**/*.tsx'],
     rules: {
-      // Значение правила заменяет общее, поэтому правило именованных компонентов повторено.
-      'no-restricted-syntax': [
-        'error',
-        namedComponentFunction,
-        {
-          message: 'Описание, ошибка и подпись — компоненты Description, FieldError и Label из HeroUI.',
-          // Класс ищется и внутри classNames(…), и в шаблонной строке, а не только в прямом значении className.
-          selector:
-            `JSXAttribute[name.name='className'] :matches(Literal[value=${heroUiFieldClasses}], ` +
-            `TemplateElement[value.cooked=${heroUiFieldClasses}])`,
-        },
-        unstyledList,
-      ],
+      'no-restricted-syntax': ['error', ...componentSyntax],
+    },
+  },
+  {
+    // Дополнение: те же правила в файлах без JSX: см. sourceSyntax.
+    files: ['src/**/*.ts'],
+    rules: {
+      'no-restricted-syntax': ['error', ...sourceSyntax],
+    },
+  },
+  {
+    // Дополнение: см. themeAttribute. Каталог applyColorScheme исключён: она сама и подготовка её тестов ставят
+    // data-theme. Значение правила заменяет заданное выше, поэтому запреты для кода повторены.
+    files: ['src/**/*.ts'],
+    ignores: ['src/shared/lib/telegram/**'],
+    rules: {
+      'no-restricted-syntax': ['error', ...sourceSyntax, themeAttribute],
+    },
+  },
+  {
+    // Дополнение: то же для TSX. Значение правила заменяет заданное выше, поэтому запреты компонентов повторены.
+    files: ['src/**/*.tsx'],
+    ignores: ['src/shared/lib/telegram/**'],
+    rules: {
+      'no-restricted-syntax': ['error', ...componentSyntax, themeAttribute],
     },
   },
 ])

@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, onTestFinished, test, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, onTestFinished, test, vi } from 'vitest'
 import { render } from 'vitest-browser-react'
 
 import {
@@ -116,14 +116,20 @@ vi.mock(import('@tma.js/sdk-react'), () => fake.sdk as unknown as typeof import(
 
 const { clickListeners, sdk } = fake
 
+interface MainButtonUserProps {
+  hasShineEffect?: boolean
+  onClick: () => void
+  text?: null | string
+}
+
 function BackButtonUser({ onBack }: Readonly<{ onBack: (() => void) | null }>) {
   useBackButton(onBack)
 
   return null
 }
 
-function MainButtonUser({ onClick, text = 'Save' }: Readonly<{ onClick: () => void; text?: null | string }>) {
-  const isNative = useMainButton(text === null ? null : { text }, onClick)
+function MainButtonUser({ hasShineEffect, onClick, text = 'Save' }: Readonly<MainButtonUserProps>) {
+  const isNative = useMainButton(text === null ? null : { hasShineEffect, text }, onClick)
 
   return <p>{isNative ? 'Native button' : 'Own button'}</p>
 }
@@ -446,6 +452,10 @@ describe('Telegram buttons', () => {
     clickListeners.clear()
   })
 
+  afterEach(() => {
+    delete document.documentElement.dataset.reduceMotion
+  })
+
   test('shows the Main button, forwards clicks and hides it on unmount', async () => {
     const onClick = vi.fn()
     const screen = await render(<MainButtonUser onClick={onClick} />)
@@ -465,6 +475,28 @@ describe('Telegram buttons', () => {
 
     expect(sdk.mainButton.setParams).toHaveBeenLastCalledWith({ isVisible: false })
   })
+
+  // Блеск — анимация клиента: при уменьшении анимаций (настройка ОС, слабое Android-устройство) её не просят.
+  test.for([
+    { isMotionReduced: false, isShining: true },
+    { isMotionReduced: true, isShining: false },
+  ])(
+    'asks for the shine of the Main button unless motion is reduced (reduced: $isMotionReduced)',
+    async ({ isMotionReduced, isShining }) => {
+      if (isMotionReduced) {
+        document.documentElement.dataset.reduceMotion = 'true'
+      }
+
+      const screen = await render(<MainButtonUser hasShineEffect onClick={vi.fn()} />)
+
+      await expect.element(screen.getByText('Native button')).toBeVisible()
+      expect(sdk.mainButton.setParams).toHaveBeenLastCalledWith({
+        hasShineEffect: isShining,
+        isVisible: true,
+        text: 'Save',
+      })
+    },
+  )
 
   // Так урок меняет подпись кнопки между шагами («Следующий вопрос» → «Показать результат»), не размонтируя экран.
   test('updates the Main button text and keeps forwarding clicks', async () => {

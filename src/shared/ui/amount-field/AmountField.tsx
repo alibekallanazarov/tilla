@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { memo, useState } from 'react'
 
 import { Description, FieldError, Input, Label, TextField } from '@heroui/react'
 import { useTranslation } from 'react-i18next'
@@ -22,8 +22,8 @@ const clamp = (value: number, min: number, max: number): number => Math.min(max,
 // 1 млн–1 млрд сумов один пиксель дорожки равен нескольким миллионам. Поле такое же, как в формах:
 // TextField с разрядами от `formatAmountInput`, а не NumberField, у которого группировка зависит от данных
 // локали в WebView (см. shared/lib/format). Результат обновляется при вводе; пустое значение или значение
-// вне диапазона исправляется при уходе из поля, поэтому диапазон показан под полем.
-export function AmountField({ label, max, min, onChange, value }: Readonly<AmountFieldProps>) {
+// вне диапазона исправляется при уходе из поля и по клавише Enter, поэтому диапазон показан под полем.
+function AmountFieldView({ label, max, min, onChange, value }: Readonly<AmountFieldProps>) {
   const { t } = useTranslation()
   const [text, setText] = useState(() => formatAmountInput(String(value)))
   const typed = Number(text.replaceAll(' ', ''))
@@ -31,14 +31,16 @@ export function AmountField({ label, max, min, onChange, value }: Readonly<Amoun
   // минимума — нет: новые цифры её увеличат, а ошибка на каждой цифре мешала бы вводу.
   const isOverMax = typed > max
   const maxText = formatAmountInput(String(max))
+  // Результат уже посчитан по сумме в диапазоне: поле показывает её же.
+  const showValue = (): void => {
+    setText(formatAmountInput(String(value)))
+  }
 
   return (
     <TextField
       fullWidth
       isInvalid={isOverMax}
-      onBlur={() => {
-        setText(formatAmountInput(String(value)))
-      }}
+      onBlur={showValue}
       onChange={(next) => {
         const formatted = formatAmountInput(next)
         setText(formatted)
@@ -56,6 +58,12 @@ export function AmountField({ label, max, min, onChange, value }: Readonly<Amoun
         enterKeyHint="done"
         inputMode="numeric"
         onChange={keepAmountCaret}
+        // «Готово» на экранной клавиатуре скрывает её, но фокус остаётся в поле: сумма исправляется, как при уходе.
+        onKeyDown={(event) => {
+          if (event.key === 'Enter') {
+            showValue()
+          }
+        }}
       />
       <Description className="tabular-nums">
         {formatAmountInput(String(min))} – {maxText}
@@ -68,3 +76,7 @@ export function AmountField({ label, max, min, onChange, value }: Readonly<Amoun
     </TextField>
   )
 }
+
+// memo: поле не перерисовывается на каждом шаге слайдера рядом (см. SliderField), поэтому onChange передаётся
+// с постоянной ссылкой.
+export const AmountField = memo(AmountFieldView)

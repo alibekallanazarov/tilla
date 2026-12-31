@@ -50,16 +50,18 @@ export function BucketStrip({ isDetailed = false, summary }: Readonly<BucketStri
     bucket !== 'savings' && roundPercent(buckets[bucket] / income) > RULE_50_30_20[bucket]
 
   const row = ({ amount, id, isOver = false, marker, target }: Row) => (
-    // Внутри группы <dl> допустимы только dt и dd, поэтому цветная метка лежит в dt.
-    <div className="grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-3" key={id}>
+    // Внутри группы <dl> допустимы только dt и dd, поэтому цветная метка лежит в dt. Названию остаётся не меньше
+    // трети строки: доля при доходе в 1 сум длиннее суммы из 12 цифр и переносится сама (wrap-anywhere).
+    <div className="grid grid-cols-[minmax(33%,1fr)_auto] items-baseline gap-x-3" key={id}>
       <dt className="flex items-baseline gap-3">
         <span aria-hidden className={classNames('size-2.5 shrink-0 rounded-xs', marker)} />
-        <span className="flex flex-col">
+        {/* Рядом с суммой из 12 цифр на экране 320px названию остаётся треть строки: слово переносится. */}
+        <span className="flex min-w-0 flex-col wrap-break-word hyphens-auto">
           {t(`buckets.${id}.title`)}
           {isDetailed ? <span className="text-sm text-muted">{t(`buckets.${id}.hint`)}</span> : null}
         </span>
       </dt>
-      <dd className="flex flex-col text-end tabular-nums">
+      <dd className="flex flex-col text-end wrap-anywhere tabular-nums">
         <span>
           <span className={classNames('font-semibold', isOver && 'text-danger')}>{fmt.percent(amount / income)}</span>
           {target === undefined ? null : <span className="text-muted"> / {fmt.percent(target)}</span>}

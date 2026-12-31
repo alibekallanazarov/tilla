@@ -6,9 +6,12 @@ import {
   Outlet,
   RouterProvider,
 } from '@tanstack/react-router'
-import { expect, test, vi } from 'vitest'
+import i18n from 'i18next'
+import { expect, onTestFinished, test, vi } from 'vitest'
 import { render } from 'vitest-browser-react'
 import { userEvent } from 'vitest/browser'
+
+import { getLessons } from '~/entities/lesson'
 
 import { haptic } from '~/shared/lib/telegram'
 
@@ -116,4 +119,23 @@ test('opens tabs by click and from the keyboard', async () => {
   await userEvent.keyboard('{Enter}')
 
   await expect.element(screen.getByRole('heading', { name: 'Tools' })).toBeVisible()
+})
+
+// Урок отправляет в раздел приложения по названию его вкладки («В разделе «Цели»…»): раздела с другим названием
+// в панели нет, и такая отсылка никуда бы не привела.
+test.for([
+  { language: 'ru', mention: /раздел[аеу]? «([^«»]+)»/gu },
+  { language: 'uz', mention: /«([^«»]+)» boʻlim/gu },
+] as const)('has a tab for every section the lessons send to ($language)', async ({ language, mention }) => {
+  await i18n.changeLanguage(language)
+  onTestFinished(async () => {
+    await i18n.changeLanguage('ru')
+  })
+  const sections = [...JSON.stringify(getLessons(language)).matchAll(mention)].map(([, name]) => name)
+  const screen = await renderTabBar('/')
+
+  expect(sections).not.toHaveLength(0)
+  for (const name of new Set(sections)) {
+    await expect.element(screen.getByRole('link', { name })).toBeVisible()
+  }
 })

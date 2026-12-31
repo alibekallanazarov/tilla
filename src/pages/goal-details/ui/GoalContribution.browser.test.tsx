@@ -6,6 +6,7 @@ import { render } from 'vitest-browser-react'
 import { page, userEvent } from 'vitest/browser'
 
 import { useGoalStore } from '~/entities/goal'
+import { useProgressStore, XP } from '~/entities/progress'
 import { useTransactionStore } from '~/entities/transaction'
 
 import { GoalContribution } from './GoalContribution'
@@ -43,6 +44,7 @@ const transactions = () => useTransactionStore.getState().transactions
 beforeEach(() => {
   toast.clear()
   useGoalStore.getState().reset()
+  useProgressStore.getState().reset()
   useTransactionStore.getState().reset()
   useGoalStore
     .getState()
@@ -90,6 +92,38 @@ test('keeps the amount field clear of the withdraw button at 320px', async () =>
   const field = screen.getByRole('textbox', { name: 'Другая сумма' }).element()
   const withdraw = screen.getByRole('button', { name: 'Снять сумму' }).element()
   expect(field.getBoundingClientRect().right).toBeLessThanOrEqual(withdraw.getBoundingClientRect().left)
+})
+
+// Кнопки снятия и пополнения стоят в строке ввода: подпись над полем и ошибка под ним их не сдвигают.
+test('keeps the buttons level with the amount input, also under an error', async () => {
+  const screen = await render(<ContributionScreen />)
+  const field = screen.getByRole('textbox', { name: 'Другая сумма' })
+  const buttons = [
+    screen.getByRole('button', { name: 'Снять сумму' }),
+    screen.getByRole('button', { name: 'Пополнить' }),
+  ]
+  const offsets = () => {
+    const input = field.element().getBoundingClientRect()
+
+    return buttons.map((button) => {
+      const { bottom, top } = button.element().getBoundingClientRect()
+
+      return [Math.round(top - input.top), Math.round(bottom - input.bottom)]
+    })
+  }
+
+  expect(offsets()).toStrictEqual([
+    [0, 0],
+    [0, 0],
+  ])
+
+  await screen.getByRole('button', { name: 'Пополнить' }).click()
+
+  await expect.element(field).toHaveAccessibleDescription('Введите сумму больше нуля')
+  expect(offsets()).toStrictEqual([
+    [0, 0],
+    [0, 0],
+  ])
 })
 
 test('shows an error for an empty amount and changes nothing', async () => {
@@ -211,6 +245,22 @@ test('undo restores the savings and removes the expense', async () => {
 
   await expect.poll(savedOf).toBe(1_000_000)
   expect(transactions()).toEqual([])
+})
+
+// Пополнение записывает операцию «Сбережения», но XP за операцию даёт только её форма (AGENTS.md, «Данные»):
+// пополнение их не начисляет, и отмена не снимает.
+test('gives no XP for a top-up and takes none back on undo', async () => {
+  useProgressStore.getState().addXp(XP.goalCreated)
+  const screen = await render(<ContributionScreen />)
+
+  await screen.getByRole('button', { name: '+100 тыс.' }).click()
+  await expect.poll(transactions).toHaveLength(1)
+  expect(useProgressStore.getState().xp).toBe(XP.goalCreated)
+
+  await screen.getByRole('button', { name: 'Отменить' }).click()
+
+  await expect.poll(transactions).toEqual([])
+  expect(useProgressStore.getState().xp).toBe(XP.goalCreated)
 })
 
 // Отмена пополнения после снятия всего накопленного вернула бы лишнее: отменить можно только последнее действие.

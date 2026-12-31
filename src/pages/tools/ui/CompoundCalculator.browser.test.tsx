@@ -70,3 +70,13 @@ test('says money does not grow at a zero rate', async () => {
   await expect.element(screen.getByText('деньги не растут', { exact: false })).toBeVisible()
   await expect.element(screen.getByText('удваиваются', { exact: false })).not.toBeInTheDocument()
 })
+
+// Пределы самого калькулятора дают итог больше 12 цифр: ось подписана триллионами, а не «8 000 млрд».
+test('labels the axis in trillions at the limits of the calculator', async () => {
+  useCalculatorStore.getState().update('compound', { initial: 200_000_000, monthly: 20_000_000, period: 30, rate: 30 })
+
+  const screen = await render(<CompoundCalculator />)
+
+  await expect.element(screen.getByText('8\u00a0трлн')).toBeVisible()
+  await expect.element(screen.getByText('4\u00a0трлн')).toBeVisible()
+})

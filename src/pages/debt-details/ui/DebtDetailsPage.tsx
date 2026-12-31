@@ -1,3 +1,5 @@
+import { useReducer } from 'react'
+
 import { Pencil } from '@gravity-ui/icons'
 import { Alert, Button, buttonVariants, Card, Description } from '@heroui/react'
 import { getRouteApi, Link, useRouter } from '@tanstack/react-router'
@@ -30,6 +32,9 @@ export function DebtDetailsPage() {
   // Экран долга открывают только из списка: возврат по истории, а не переход вперёд, иначе список остался бы
   // в истории дважды и «Назад» открыл бы его снова.
   const goBack = useGoBack('/debts')
+  // Экран мог остаться открытым до другого дня: запись платежа перерисовывает его, и ближайший платёж, остаток
+  // и кнопка считаются по сегодняшней дате.
+  const [, refreshToday] = useReducer((count: number) => count + 1, 0)
 
   if (!debt) {
     return <NotFoundState text={t('debts.notFoundText')} title={t('debts.notFound')} />
@@ -109,7 +114,7 @@ export function DebtDetailsPage() {
           </Description>
         ) : null}
       </div>
-      <DebtPayment debt={debt} />
+      <DebtPayment debt={debt} onDateChange={refreshToday} today={today} />
       {/* Постоянная подсказка, а не сообщение о событии: роль alert не нужна (AGENTS.md, «Сообщения по событию»). */}
       {nextPayment === null ? (
         <Alert status="warning">
