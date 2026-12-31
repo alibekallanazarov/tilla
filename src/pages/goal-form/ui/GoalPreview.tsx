@@ -28,21 +28,22 @@ export function GoalPreview({ control, goal }: Readonly<GoalPreviewProps>) {
   const parsedTarget = amountSchema.safeParse(target)
   // У сохранённой цели поля накоплений нет: расчёт берёт её текущие накопления, как экран цели.
   const parsedSaved = goal ? { data: goal.saved, success: true } : optionalAmountSchema.safeParse(saved)
-  const perMonth =
+  const plan =
     isValid && parsedTarget.success && parsedSaved.success
-      ? monthlyNeeded({ deadline, saved: parsedSaved.data, target: parsedTarget.data }).perMonth
+      ? monthlyNeeded({ deadline, saved: parsedSaved.data, target: parsedTarget.data })
       : null
 
   let previewText: ReactNode = t('goals.previewEmpty')
-  if (perMonth === 0) {
+  if (plan?.perMonth === 0) {
     // Сумму сохранённой цели уменьшили до накопленного: откладывать «0 сум в месяц» не просят.
     previewText = t('goals.done')
-  } else if (perMonth !== null) {
+  } else if (plan) {
     previewText = (
       <Trans
         components={{ b: <strong className="font-semibold tabular-nums" /> }}
-        i18nKey="goals.preview"
-        values={{ amount: fmt.money(perMonth) }}
+        // Срок сохранённой цели наступил: месяцев на пополнения нет, нужен весь остаток, как на экране цели.
+        i18nKey={plan.months === 0 ? 'goals.dueText' : 'goals.preview'}
+        values={{ amount: fmt.money(plan.perMonth) }}
       />
     )
   }
