@@ -530,8 +530,8 @@ test.for([375, 1000])('keeps the toast icon level with its text at %ipx', async 
 })
 
 // Верх тоста там, где он встанет: пока он въезжает снизу, его место считается от низа области тостов.
-function restingToastTop(screen: RenderResult, toastElement: Element): number {
-  const region = screen.getByRole('region', { name: 'Уведомления' }).element()
+function restingToastTop(screen: RenderResult, toastElement: Element, regionName = 'Уведомления'): number {
+  const region = screen.getByRole('region', { name: regionName }).element()
 
   return region.getBoundingClientRect().bottom - toastElement.getBoundingClientRect().height
 }
@@ -677,6 +677,38 @@ test.for(LANGUAGES)('keeps every undo toast within the reserved height in %s at 
   }
 
   expect(tooHigh).toEqual([])
+})
+
+// Снятие показывает тост; второе, больше накопленного, — ошибку под полем: она видна выше тоста вместе с полем.
+test.for(LANGUAGES)('shows the withdraw error above the toast in %s at 320px', async (language) => {
+  await page.viewport(320, 640)
+  await i18n.changeLanguage(language)
+  onTestFinished(async () => {
+    toast.clear()
+    await i18n.changeLanguage('ru')
+    await page.viewport(414, 896)
+  })
+  useGoalStore
+    .getState()
+    .addGoal({ deadline: '2099-01', icon: 'reserve', saved: 1_000_000, target: 6_000_000, title: 'Подушка' })
+  const screen = await renderApp()
+  await screen.getByRole('link', { name: i18n.t('tabs.goals') }).click()
+  await screen.getByRole('link', { exact: false, name: 'Подушка' }).click()
+  const field = screen.getByRole('textbox', { name: i18n.t('goals.otherAmount') })
+  const withdraw = screen.getByRole('button', { name: i18n.t('goals.withdrawAria') })
+  await field.fill('1000000')
+  await withdraw.click()
+  const toastElement = screen.getByRole('alertdialog')
+  await expect.element(toastElement).toBeVisible()
+
+  await field.fill('100000')
+  await withdraw.click()
+
+  const error = screen.getByText(i18n.t('validation.withdraw'))
+  await expect.element(error).toBeVisible()
+  expect(error.element().getBoundingClientRect().bottom).toBeLessThanOrEqual(
+    restingToastTop(screen, toastElement.element(), i18n.t('common.notifications')),
+  )
 })
 
 // Операция, запись которой тесты находят в хранилище по комментарию «Обед».

@@ -197,8 +197,9 @@ export function GoalContribution({ goal, onGoalReached }: Readonly<GoalContribut
             >
               {/* Подпись занимает первую строку целиком: ввод встаёт во вторую, к кнопкам, ошибка — в третью. */}
               <Label className="col-span-full">{t('goals.otherAmount')}</Label>
-              {/* min-w-0: в сетке поле не сжимается уже своей ширины по умолчанию и заходит под кнопку снятия. */}
-              <Input className="min-w-0" inputMode="numeric" onChange={keepAmountCaret} ref={field.ref} />
+              {/* min-w-0: в сетке поле не сжимается уже своей ширины по умолчанию и заходит под кнопку снятия.
+                  scroll-mb-12: при ошибке фокус прокручивает поле выше тоста вместе с текстом ошибки под ним. */}
+              <Input className="min-w-0 scroll-mb-12" inputMode="numeric" onChange={keepAmountCaret} ref={field.ref} />
               <FieldError message={fieldState.error?.message} />
             </TextField>
           )}
