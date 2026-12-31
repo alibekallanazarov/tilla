@@ -203,7 +203,7 @@ export function HomePage() {
         </dl>
         <Link className={buttonVariants({ fullWidth: true, size: 'lg' })} to="/transactions/new">
           <Plus aria-hidden />
-          {t('home.addOperation')}
+          {t('budget.add')}
         </Link>
       </section>
 
@@ -268,7 +268,7 @@ export function HomePage() {
             {t('home.levelXp', { current: fmt.amount(level.current), needed: fmt.amount(level.needed) })}
           </Card.Description>
         </Card.Header>
-        <ProgressBar aria-label={t('home.progressAria')} value={level.progress * 100}>
+        <ProgressBar aria-label={t('learn.levelProgress')} value={level.progress * 100}>
           <ProgressBar.Track>
             <ProgressBar.Fill />
           </ProgressBar.Track>

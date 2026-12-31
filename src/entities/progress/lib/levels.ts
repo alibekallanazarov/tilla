@@ -19,7 +19,7 @@ export const LEVEL_TITLE_KEYS = ['levels.0', 'levels.1', 'levels.2', 'levels.3',
 // На уровень N нужно N*100 XP: 100, 200, 300…
 export function getLevel(xp: number): LevelInfo {
   let level = 1
-  let remaining = Math.max(0, xp)
+  let remaining = xp
   while (remaining >= level * XP_PER_LEVEL_STEP) {
     remaining -= level * XP_PER_LEVEL_STEP
     level++

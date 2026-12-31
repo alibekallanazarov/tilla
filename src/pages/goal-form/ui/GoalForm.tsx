@@ -89,7 +89,7 @@ export function GoalForm({ goal, icon, onSuccess }: Readonly<GoalFormProps>) {
     mode: 'onTouched',
     resolver: zodResolver(goalFormSchema(goal?.deadline)),
   })
-  const submitText = goal ? t('common.save') : t('goals.create')
+  const submitText = goal ? t('common.save') : t('goals.add')
 
   // Форма закрывается после первого сохранения; второе нажатие до закрытия (двойное касание, кнопка Main
   // Telegram) создало бы цель ещё раз. handleSubmit вызывается в обработчике, а не при рендере:

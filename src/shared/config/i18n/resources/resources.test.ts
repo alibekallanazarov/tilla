@@ -19,7 +19,6 @@ const BREAKABLE_SUM = [
   /(?:ming|mln|mlrd|trln|млн|млрд|трлн|тыс\.) (?:soʻm|сум)/u,
 ]
 // Длинное тире (AGENTS.md, «Тексты»). Короткое тире между числами («3–6») — диапазон, его правило не касается.
-// Строка из одного прочерка — знак «нет значения», а не тире в тексте.
 const LONG_DASH = '—'
 // Канцелярит (AGENTS.md, «Тексты»). Слово ищется с его начала: «появляется» под шаблон не подпадает.
 const OFFICIALESE = [
@@ -166,7 +165,7 @@ describe('dictionaries', () => {
 
   // Без длинных тире, восклицательных знаков и похвалы (AGENTS.md, «Тексты»).
   test.for(DICTIONARIES)('%s has no long dashes, exclamation marks or praise', ([, dictionary]) => {
-    const texts = entriesOf(dictionary).filter(([, text]) => text !== LONG_DASH)
+    const texts = entriesOf(dictionary)
 
     expect(texts.filter(([, text]) => text.includes(LONG_DASH))).toStrictEqual([])
     expect(texts.filter(([, text]) => text.includes('!'))).toStrictEqual([])
