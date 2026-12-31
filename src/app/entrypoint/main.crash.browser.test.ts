@@ -43,6 +43,8 @@ test('shows the error text when the app crashes after startup', async () => {
     .toHaveTextContent(
       'Ilovani ochib boʻlmadi. Qayta urinib koʻring. / Не удалось открыть приложение. Попробуйте ещё раз.',
     )
+  // Экран сменился текстом ошибки: скринридер его озвучивает (WCAG 4.1.3).
+  await expect.element(root).toHaveAttribute('role', 'alert')
   expect(reportError).toHaveBeenCalledWith(new Error('crashed'))
   // В разработке, как обработчик React по умолчанию, предупреждение называет компонент, в котором упал экран.
   expect(console.warn).toHaveBeenCalledWith(expect.any(String), expect.stringContaining('at Providers'))
