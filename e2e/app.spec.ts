@@ -3,6 +3,7 @@ import type { Locator, Page } from '@playwright/test'
 import { uz } from '../src/shared/config/i18n/resources/uz.ts'
 import { submitDebt } from './debts.ts'
 import { expect, EXPECTS_PAGE_ERRORS, test } from './fixtures.ts'
+import { createGoal } from './goals.ts'
 
 // Ключ i18n на экране означает отсутствующий или пустой перевод. Разделы берутся из самого словаря.
 const SECTIONS = Object.keys(uz).filter((key) => typeof uz[key as keyof typeof uz] === 'object')
@@ -20,23 +21,6 @@ async function calculateInstallment(page: Page) {
 async function createDebt(page: Page, lender: string) {
   await submitDebt(page, lender)
   await expect(page.getByRole('heading', { level: 1, name: 'Tilla' })).toBeVisible()
-}
-
-async function createGoal(page: Page, title: string, target: string, saved = '') {
-  await page.getByRole('navigation').getByRole('link', { name: 'Maqsadlar' }).click()
-  await page.getByRole('link', { name: 'Maqsad yaratish' }).click()
-  // Иконка новой цели не выбрана заранее.
-  await page
-    .locator('label')
-    .filter({ has: page.getByRole('radio', { name: 'Toʻy va bayramlar' }) })
-    .click()
-  await page.getByRole('textbox', { name: 'Nomi' }).fill(title)
-  await page.getByRole('textbox', { name: 'Maqsad summasi, soʻm' }).fill(target)
-  if (saved) {
-    await page.getByRole('textbox', { name: 'Yigʻilgan, soʻm' }).fill(saved)
-  }
-
-  await page.getByRole('button', { name: 'Maqsad yaratish' }).click()
 }
 
 // Удаляет все данные в настройках, куда ведёт ссылка главного экрана: после подтверждения открывается главный экран.
