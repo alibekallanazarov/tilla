@@ -1,7 +1,7 @@
 import { useId, useImperativeHandle, useRef, type Ref } from 'react'
 
 import { Label, ListBox, Select } from '@heroui/react'
-import { parseDate, type CalendarDate } from '@internationalized/date'
+import { parseDate } from '@internationalized/date'
 import { useTranslation } from 'react-i18next'
 
 import { useFormatters } from '~/shared/config'
@@ -49,7 +49,8 @@ export function DatePickerField({
   const fmt = useFormatters()
 
   const maxValue = parseDate(max)
-  const selected = toCalendarDate(value)
+  // Пустая строка — дата не выбрана.
+  const selected = value ? parseDate(value) : null
   // Пока дата не выбрана, первый выбор в любом списке достраивает её от самой поздней даты.
   const base = selected ?? maxValue
   const isMaxYear = base.year === maxValue.year
@@ -142,13 +143,4 @@ export function DatePickerField({
       ) : null}
     </div>
   )
-}
-
-// Дата из строки ISO; null, пока дата не выбрана (пустая строка).
-function toCalendarDate(iso: string): CalendarDate | null {
-  try {
-    return parseDate(iso)
-  } catch {
-    return null
-  }
 }
