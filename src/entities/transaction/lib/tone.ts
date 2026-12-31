@@ -10,14 +10,14 @@ export const BUCKET_TONE = { needs: 'default', savings: 'success', wants: 'warni
   Tone
 >
 
-export function categoryTone(category: Category): Tone {
+type CategoryTone = (typeof BUCKET_TONE)[BudgetBucket]
+
+export function categoryTone(category: Category): CategoryTone {
   return category.bucket ? BUCKET_TONE[category.bucket] : 'success'
 }
 
 // Сплошная заливка полос в том же тоне, что и плитки иконок.
-export const TONE_BAR_CLASS: Record<Tone, string> = {
-  accent: 'bg-accent',
-  danger: 'bg-danger',
+export const TONE_BAR_CLASS: Record<CategoryTone, string> = {
   default: 'bg-muted',
   success: 'bg-success',
   warning: 'bg-warning',

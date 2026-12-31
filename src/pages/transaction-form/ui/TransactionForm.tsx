@@ -136,7 +136,7 @@ export function TransactionForm({ children, date, onSuccess, transaction }: Read
             onChange={(next: TransactionType) => {
               lastCategories.current = { ...lastCategories.current, [field.value]: getValues('categoryId') }
               field.onChange(next)
-              setValue('categoryId', lastCategories.current[next], { shouldValidate: true })
+              setValue('categoryId', lastCategories.current[next])
             }}
             options={typeOptions}
             value={field.value}
