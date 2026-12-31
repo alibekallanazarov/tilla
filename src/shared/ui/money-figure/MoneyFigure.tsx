@@ -37,7 +37,7 @@ export function MoneyFigure({ className, durationMs, value }: Readonly<MoneyFigu
 }
 
 // Число меняется на каждом кадре анимации: перерисовывается только эта часть, хуки перевода остаются снаружи.
-function AnimatedFigure({ className = '', currency, durationMs, format, value }: Readonly<AnimatedFigureProps>) {
+function AnimatedFigure({ className, currency, durationMs, format, value }: Readonly<AnimatedFigureProps>) {
   // Кегль выбирается по числу на экране, а не по новому значению: пока длинная сумма считает вниз к короткой,
   // крупным кеглем она ещё не помещается.
   const shown = useAnimatedNumber(value, durationMs)
