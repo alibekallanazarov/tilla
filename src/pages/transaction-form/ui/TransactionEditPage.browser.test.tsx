@@ -10,11 +10,9 @@ import { useTransactionStore } from '~/entities/transaction'
 import { TransactionEditPage } from './TransactionEditPage'
 
 function addLunch(): string {
-  useTransactionStore
+  return useTransactionStore
     .getState()
     .addTransaction({ amount: 90_000, categoryId: 'cafe', date: '2026-12-07', note: 'Обед', type: 'expense' })
-
-  return useTransactionStore.getState().transactions[0]?.id ?? ''
 }
 
 function BudgetScreen() {

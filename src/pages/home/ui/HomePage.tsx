@@ -225,7 +225,7 @@ export function HomePage() {
             <Card.Header>
               <CardHeading>{t('home.savingsTitle')}</CardHeading>
             </Card.Header>
-            <Card.Content className="gap-4">
+            <Card.Content>
               <FundMeter months={fundMonths} />
             </Card.Content>
           </Card>
