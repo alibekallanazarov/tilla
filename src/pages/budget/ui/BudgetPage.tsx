@@ -157,7 +157,7 @@ export function BudgetPage() {
                       <span aria-hidden className="col-span-2 h-1.5 overflow-hidden rounded-full bg-default">
                         <span
                           className={classNames('block h-full rounded-full', TONE_BAR_CLASS[tone])}
-                          style={{ width: `${String(maxCategory ? (amount / maxCategory) * 100 : 0)}%` }}
+                          style={{ width: `${String((amount / maxCategory) * 100)}%` }}
                         />
                       </span>
                     </li>
