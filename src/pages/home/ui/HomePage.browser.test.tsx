@@ -281,6 +281,24 @@ describe('insights', () => {
     await expect.element(screen.getByRole('link', { name: 'Создать цель' })).not.toBeInTheDocument()
   })
 
+  // Накопленную подушку пополнять уже не нужно: совет ведёт к первой ненакопленной. Накоплены все — к первой: запаса
+  // всё равно меньше трёх месяцев, и пополнение сверх суммы цели его увеличивает.
+  test.for([
+    { expected: 1, name: 'the first unfinished one', saved: [100_000, 50_000, 0] },
+    { expected: 0, name: 'the first one when all are reached', saved: [100_000, 100_000, 100_000] },
+  ])('leads to $name of several emergency funds', async ({ expected, saved }) => {
+    add({ amount: 1_000_000, categoryId: 'rent', type: 'expense' })
+    for (const amount of saved) {
+      useGoalStore
+        .getState()
+        .addGoal({ deadline: '2027-12', icon: 'reserve', saved: amount, target: 100_000, title: 'Подушка' })
+    }
+    const goalId = useGoalStore.getState().goals[expected]?.id ?? ''
+    const screen = await renderHomePage()
+
+    await expect.element(screen.getByRole('link', { name: 'Пополнить' })).toHaveAttribute('href', `/goals/${goalId}`)
+  })
+
   // Доход 1 000 000 и подушка на полгода расходов: совет остаётся один, по расходам месяца. При перерасходе он тоже
   // один, хотя на необходимое ушло больше половины дохода. Доля в тексте та же, что в карточке правила.
   test.for([
