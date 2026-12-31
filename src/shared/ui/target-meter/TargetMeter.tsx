@@ -3,26 +3,20 @@ import type { ReactNode } from 'react'
 import { Label, Meter } from '@heroui/react'
 
 interface TargetMeterProps {
-  color?: 'accent' | 'danger' | 'success' | 'warning'
+  color: 'danger' | 'success' | 'warning'
   label: string
-  // Видимое и озвучиваемое значение, например "45% / 50%".
+  // Видимое значение, например "2,5 / 3–6 мес.".
   output: ReactNode
   // Целевая доля, 0..1, рисуется риской на дорожке.
   target: number
   // Текущая доля, 0..1; значения больше 1 заполняют дорожку целиком.
   value: number
+  // Как скринридер озвучивает значение (aria-valuetext).
   valueLabel: string
 }
 
 // Meter из HeroUI (величина в известном диапазоне) с риской цели.
-export function TargetMeter({
-  color = 'accent',
-  label,
-  output,
-  target,
-  value,
-  valueLabel,
-}: Readonly<TargetMeterProps>) {
+export function TargetMeter({ color, label, output, target, value, valueLabel }: Readonly<TargetMeterProps>) {
   const clamped = Math.min(1, Math.max(0, value))
 
   return (

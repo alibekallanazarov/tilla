@@ -2,7 +2,8 @@ import type { ComponentType, SVGProps } from 'react'
 
 import { classNames } from '~/shared/lib/class-names'
 
-// Семантические цвета HeroUI; плитки берут их пару `*-soft`, поэтому следуют теме Telegram.
+// Семантические цвета HeroUI, у акцента и статусов — их пара `*-soft`. Теме Telegram следуют только акцент
+// и нейтральный цвет: статусные остаются от палитры приложения (src/app/styles/index.css).
 export type Tone = 'accent' | 'danger' | 'default' | 'success' | 'warning'
 
 const TONE_CLASS: Record<Tone, string> = {

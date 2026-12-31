@@ -1,7 +1,7 @@
 import { useId, useImperativeHandle, useRef, type Ref } from 'react'
 
 import { Label, ListBox, Select } from '@heroui/react'
-import { getLocalTimeZone, parseDate, today, type CalendarDate } from '@internationalized/date'
+import { parseDate, type CalendarDate } from '@internationalized/date'
 import { useTranslation } from 'react-i18next'
 
 import { useFormatters } from '~/shared/config'
@@ -16,7 +16,7 @@ interface DatePickerFieldProps {
   isInvalid?: boolean
   label: string
   // Самая поздняя дата, которую можно выбрать, в формате ISO.
-  max?: string
+  max: string
   onBlur?: () => void
   onChange: (value: string) => void
   // Для field.ref из React Hook Form: при ошибке форма переводит фокус на первый список.
@@ -25,7 +25,7 @@ interface DatePickerFieldProps {
   value: string
 }
 
-// Сколько лет назад (и вперёд, если самая поздняя дата не задана) предлагает список годов.
+// На сколько лет раньше самой поздней даты начинается список годов.
 const YEAR_SPAN = 10
 const MONTHS_IN_YEAR = 12
 
@@ -48,20 +48,18 @@ export function DatePickerField({
   const { t } = useTranslation()
   const fmt = useFormatters()
 
-  const maxValue = toCalendarDate(max)
+  const maxValue = parseDate(max)
   const selected = toCalendarDate(value)
-  const currentDate = today(getLocalTimeZone())
-  // Пока дата не выбрана, первый выбор в любом списке достраивает её от самой поздней даты или от сегодня.
-  const base = selected ?? maxValue ?? currentDate
-  const isMaxYear = base.year === maxValue?.year
-  const lastYear = maxValue?.year ?? currentDate.year + YEAR_SPAN
-  const firstYear = Math.min(base.year, currentDate.year - YEAR_SPAN)
+  // Пока дата не выбрана, первый выбор в любом списке достраивает её от самой поздней даты.
+  const base = selected ?? maxValue
+  const isMaxYear = base.year === maxValue.year
+  const firstYear = Math.min(base.year, maxValue.year - YEAR_SPAN)
 
   const handleChange = (part: DatePart, partValue: number): void => {
     // set() сам уменьшает день до длины месяца: 31 марта → 30 апреля.
     const next = base.set({ [part]: partValue })
 
-    onChange((maxValue && next.compare(maxValue) > 0 ? maxValue : next).toString())
+    onChange((next.compare(maxValue) > 0 ? maxValue : next).toString())
   }
 
   const groupRef = useRef<HTMLDivElement>(null)
@@ -118,8 +116,8 @@ export function DatePickerField({
       <Label id={labelId} isInvalid={isInvalid}>
         {label}
       </Label>
-      {/* Порядок как в записи даты на обоих языках: «5 декабря 2026», «5-dekabr 2026».
-          Ширина колонок — по длине значений. */}
+      {/* Порядок одинаковый на обоих языках, как в русской записи даты: «5 декабря 2026». Ширина колонок — по длине
+          значений. */}
       <div className="grid grid-cols-[minmax(0,5fr)_minmax(0,9fr)_minmax(0,7fr)] gap-2">
         {partSelect(
           'day',
@@ -131,7 +129,7 @@ export function DatePickerField({
         {/* Сначала последние годы: дату операции обычно выбирают недавнюю. */}
         {partSelect(
           'year',
-          range(lastYear - firstYear + 1).map((offset) => lastYear + 1 - offset),
+          range(maxValue.year - firstYear + 1).map((offset) => maxValue.year + 1 - offset),
         )}
       </div>
       {/* Компонентом ошибку не показать: FieldError работает только внутри поля React Aria, а ErrorMessage
@@ -146,11 +144,8 @@ export function DatePickerField({
   )
 }
 
-function toCalendarDate(iso: string | undefined): CalendarDate | null {
-  if (!iso) {
-    return null
-  }
-
+// Дата из строки ISO; null, пока дата не выбрана (пустая строка).
+function toCalendarDate(iso: string): CalendarDate | null {
   try {
     return parseDate(iso)
   } catch {

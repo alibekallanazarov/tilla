@@ -12,7 +12,7 @@ test.for([
   { shown: '100 %', value: 1 },
   { shown: '100 %', value: 1.2 },
 ])('announces the share $value as $shown', async ({ shown, value }) => {
-  const screen = await render(<Ring label="Накоплено" value={value} />)
+  const screen = await render(<Ring color="accent" label="Накоплено" sizeClassName="size-14" value={value} />)
 
   const ring = screen.getByRole('progressbar', { name: 'Накоплено' })
   await expect.element(ring).toHaveAttribute('aria-valuetext', shown.replace(' ', '\u00a0'))
