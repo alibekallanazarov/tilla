@@ -274,29 +274,64 @@ test('says that an existing goal is reached when its target drops to the savings
   await expect.element(screen.getByText('Нужно откладывать', { exact: false })).not.toBeInTheDocument()
 })
 
-// Прошедшего срока нет среди вариантов: поле открывается пустым, и сохранить цель без нового срока нельзя.
-test('asks for a new deadline when the saved one has passed', async () => {
+// Наступивший срок не мешает сменить название: выбирать новый не нужно ни у достигнутой цели, ни у недостигнутой.
+test.for([
+  { deadline: '2027-01', preview: 'Срок подошёл. Осталось накопить 60 сум', saved: 40 },
+  { deadline: '2027-03', preview: 'Цель достигнута', saved: 100 },
+])('renames a goal with the deadline $deadline that has come ($saved saved)', async ({ deadline, preview, saved }) => {
   vi.setSystemTime(new Date(2027, 2, 10))
   const onSuccess = vi.fn()
-  useGoalStore.getState().addGoal({ deadline: '2027-01', icon: 'phone', saved: 0, target: 100, title: 'Ноутбук' })
+  useGoalStore.getState().addGoal({ deadline, icon: 'phone', saved, target: 100, title: 'Ноутбук' })
   const [goal] = useGoalStore.getState().goals
   const screen = await render(<GoalForm goal={goal} onSuccess={onSuccess} />)
-  const deadline = screen.getByRole('button', { exact: false, name: 'Срок' })
+  await expect.poll(() => screen.getByRole('status').element().textContent.replaceAll(/\s/gu, ' ')).toBe(preview)
 
-  // Пустое поле подписано строкой приложения, а не встроенной строкой React Aria: узбекской у него нет.
-  await expect.element(deadline).toHaveTextContent('Месяц')
-
-  // В открытом списке не выбран ни один месяц.
-  await deadline.click()
-  await expect.element(screen.getByRole('option', { name: 'Апрель 2027' })).toBeVisible()
-  await expect.element(screen.getByRole('option', { selected: true })).not.toBeInTheDocument()
-
-  await userEvent.keyboard('{Escape}')
+  await screen.getByRole('textbox', { name: 'Название' }).fill('Планшет')
   await screen.getByRole('button', { name: 'Сохранить' }).click()
 
-  await expect.element(deadline).toHaveAccessibleDescription('Выберите месяц')
+  await vi.waitFor(() => {
+    expect(onSuccess).toHaveBeenCalledOnce()
+  })
+  expect(useGoalStore.getState().goals).toStrictEqual([{ ...goal, title: 'Планшет' }])
+})
+
+// Наступивший срок стоит в списке первым, за ним — месяцы со следующего.
+test('offers a new deadline after the saved one that has passed', async () => {
+  vi.setSystemTime(new Date(2027, 2, 10))
+  useGoalStore.getState().addGoal({ deadline: '2027-01', icon: 'phone', saved: 0, target: 100, title: 'Ноутбук' })
+  const [goal] = useGoalStore.getState().goals
+  const onSuccess = vi.fn()
+  const screen = await render(<GoalForm goal={goal} onSuccess={onSuccess} />)
+
+  await screen.getByRole('button', { exact: false, name: 'Срок' }).click()
+  await expect.element(screen.getByRole('option', { selected: true })).toHaveTextContent('Январь 2027')
+  await userEvent.keyboard('{ArrowDown}{Enter}')
+  await screen.getByRole('button', { name: 'Сохранить' }).click()
+
+  await vi.waitFor(() => {
+    expect(onSuccess).toHaveBeenCalledOnce()
+  })
+  expect(useGoalStore.getState().goals).toStrictEqual([{ ...goal, deadline: '2027-04' }])
+})
+
+// Следующий месяц наступил, пока форма новой цели открыта: он пропадает из вариантов, и форма просит другой.
+test('asks for another deadline when the chosen month comes while the form is open', async () => {
+  vi.setSystemTime(new Date(2026, 11, 31))
+  const onSuccess = vi.fn()
+  const screen = await render(<GoalForm icon="phone" onSuccess={onSuccess} />)
+  await screen.getByRole('textbox', { name: 'Сумма цели, сум' }).fill('100')
+  const deadline = screen.getByRole('button', { exact: false, name: 'Срок' })
+  await deadline.click()
+  await userEvent.keyboard('{Home}{Enter}')
+  await expect.element(deadline).toHaveTextContent('Январь 2027')
+
+  vi.setSystemTime(new Date(2027, 0, 1))
+  await screen.getByRole('button', { name: 'Создать цель' }).click()
+
+  await expect.element(deadline).toHaveAccessibleDescription('Выберите месяц позже текущего')
+  // Пустое поле подписано строкой приложения, а не встроенной строкой React Aria: узбекской у него нет.
+  await expect.element(deadline).toHaveTextContent('Месяц')
   expect(onSuccess).not.toHaveBeenCalled()
-  expect(useGoalStore.getState().goals).toStrictEqual([goal])
 })
 
 test('starts with the given icon and its name as the title', async () => {
