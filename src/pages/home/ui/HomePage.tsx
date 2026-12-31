@@ -8,7 +8,7 @@ import { useTranslation } from 'react-i18next'
 import { useNextLesson } from '~/features/next-lesson'
 
 import { DebtSummaryView, summarizeDebts, useDebtStore } from '~/entities/debt'
-import { isReserveGoal, reserveFundMonths, useGoalStore } from '~/entities/goal'
+import { goalProgress, isReserveGoal, reserveFundMonths, useGoalStore } from '~/entities/goal'
 import { getLevel, LEVEL_TITLE_KEYS, useProgressStore } from '~/entities/progress'
 import {
   averageMonthlyExpenses,
@@ -77,8 +77,10 @@ export function HomePage() {
   const hasTransactions = transactions.length > 0
   const insights = buildInsights(summary, fundMonths, hasTransactions)
 
-  // Подушка уже стала целью: совет ведёт пополнить её, а не создавать новую.
-  const reserveGoal = goals.find(isReserveGoal)
+  // Подушка уже стала целью: совет ведёт пополнить её, а не создавать новую. Из нескольких — первую ненакопленную,
+  // а если накоплены все, просто первую: запаса всё равно не хватает.
+  const reserveGoals = goals.filter(isReserveGoal)
+  const reserveGoal = reserveGoals.find((goal) => goalProgress(goal) < 1) ?? reserveGoals[0]
 
   const insightText = (insight: Insight): string => {
     if ('share' in insight) {
