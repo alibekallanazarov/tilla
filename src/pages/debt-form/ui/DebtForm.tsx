@@ -70,8 +70,10 @@ export function DebtForm({ debt, draft, onSuccess }: Readonly<DebtFormProps>) {
       payment: formatAmountInput(String(initial.payment ?? '')),
       paymentDay: String(initial.paymentDay ?? ''),
       rate: initial.rate ? fmt.decimal(initial.rate) : '',
-      // Месяц первого платежа наступил: платежи уже идут, и среди вариантов его нет.
-      startMonth: initial.startMonth && initial.startMonth > currentMonth ? initial.startMonth : PAYMENTS_STARTED,
+      // Месяца не из вариантов поле не показало бы, а долг сохранился бы с ним. Наступивший месяц первого платежа
+      // (платежи уже идут) и месяц позже вариантов (условия из адреса, часы перевели назад) заменяет вариант
+      // по умолчанию.
+      startMonth: startOptions.find(({ id }) => id === initial.startMonth)?.id ?? PAYMENTS_STARTED,
       type: initial.type ?? 'credit',
     },
     // Ошибки появляются после ухода из поля или при отправке, дальше обновляются при вводе.

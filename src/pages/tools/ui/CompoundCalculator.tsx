@@ -12,13 +12,27 @@ import { SliderField } from '~/shared/ui/slider-field'
 
 import { useCalculatorStore } from '../model/store'
 
+// Обработчики полей объявлены вне компонента: ссылка на них не меняется, и поле с прежним значением не
+// перерисовывается на каждом шаге соседнего слайдера (memo в AmountField и SliderField).
+const { update } = useCalculatorStore.getState()
+const setInitial = (initial: number): void => {
+  update('compound', { initial })
+}
+const setMonthly = (monthly: number): void => {
+  update('compound', { monthly })
+}
+const setPeriod = (period: number): void => {
+  update('compound', { period })
+}
+const setRate = (rate: number): void => {
+  update('compound', { rate })
+}
+
 export function CompoundCalculator() {
   const { t } = useTranslation()
   const fmt = useFormatters()
   const amountLabel = (label: string): string => `${label}, ${t('common.currency')}`
-  const years = (count: number): string => t('common.years', { count })
   const { initial, monthly, period, rate } = useCalculatorStore((s) => s.compound)
-  const update = useCalculatorStore((s) => s.update)
 
   const points = useMemo(
     () => compoundGrowth({ annualRate: rate, initial, monthly, years: period }),
@@ -27,13 +41,13 @@ export function CompoundCalculator() {
   const last = points.at(-1) ?? { balance: 0, contributed: 0 }
   const doubling = ruleOf72(rate)
   // При нулевой ставке деньги не удваиваются никогда: срок не называется.
-  const doublingYears = Number.isFinite(doubling) ? years(Math.round(doubling)) : null
+  const doublingYears = Number.isFinite(doubling) ? fmt.years(Math.round(doubling)) : null
 
   return (
     <>
       <Card>
         <Card.Header>
-          <Card.Description>{t('tools.after', { years: years(period) })}</Card.Description>
+          <Card.Description>{t('tools.after', { years: fmt.years(period) })}</Card.Description>
         </Card.Header>
         <Card.Content className="gap-4">
           <MoneyFigure durationMs={400} value={last.balance} />
@@ -57,18 +71,14 @@ export function CompoundCalculator() {
           label={amountLabel(t('tools.initial'))}
           max={200_000_000}
           min={0}
-          onChange={(value) => {
-            update('compound', { initial: value })
-          }}
+          onChange={setInitial}
           value={initial}
         />
         <AmountField
           label={amountLabel(t('tools.monthly'))}
           max={20_000_000}
           min={0}
-          onChange={(value) => {
-            update('compound', { monthly: value })
-          }}
+          onChange={setMonthly}
           value={monthly}
         />
         <SliderField
@@ -76,20 +86,16 @@ export function CompoundCalculator() {
           label={t('tools.rate')}
           max={30}
           min={0}
-          onChange={(value) => {
-            update('compound', { rate: value })
-          }}
+          onChange={setRate}
           step={0.5}
           value={rate}
         />
         <SliderField
-          format={years}
+          format={fmt.years}
           label={t('tools.term')}
           max={30}
           min={1}
-          onChange={(value) => {
-            update('compound', { period: value })
-          }}
+          onChange={setPeriod}
           step={1}
           value={period}
         />

@@ -89,6 +89,23 @@ test.for([
   await expect.element(field).toHaveValue(shown)
 })
 
+// «Готово» на экранной клавиатуре (Enter) скрывает её, но фокус остаётся в поле: без исправления поле показывало бы
+// одну сумму, а результат под ним был бы посчитан по другой.
+test.for([
+  { shown: '1 000 000', typed: '5000000' },
+  { shown: '10 000', typed: '5' },
+  { shown: '500 000', typed: '' },
+])('shows the allowed value when Enter is pressed in the field ("$typed" → $shown)', async ({ shown, typed }) => {
+  const screen = await render(<StatefulField />)
+  const field = screen.getByRole('textbox', { name: 'Сумма, сум' })
+
+  await field.fill(typed)
+  await userEvent.keyboard('{Enter}')
+
+  await expect.element(field).toHaveValue(shown)
+  await expect.element(field).toHaveFocus()
+})
+
 // Группировка меняет длину текста: курсор не должен уходить в конец, иначе правка в середине суммы сбивается.
 test.for([
   { caret: 3, expected: '100 000', expectedCaret: 1, name: 'deleting a digit in the middle' },
@@ -104,6 +121,21 @@ test.for([
 
   await expect.element(field).toHaveValue(expected)
   expect(input.selectionStart).toBe(expectedCaret)
+})
+
+// Delete перед пробелом между разрядами удаляет только пробел, и группировка возвращает его на место: без переноса
+// курсора за пробел клавиша ничего не меняла бы, сколько её ни нажимай.
+test('deletes the next digit when Delete is pressed before a separator', async () => {
+  const screen = await render(<StatefulField />)
+  const field = screen.getByRole('textbox', { name: 'Сумма, сум' })
+  await field.fill('1500000')
+  const input = field.element() as HTMLInputElement
+  input.setSelectionRange(1, 1)
+
+  await userEvent.keyboard('{Delete}{Delete}')
+
+  await expect.element(field).toHaveValue('100 000')
+  expect(input.selectionStart).toBe(1)
 })
 
 test('shows the allowed range', async () => {

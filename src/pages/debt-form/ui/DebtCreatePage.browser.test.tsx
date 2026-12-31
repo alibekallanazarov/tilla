@@ -29,10 +29,11 @@ async function renderCreatePage(from: string) {
         createRoute({ component: DebtsScreen, getParentRoute: () => debtsRoute, path: '/' }),
         createRoute({ component: DebtCreatePage, getParentRoute: () => debtsRoute, path: '/new' }),
       ]),
+      createRoute({ component: ToolsScreen, getParentRoute: () => rootRoute, path: '/tools' }),
     ]),
   })
 
-  // Toast.Provider — как в RootLayout: на главном экране тост предлагает отменить создание.
+  // Toast.Provider — как в RootLayout: на главном экране и в калькуляторе тост предлагает отменить создание.
   return render(
     <>
       <RouterProvider router={router} />
@@ -52,19 +53,27 @@ async function submitDebt(): Promise<void> {
   await page.getByRole('button', { name: 'Добавить долг' }).click()
 }
 
+function ToolsScreen() {
+  return <h1>Tools</h1>
+}
+
 beforeEach(() => {
   vi.setSystemTime(new Date(2026, 11, 7))
   toast.clear()
   useDebtStore.getState().reset()
 })
 
-// На главном экране новый долг виден лишь по изменившимся суммам: тост называет результат и даёт его отменить.
-test('returns home and offers to undo the new debt', async () => {
-  const screen = await renderCreatePage('/')
+// На главном экране и в калькуляторе новый долг виден лишь по изменившимся суммам: тост называет результат и даёт
+// его отменить.
+test.for([
+  { from: '/', heading: 'Home', name: 'home' },
+  { from: '/tools', heading: 'Tools', name: 'to the calculators' },
+])('returns $name and offers to undo the new debt', async ({ from, heading }) => {
+  const screen = await renderCreatePage(from)
 
   await submitDebt()
 
-  await expect.element(screen.getByRole('heading', { name: 'Home' })).toBeVisible()
+  await expect.element(screen.getByRole('heading', { name: heading })).toBeVisible()
   await expect.element(screen.getByText('Долг добавлен')).toBeVisible()
   expect(useDebtStore.getState().debts).toHaveLength(1)
 
@@ -81,5 +90,7 @@ test('returns to the list without a toast', async () => {
 
   await expect.element(screen.getByRole('heading', { name: 'Debts' })).toBeVisible()
   expect(useDebtStore.getState().debts).toHaveLength(1)
-  await expect.element(screen.getByText('Долг добавлен')).not.toBeInTheDocument()
+  // Тост появился бы со следующей отрисовкой после возврата: проверка ждёт её.
+  await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
+  expect(screen.getByRole('alertdialog').query()).toBeNull()
 })

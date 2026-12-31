@@ -1,5 +1,6 @@
 import { Toast, toast } from '@heroui/react'
 import { createMemoryHistory, createRootRoute, createRoute, createRouter, RouterProvider } from '@tanstack/react-router'
+import i18n from 'i18next'
 import { beforeEach, expect, onTestFinished, test, vi } from 'vitest'
 import { render } from 'vitest-browser-react'
 import { page, userEvent } from 'vitest/browser'
@@ -110,17 +111,29 @@ test('says that the rate is not set', async () => {
 // Самый большой остаток — 12 цифр: на узком экране он помещается в ширину, а не вылезает за край.
 // Страница здесь без контейнера экрана RootLayout (px-4): 288px — ширина её содержимого на экране 320px. Она задана
 // странице, а не окну: полоса прокрутки тестового браузера отнимает место, а на телефоне лежит поверх экрана.
-test('fits the largest balance on a narrow screen', async () => {
+// На узбекском валюта и подписи строк длиннее.
+test.for([
+  { currency: 'сум', language: 'ru' },
+  { currency: 'soʻm', language: 'uz' },
+])('fits the largest balance on a narrow screen ($language)', async ({ currency, language }) => {
+  await i18n.changeLanguage(language)
   await page.viewport(320, 640)
-  // 414×896 — размер окна тестов по умолчанию.
-  onTestFinished(() => page.viewport(414, 896))
+  onTestFinished(async () => {
+    await i18n.changeLanguage('ru')
+    // 414×896 — размер окна тестов по умолчанию.
+    await page.viewport(414, 896)
+  })
   const { screen } = await renderDetailsPage(addDebt({ endMonth: '2057-12', payment: 999_999_999 }))
   screen.container.style.width = '288px'
 
   const figure = screen.getByText('370 999 999 629', { exact: false }).element().closest('p')
 
-  await expect.poll(() => figure?.textContent.replaceAll(/\s/gu, '')).toBe('370999999629сум')
+  await expect.poll(() => figure?.textContent.replaceAll(/\s/gu, '')).toBe(`370999999629${currency}`)
   expect(figure?.scrollWidth).toBeLessThanOrEqual(figure?.clientWidth ?? 0)
+  // Строки с платежом и датами тоже не шире страницы.
+  const rows = [...screen.container.querySelectorAll('dl > div')]
+  expect(rows).toHaveLength(4)
+  expect(rows.filter((row) => row.scrollWidth > row.clientWidth)).toStrictEqual([])
 })
 
 test('tells what to do when the payments have ended', async () => {
@@ -157,6 +170,23 @@ test('deletes the debt at once and returns it to its place on undo', async () =>
 
   await expect.poll(() => useDebtStore.getState().debts.map((d) => d.lender)).toStrictEqual(['Друг', 'Банк', 'Магазин'])
   expect(useDebtStore.getState().debts[1]?.id).toBe(debtId)
+})
+
+test('deletes the debt from the keyboard', async () => {
+  const { screen } = await renderDetailsPage(addDebt())
+  const edit = screen.getByRole('link', { name: 'Изменить долг' })
+  await expect.element(edit).toBeVisible()
+
+  // От ссылки правки до удаления два шага: записать платёж, удалить.
+  edit.element().focus()
+  await userEvent.keyboard('{Tab}{Tab}')
+  await expect.element(screen.getByRole('button', { name: 'Удалить долг' })).toHaveFocus()
+
+  await userEvent.keyboard('{Enter}')
+
+  await expect.element(screen.getByRole('heading', { name: 'Debts' })).toBeVisible()
+  await expect.element(screen.getByText('Долг удалён')).toBeVisible()
+  expect(useDebtStore.getState().debts).toStrictEqual([])
 })
 
 // Удалённый раньше ухода долг показался бы здесь как «Долг не найден».
@@ -324,6 +354,35 @@ test('records the last payment after its day', async () => {
 
   await expect.element(screen.getByRole('status')).toHaveTextContent('Платёж этого месяца записан в бюджет.')
   expect(transactions()).toMatchObject([{ date: '2027-02-10' }])
+})
+
+// Экран открыли в последнем месяце платежей, а кнопку нажали уже в следующем: платежа по графику в нём нет.
+test('does not record a payment when the last month ended on the open screen', async () => {
+  vi.setSystemTime(new Date(2027, 1, 28, 23, 59))
+  const { screen } = await renderDetailsPage(addDebt({ endMonth: '2027-02' }))
+  const record = screen.getByRole('button', { name: 'Записать платёж в бюджет' })
+  await expect.element(record).toBeVisible()
+  vi.setSystemTime(new Date(2027, 2, 1, 0, 1))
+
+  await record.click()
+
+  await expect.element(record).not.toBeInTheDocument()
+  await expect.element(screen.getByRole('heading', { level: 1 })).toHaveFocus()
+  expect(transactions()).toHaveLength(0)
+})
+
+// Платёж записывается сегодняшним числом, уже в новом месяце: сообщение о нём сменяет кнопку.
+test('shows the payment recorded after a new month began on the open screen', async () => {
+  vi.setSystemTime(new Date(2027, 1, 28, 23, 59))
+  const { screen } = await renderDetailsPage(addDebt())
+  const record = screen.getByRole('button', { name: 'Записать платёж в бюджет' })
+  await expect.element(record).toBeVisible()
+  vi.setSystemTime(new Date(2027, 2, 1, 0, 1))
+
+  await record.click()
+
+  await expect.element(screen.getByRole('status')).toHaveFocus()
+  expect(transactions()).toMatchObject([{ date: '2027-03-01' }])
 })
 
 test('keeps the recorded payment when the debt is deleted', async () => {

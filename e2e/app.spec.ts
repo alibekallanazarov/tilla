@@ -1,4 +1,4 @@
-import type { Page } from '@playwright/test'
+import type { Locator, Page } from '@playwright/test'
 
 import { uz } from '../src/shared/config/i18n/resources/uz.ts'
 import { submitDebt } from './debts.ts'
@@ -7,6 +7,14 @@ import { expect, EXPECTS_PAGE_ERRORS, test } from './fixtures.ts'
 // Ключ i18n на экране означает отсутствующий или пустой перевод. Разделы берутся из самого словаря.
 const SECTIONS = Object.keys(uz).filter((key) => typeof uz[key as keyof typeof uz] === 'object')
 const RAW_I18N_KEY = new RegExp(`\\b(${SECTIONS.join('|')})\\.[a-z][a-zA-Z]+`)
+
+// Считает в калькуляторе рассрочку: цена 3 000 000 сум, платёж 300 000 сум в месяц на срок по умолчанию.
+async function calculateInstallment(page: Page) {
+  await page.getByRole('navigation').getByRole('link', { name: 'Hisoblar' }).click()
+  await page.getByRole('tab', { name: 'Nasiya' }).click()
+  await page.getByRole('textbox', { name: 'Naqd narx, soʻm' }).fill('3000000')
+  await page.getByRole('textbox', { name: 'Oylik toʻlov, soʻm' }).fill('300000')
+}
 
 // Добавляет долг с карточки «Долги» на главной: форма возвращает на главный экран.
 async function createDebt(page: Page, lender: string) {
@@ -29,6 +37,32 @@ async function createGoal(page: Page, title: string, target: string, saved = '')
   }
 
   await page.getByRole('button', { name: 'Maqsad yaratish' }).click()
+}
+
+// Удаляет все данные в настройках, куда ведёт ссылка главного экрана: после подтверждения открывается главный экран.
+async function deleteAllData(page: Page) {
+  await page.getByRole('link', { name: 'Sozlamalar' }).click()
+  await page.getByRole('button', { name: 'Barcha maʼlumotlarni oʻchirish' }).click()
+  await page
+    .getByRole('alertdialog', { name: 'Barcha maʼlumotlar oʻchirilsinmi?' })
+    .getByRole('button', { name: 'Barcha maʼlumotlarni oʻchirish' })
+    .click()
+  await expect(page.getByRole('heading', { level: 1, name: 'Tilla' })).toBeVisible()
+}
+
+// Прокручивает список, открывает его запись и возвращается кнопкой «Назад»: список остаётся на том же месте.
+// Кнопка «Назад» есть только на вложенном экране, поэтому её нажатие ждёт, пока запись откроется.
+async function expectSamePlaceAfterBack(page: Page, record: Locator, top: number) {
+  const heading = await page.getByRole('heading', { level: 1 }).textContent()
+  await page.evaluate(`scrollTo(0, ${String(top)})`)
+  expect(await page.evaluate('scrollY')).toBe(top)
+
+  // Клик из DOM: клик Playwright прокрутил бы список к ссылке.
+  await record.dispatchEvent('click')
+  await page.getByRole('button', { name: 'Orqaga' }).click()
+
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(heading ?? '')
+  await expect.poll(() => page.evaluate('scrollY')).toBe(top)
 }
 
 // Строки сбережений в списке бюджета: пополнение цели записывается туда как расход на сбережения.
@@ -105,6 +139,10 @@ test.describe('core flows (browser mode, Uzbek by default)', () => {
       await settings.click()
       const retry = page.getByRole('button', { name: 'Qayta urinish' })
       await expect(retry).toBeVisible()
+      // Ссылка с фокусом исчезла вместе с экраном: фокус переходит на заголовок экрана ошибки, а не на <body>.
+      // Проверка здесь, а не в browser-тесте: в StrictMode эффект страницы ошибки выполняется дважды и переносит
+      // фокус сам, а в production-сборке — один раз.
+      await expect(page.getByRole('heading', { level: 1, name: 'Ekran ochilmadi' })).toBeFocused()
 
       await context.setOffline(false)
       await retry.click()
@@ -134,15 +172,38 @@ test.describe('core flows (browser mode, Uzbek by default)', () => {
     await page.goto('/')
     await page.getByRole('navigation').getByRole('link', { name: 'Darslar' }).click()
     await expect(page.getByRole('heading', { level: 1, name: 'Darslar' })).toBeVisible()
-    await page.evaluate('scrollTo(0, 400)')
 
-    // Клик из DOM: клик Playwright прокрутил бы список к ссылке.
-    await page.getByRole('main').getByRole('link').last().dispatchEvent('click')
-    await expect(page.getByRole('button', { name: 'Testni boshlash' })).toBeAttached()
+    await expectSamePlaceAfterBack(page, page.getByRole('main').getByRole('link').last(), 400)
+  })
 
-    await page.getByRole('button', { name: 'Orqaga' }).click()
-    await expect(page.getByRole('heading', { level: 1, name: 'Darslar' })).toBeAttached()
-    await expect.poll(() => page.evaluate('scrollY')).toBe(400)
+  // Позицию восстанавливает роутер, но только если список сразу рисуется той же высоты: операции и цели берутся
+  // из хранилища. Экран ниже обычного, чтобы список из нескольких записей прокручивался.
+  test('returns to the same place of the operations list with the Back button', async ({ page }) => {
+    await page.setViewportSize({ height: 480, width: 412 })
+    await page.goto('/')
+    await page.getByRole('link', { name: 'Operatsiya qoʻshish' }).click()
+    await page.getByRole('textbox', { name: 'Summa, soʻm' }).fill('1250000')
+    await page.getByRole('button', { name: 'Saqlash' }).click()
+    await expect(page.getByText('1 250 000 soʻm', { exact: true })).toBeVisible()
+    // Тост о сохранении оставляет под экраном место, которое пропадает вместе с ним. После перезагрузки тоста
+    // нет, и высота списка до перехода и после возврата одна.
+    await page.reload()
+    await page.getByRole('navigation').getByRole('link', { name: 'Byudjet' }).click()
+    const operation = page.getByRole('link', { name: /1 250 000 soʻm/ })
+    await expect(operation).toBeVisible()
+
+    await expectSamePlaceAfterBack(page, operation, 100)
+  })
+
+  test('returns to the same place of the goals list with the Back button', async ({ page }) => {
+    await page.setViewportSize({ height: 320, width: 412 })
+    await page.goto('/')
+    for (const title of ['Safar', 'Telefon', 'Toʻy']) {
+      await createGoal(page, title, '1000000')
+    }
+    await expect(page.getByRole('heading', { level: 1, name: 'Maqsadlar' })).toBeVisible()
+
+    await expectSamePlaceAfterBack(page, page.getByRole('link', { name: /Telefon/ }), 100)
   })
 
   // WCAG 2.4.11: элемент в фокусе не прячется под панелью вкладок, страница прокручивается с учётом её высоты.
@@ -398,11 +459,7 @@ test.describe('core flows (browser mode, Uzbek by default)', () => {
   // нагрузка от дохода по умолчанию, 300 тыс. из 8 млн — 4%.
   test('shows the yearly rate and the debt load of an installment', async ({ page }) => {
     await page.goto('/')
-    await page.getByRole('navigation').getByRole('link', { name: 'Hisoblar' }).click()
-    await page.getByRole('tab', { name: 'Nasiya' }).click()
-
-    await page.getByRole('textbox', { name: 'Naqd narx, soʻm' }).fill('3000000')
-    await page.getByRole('textbox', { name: 'Oylik toʻlov, soʻm' }).fill('300000')
+    await calculateInstallment(page)
 
     await expect(page.getByText('35,1%', { exact: true })).toBeVisible()
     await expect(page.getByText('600 000 soʻm', { exact: true })).toBeVisible()
@@ -413,10 +470,7 @@ test.describe('core flows (browser mode, Uzbek by default)', () => {
   // Условия рассрочки переходят из расчёта в форму долга: вручную остаются только кредитор и день платежа.
   test('adds a calculated installment to the debts and returns to its calculator', async ({ page }) => {
     await page.goto('/')
-    await page.getByRole('navigation').getByRole('link', { name: 'Hisoblar' }).click()
-    await page.getByRole('tab', { name: 'Nasiya' }).click()
-    await page.getByRole('textbox', { name: 'Naqd narx, soʻm' }).fill('3000000')
-    await page.getByRole('textbox', { name: 'Oylik toʻlov, soʻm' }).fill('300000')
+    await calculateInstallment(page)
 
     await page.getByRole('link', { name: 'Qarzlarga qoʻshish' }).click()
     await expect(page.getByRole('heading', { level: 1, name: 'Yangi qarz' })).toBeVisible()
@@ -442,6 +496,24 @@ test.describe('core flows (browser mode, Uzbek by default)', () => {
     await debts.click()
     await page.getByRole('link', { name: /Doʻkon/ }).click()
     await expect(page.getByText('300 000 soʻmdan 12 ta toʻlov')).toBeVisible()
+  })
+
+  // «Назад» из формы, открытой из калькулятора, возвращает в него: расчёт на месте, а долг не добавлен.
+  test('leaves the form of a calculated debt with Back without adding it', async ({ page }) => {
+    await page.goto('/')
+    await calculateInstallment(page)
+    await page.getByRole('link', { name: 'Qarzlarga qoʻshish' }).click()
+    await page.getByRole('textbox', { name: 'Kimga qarzdorsiz' }).fill('Doʻkon')
+
+    await page.getByRole('button', { name: 'Orqaga' }).click()
+
+    await expect(page.getByRole('tab', { name: 'Nasiya' })).toHaveAttribute('aria-selected', 'true')
+    await expect(page.getByRole('textbox', { name: 'Naqd narx, soʻm' })).toHaveValue('3 000 000')
+    await expect(page.getByRole('link', { name: /Joriy qarzlar boʻyicha toʻlovlar/ })).toHaveCount(0)
+    // Без долгов карточка главного экрана ведёт сразу к форме, а не к списку.
+    await page.getByRole('navigation').getByRole('link', { name: 'Asosiy' }).click()
+    await expect(page.getByRole('link', { name: 'Qarz qoʻshish' })).toBeVisible()
+    await expect(page.getByRole('link', { name: 'Qarzlarga' })).toHaveCount(0)
   })
 
   // Вне Telegram язык не берётся из браузера: без выбора пользователя приложение открывается на узбекском.
@@ -612,19 +684,48 @@ test.describe('core flows (browser mode, Uzbek by default)', () => {
     await page.getByRole('textbox', { name: 'Summa, soʻm' }).fill('1250000')
     await page.getByRole('button', { name: 'Saqlash' }).click()
 
-    await page.getByRole('link', { name: 'Sozlamalar' }).click()
-    await page.getByRole('button', { name: 'Barcha maʼlumotlarni oʻchirish' }).click()
-    await page
-      .getByRole('alertdialog', { name: 'Barcha maʼlumotlar oʻchirilsinmi?' })
-      .getByRole('button', { name: 'Barcha maʼlumotlarni oʻchirish' })
-      .click()
+    await deleteAllData(page)
 
-    await expect(page.getByRole('heading', { level: 1, name: 'Tilla' })).toBeVisible()
     await expect(page.getByText('1 250 000 soʻm', { exact: true })).toBeHidden()
 
     await page.reload()
     // Приложение отрисовывается после чтения хранилища: без ожидания заголовка проверка прошла бы до отрисовки.
     await expect(page.getByRole('heading', { level: 1, name: 'Tilla' })).toBeVisible()
     await expect(page.getByText('1 250 000 soʻm', { exact: true })).toBeHidden()
+  })
+
+  // Черновые расчёты живут, пока открыто приложение, и на устройстве не сохраняются: удаление всех данных их
+  // не очищает (AGENTS.md, «Данные»).
+  test('keeps calculator drafts after all data is deleted', async ({ page }) => {
+    await page.goto('/')
+    await calculateInstallment(page)
+    await page.getByRole('navigation').getByRole('link', { name: 'Asosiy' }).click()
+
+    await deleteAllData(page)
+
+    await page.getByRole('navigation').getByRole('link', { name: 'Hisoblar' }).click()
+    await expect(page.getByRole('tab', { name: 'Nasiya' })).toHaveAttribute('aria-selected', 'true')
+    await expect(page.getByRole('textbox', { name: 'Naqd narx, soʻm' })).toHaveValue('3 000 000')
+    await expect(page.getByRole('textbox', { name: 'Oylik toʻlov, soʻm' })).toHaveValue('300 000')
+  })
+
+  // То же с суммой сверх платежей в подсказке, какой долг гасить первым: она видна снова, когда долгов опять два.
+  test('keeps the extra amount of the payoff advice after all data is deleted', async ({ page }) => {
+    const extra = page.getByRole('textbox', { name: 'Oylik toʻlovlarga qoʻshimcha, soʻm' })
+    const addTwoDebts = async () => {
+      await createDebt(page, 'Bank')
+      await page.getByRole('link', { name: 'Qarzlarga' }).click()
+      await submitDebt(page, 'Mikromoliya', { rate: '24' })
+    }
+    await page.goto('/')
+    await addTwoDebts()
+    await extra.fill('1000000')
+    await page.getByRole('button', { name: 'Orqaga' }).click()
+
+    await deleteAllData(page)
+
+    await expect(page.getByRole('link', { name: 'Qarzlarga' })).toHaveCount(0)
+    await addTwoDebts()
+    await expect(extra).toHaveValue('1 000 000')
   })
 })

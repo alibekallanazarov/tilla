@@ -1,11 +1,15 @@
 import { createMemoryHistory, createRootRoute, createRoute, createRouter, RouterProvider } from '@tanstack/react-router'
 import i18n from 'i18next'
-import { beforeEach, expect, onTestFinished, test } from 'vitest'
+import { beforeEach, expect, onTestFinished, test, vi } from 'vitest'
 import { render } from 'vitest-browser-react'
 import { page, userEvent } from 'vitest/browser'
 
+import { formatAmountInput } from '~/shared/lib/format'
+
 import { useCalculatorStore } from '../model/store'
 import { ToolsPage } from './ToolsPage'
+
+vi.mock(import('~/shared/lib/format'), { spy: true })
 
 beforeEach(() => {
   useCalculatorStore.getState().reset()
@@ -142,6 +146,63 @@ test('shares the typed income between the loan and installment calculators', asy
 
   await expect.element(screen.getByRole('tabpanel')).toHaveAccessibleName('Рассрочка')
   await expect.element(income).toHaveValue('9 000 000')
+})
+
+// На каждом шаге слайдера калькулятор считает результат заново. Поля сумм при этом не менялись: если бы они
+// перерисовывались вместе с ним, шаг на среднем телефоне шёл бы почти вдвое дольше, и результат отставал бы
+// от бегунка.
+test.for([
+  { tab: 'Вклад', term: '1 год' },
+  { tab: 'Инфляция', term: '1 год' },
+  { tab: 'Кредит', term: '3 месяца' },
+  { tab: 'Рассрочка', term: '1 месяц' },
+])('does not render the amount fields again when the term slider moves ($tab)', async ({ tab, term }) => {
+  const screen = await renderToolsPage()
+  await screen.getByRole('tab', { name: tab }).click()
+  const slider = screen.getByRole('slider', { name: 'Срок' })
+  await expect.element(slider).toBeVisible()
+  slider.element().focus()
+  const callsBefore = vi.mocked(formatAmountInput).mock.calls.length
+
+  await userEvent.keyboard('{Home}')
+
+  await expect.element(slider).toHaveAttribute('aria-valuetext', term)
+  expect(vi.mocked(formatAmountInput).mock.calls).toHaveLength(callsBefore)
+})
+
+// Соседний слайдер на шаге тоже не меняется. SliderField на каждой своей отрисовке заново ставит полю
+// aria-valuetext, поэтому запись об изменении этого атрибута — признак отрисовки: у сдвинутого слайдера она есть,
+// у соседнего её нет. Двигается каждый из двух слайдеров: valueText и названия срока передаются только слайдеру
+// срока, и соседним он бывает, когда двигается ставка. В рассрочке слайдер один.
+test.for(
+  ['Вклад', 'Инфляция', 'Кредит'].flatMap((tab) => [
+    { index: 0, moved: 'rate', tab },
+    { index: 1, moved: 'term', tab },
+  ]),
+)('does not render the neighbouring slider again when the $moved slider moves ($tab)', async ({ index, tab }) => {
+  const screen = await renderToolsPage()
+  await screen.getByRole('tab', { name: tab }).click()
+  await expect.element(screen.getByRole('slider', { name: 'Срок' })).toBeVisible()
+  // Ставка стоит перед сроком.
+  const sliders = [...screen.container.querySelectorAll<HTMLInputElement>('input[type="range"]')]
+  const rendered = new Set<Node>()
+  const observer = new MutationObserver((records) => {
+    for (const record of records) {
+      rendered.add(record.target)
+    }
+  })
+  onTestFinished(() => {
+    observer.disconnect()
+  })
+  for (const slider of sliders) {
+    observer.observe(slider, { attributeFilter: ['aria-valuetext'] })
+  }
+  sliders[index]?.focus()
+
+  await userEvent.keyboard('{Home}')
+
+  expect(sliders).toHaveLength(2)
+  await expect.poll(() => sliders.filter((slider) => rendered.has(slider))).toStrictEqual([sliders[index]])
 })
 
 test('switches calculators from the keyboard', async () => {

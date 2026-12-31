@@ -5,7 +5,7 @@ import { persist } from 'zustand/middleware'
 
 import { keyValueStorage, StorageTimeoutError } from '~/shared/lib/telegram'
 
-import { getStorageFailure, retryFailedWrites, safePersist } from './persist'
+import { getStorageFailure, retryFailedWrites, safePersist, subscribeToStorageFailure } from './persist'
 
 const STORAGE_KEY = 'tilla-test-items'
 
@@ -323,10 +323,78 @@ describe('safePersist', () => {
     await expect.poll(getStorageFailure).toBe('write')
 
     add('second')
-    retryFailedWrites()
+    void retryFailedWrites()
 
     await expect.poll(getStorageFailure).toBeUndefined()
     expect(localStorage.getItem(STORAGE_KEY)).toContain('second')
+  })
+
+  // Не записались два стора: предупреждение одно на оба, и «Повторить» пишет последнее состояние каждого,
+  // а не только первого.
+  test('retries the failed writes of every store', async () => {
+    const otherKey = 'tilla-test-other-items'
+    const useOtherStore = createItemsStore(otherKey)
+    await useItemsStore.persist.rehydrate()
+    await useOtherStore.persist.rehydrate()
+    vi.spyOn(console, 'error').mockImplementation(() => undefined)
+    const setItem = vi
+      .spyOn(keyValueStorage, 'setItem')
+      .mockRejectedValueOnce(new Error('Client error'))
+      .mockRejectedValueOnce(new Error('Client error'))
+    onTestFinished(() => {
+      useOtherStore.persist.clearStorage()
+    })
+    useItemsStore.getState().add('first')
+    useOtherStore.getState().add('second')
+    await expect.poll(() => setItem.mock.settledResults.length).toBe(2)
+    expect(getStorageFailure()).toBe('write')
+    expect(localStorage.getItem(otherKey)).toBeNull()
+
+    void retryFailedWrites()
+
+    await expect.poll(getStorageFailure).toBeUndefined()
+    expect(localStorage.getItem(STORAGE_KEY)).toBe(JSON.stringify({ state: { items: ['first'] }, version: 1 }))
+    expect(localStorage.getItem(otherKey)).toBe(JSON.stringify({ state: { items: ['second'] }, version: 1 }))
+  })
+
+  // Один стор не прочитал запись, другой не записался и после «Повторить»: предупреждение говорит о записи, пока
+  // она не пройдёт. Ни новый неудачный повтор, ни новое несохранённое изменение не возвращают текст о чтении даже
+  // на мгновение: несохранённое осталось, и скринридер озвучил бы подменённый текст.
+  test('keeps warning about the write that retry did not save until it is saved', async () => {
+    const useOtherStore = createItemsStore('tilla-test-other-items')
+    await useItemsStore.persist.rehydrate()
+    vi.spyOn(console, 'error').mockImplementation(() => undefined)
+    vi.spyOn(keyValueStorage, 'getItem').mockRejectedValueOnce(new Error('DeviceStorage did not answer'))
+    onTestFinished(() => {
+      useOtherStore.persist.clearStorage()
+    })
+    await useOtherStore.persist.rehydrate()
+    // Клиент отклоняет запись, два повтора и запись следующего изменения.
+    const setItem = vi.spyOn(keyValueStorage, 'setItem')
+    for (let attempt = 0; attempt < 4; attempt += 1) {
+      setItem.mockRejectedValueOnce(new Error('Client error'))
+    }
+    useItemsStore.getState().add('first')
+    await expect.poll(() => setItem.mock.settledResults).toHaveLength(1)
+    await retryFailedWrites()
+    expect(getStorageFailure()).toBe('write')
+    const shown: unknown[] = []
+    onTestFinished(
+      subscribeToStorageFailure(() => {
+        shown.push(getStorageFailure())
+      }),
+    )
+
+    await retryFailedWrites()
+    useItemsStore.getState().add('second')
+    await expect.poll(() => setItem.mock.settledResults).toHaveLength(4)
+
+    expect(shown).toStrictEqual([])
+    expect(getStorageFailure()).toBe('write')
+
+    useItemsStore.getState().add('third')
+
+    await expect.poll(getStorageFailure).toBe('read')
   })
 
   // localStorage переполнен: он отказывает сразу, и неудачный повтор снова ждёт следующего нажатия. Отказов
@@ -342,7 +410,7 @@ describe('safePersist', () => {
     }
 
     useItemsStore.getState().add('new')
-    retryFailedWrites()
+    void retryFailedWrites()
 
     expect(setItem).toHaveBeenCalledTimes(2)
     expect(getStorageFailure()).toBe('write')

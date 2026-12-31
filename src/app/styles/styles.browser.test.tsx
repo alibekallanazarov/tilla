@@ -1,4 +1,4 @@
-import { AlertDialog, Input, InputGroup, Select, Tabs } from '@heroui/react'
+import { AlertDialog, Card, Input, InputGroup, ListBox, Select, Tabs, Typography } from '@heroui/react'
 import { expect, test } from 'vitest'
 import { render } from 'vitest-browser-react'
 
@@ -61,7 +61,7 @@ test('repeats every light color in the dark palette', () => {
   expect(dark).toStrictEqual(colorsOf(':root').filter((name) => !SHARED_COLORS.includes(name)))
 })
 
-// У вкладок и полей HeroUI нет пропса size: высоту для пальца задаёт слой components (WCAG 2.5.5).
+// У вкладок, полей и пунктов списка HeroUI нет пропса size: высоту для пальца задаёт слой components (WCAG 2.5.5).
 test('makes tabs and fields at least 44px high', async () => {
   const screen = await render(
     <>
@@ -79,6 +79,11 @@ test('makes tabs and fields at least 44px high', async () => {
           <Select.Value />
         </Select.Trigger>
       </Select>
+      <ListBox aria-label="Варианты">
+        <ListBox.Item id="option" textValue="Вариант">
+          Вариант
+        </ListBox.Item>
+      </ListBox>
     </>,
   )
   const controls = [
@@ -86,10 +91,53 @@ test('makes tabs and fields at least 44px high', async () => {
     screen.getByRole('textbox', { name: 'Поле' }),
     screen.getByRole('group'),
     screen.getByRole('button'),
+    screen.getByRole('option'),
   ]
 
   for (const control of controls) {
     await expect.element(control).toBeVisible()
     expect(control.element().getBoundingClientRect().height).toBeGreaterThanOrEqual(44)
+  }
+})
+
+const DISPLAY_TYPEFACE = 'Wix Madefor Display Variable'
+
+// Заголовки экранов и крупные числа набраны отдельной гарнитурой, остальной текст — системным шрифтом (AGENTS.md,
+// «Тема»). Шрифт лежит локально: файлы для букв обоих языков и цифр загружаются, иначе браузер молча взял бы
+// системный шрифт из того же списка font-family.
+test('sets screen headings and large numbers in the display typeface and the rest in the system font', async () => {
+  const screen = await render(
+    <>
+      <Typography.Heading level={1}>Бюджет</Typography.Heading>
+      <p className="font-display">1 250 000</p>
+      <p>Текст</p>
+    </>,
+  )
+  const typefaceOf = (text: string) => getComputedStyle(screen.getByText(text).element()).fontFamily
+
+  const loaded = await document.fonts.load(`600 1rem "${DISPLAY_TYPEFACE}"`, 'Бюджет Byudjet 1 250 000')
+
+  expect(typefaceOf('Бюджет')).toMatch(new RegExp(`^"${DISPLAY_TYPEFACE}"`))
+  expect(typefaceOf('1 250 000')).toMatch(new RegExp(`^"${DISPLAY_TYPEFACE}"`))
+  expect(typefaceOf('Текст')).not.toContain(DISPLAY_TYPEFACE)
+  expect(new Set(loaded.map(({ status }) => status))).toStrictEqual(new Set(['loaded']))
+})
+
+// Секции Telegram плоские (AGENTS.md, «Тема»): у карточки и поля нет тени, иерархию задаёт контраст фона.
+// Тень в index.css не `none`, а прозрачная, поэтому видимой считается тень с любым другим цветом.
+test('draws cards and fields flat, without a shadow', async () => {
+  const screen = await render(
+    <Card aria-label="Карточка" role="group">
+      <Input aria-label="Поле" />
+    </Card>,
+  )
+  const visibleShadowsOf = (surface: Element) =>
+    getComputedStyle(surface)
+      .boxShadow.split(/,\s*(?=rgb)/)
+      .filter((shadow) => shadow !== 'none' && !shadow.startsWith('rgba(0, 0, 0, 0)'))
+
+  for (const surface of [screen.getByRole('group'), screen.getByRole('textbox')]) {
+    await expect.element(surface).toBeVisible()
+    expect(visibleShadowsOf(surface.element())).toStrictEqual([])
   }
 })

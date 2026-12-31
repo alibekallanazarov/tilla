@@ -12,11 +12,14 @@ const PLOT_SIZE = 100
 // Верх оси с удобной половиной: 338 млн → 400 млн, тогда деления 0 / 200 / 400, а не 169,1 / 338,3. Ступени 2,5 нет:
 // подписи сокращены до десятых, и половина 2,5 млрд, 1,25 млрд, подписалась бы как «1,3 млрд».
 const NICE_STEPS = [1, 1.2, 1.5, 2, 3, 4, 5, 6, 8, 10] as const
+// До этого верха ступени не годятся: подписи меньше тысячи — целые сумы, и половина верха 3 или 15 (1,5 и 7,5)
+// подписалась бы как «2» и «8». Такой верх округляется до чётного числа сумов.
+const EVEN_TOP_LIMIT = 20
 
 // Диаграмма с накоплением: вложенные деньги (accent) и начисленные проценты (success) по годам.
 export function GrowthChart({ formatAxis, label, points }: Readonly<GrowthChartProps>) {
   const top = Math.max(0, ...points.map((p) => p.balance))
-  // Без денег верх оси условный (1): его половина 0,5 подписалась бы как «1», поэтому подписан только 0.
+  // Без денег верх оси условный: подписан только 0.
   const isEmpty = top === 0
   const max = niceCeil(Math.max(1, top))
   const lastYear = points.at(-1)?.year ?? 1
@@ -89,6 +92,10 @@ export function GrowthChart({ formatAxis, label, points }: Readonly<GrowthChartP
 }
 
 function niceCeil(value: number): number {
+  if (value < EVEN_TOP_LIMIT) {
+    return Math.ceil(value / 2) * 2
+  }
+
   const magnitude = 10 ** Math.floor(Math.log10(value))
 
   return (NICE_STEPS.find((step) => step * magnitude >= value) ?? 10) * magnitude

@@ -15,26 +15,53 @@ interface SafePersistConfig<State, Persisted> {
 // Сбой хранилища: стор не прочитал запись ('read') или не смог её записать ('write').
 type StorageFailure = 'read' | 'write'
 
+// Сбой одного стора; 'retry' — запись не сохранилась и после нажатия «Повторить». Отметка остаётся, пока запись
+// стора не пройдёт или её не удалят: новый отказ её не понижает.
+type StoreFailure = 'retry' | StorageFailure
+
 // Сбои по ключам сторов и подписчики на их изменение (useSyncExternalStore в RootLayout).
-const failures = new Map<string, StorageFailure>()
+const failures = new Map<string, StoreFailure>()
 const listeners = new Set<() => void>()
 // Последняя несохранённая запись каждого стора: «Повторить» пишет её ещё раз.
 const failedWrites = new Map<string, () => void>()
 
-// Сбой, о котором нужно сказать пользователю. Несчитанная запись важнее: такой стор работает с пустым
-// состоянием и ничего не сохраняет, пока его запись не удалят (clearStorage).
+// Сбой, о котором нужно сказать пользователю. Несчитанная запись важнее несохранённой: такой стор работает с пустым
+// состоянием и ничего не сохраняет, пока его запись не удалят (clearStorage). Важнее неё только запись, которая
+// не сохранилась и после «Повторить»: из-за неё нажатие не перезапустило приложение, и с прежним текстом о чтении
+// оно ничего не изменило бы на экране.
 export function getStorageFailure(): StorageFailure | undefined {
-  const values = [...failures.values()]
+  const values = new Set(failures.values())
 
-  return values.includes('read') ? 'read' : values[0]
+  if (values.has('read') && !values.has('retry')) {
+    return 'read'
+  }
+
+  return values.size > 0 ? 'write' : undefined
 }
 
-// Пишет ещё раз записи, которые не сохранились. Обходится копия: localStorage отказывает сразу, неудачный повтор
-// тут же возвращается в failedWrites, и обход самого Map не закончился бы.
-export function retryFailedWrites(): void {
+// Записи, исход которых ещё неизвестен: DeviceStorage отвечает не сразу.
+const writesInProgress = new Set<Promise<void>>()
+
+// Ждёт исхода всех записей, в том числе начатых за время ожидания.
+const settleWrites = (): Promise<void> =>
+  writesInProgress.size === 0 ? Promise.resolve() : Promise.all(writesInProgress).then(settleWrites)
+
+// Пишет ещё раз записи, которые не сохранились, и сообщает, сохранилось ли всё: перезапуск до исхода записи
+// оборвал бы её. Обходится копия: localStorage отказывает сразу, неудачный повтор тут же возвращается
+// в failedWrites, и обход самого Map не закончился бы.
+export function retryFailedWrites(): Promise<boolean> {
   for (const write of [...failedWrites.values()]) {
     write()
   }
+
+  return settleWrites().then(() => {
+    // Не сохранились и повторённые записи, и те, что ещё шли в момент нажатия и повторены не были.
+    for (const name of failedWrites.keys()) {
+      setFailure(name, 'retry')
+    }
+
+    return failedWrites.size === 0
+  })
 }
 
 // Опции `persist` из Zustand, общие для всех сторов:
@@ -95,7 +122,12 @@ export function safePersist<State, Persisted>({
         failedWrites.set(name, () => {
           write(text)
         })
-        setFailure(name, 'write')
+
+        // После неудачного «Повторить» отказ не возвращает стор к 'write': иначе при сбое чтения у другого стора
+        // предупреждение снова заговорило бы о чтении, хотя несохранённое осталось.
+        if (failures.get(name) !== 'retry') {
+          setFailure(name, 'write')
+        }
       }
 
       // Клиент ответил позже таймаута: если запись прошла, предупреждение снимается.
@@ -109,7 +141,9 @@ export function safePersist<State, Persisted>({
 
     // localStorage бросает ошибку сразу, DeviceStorage отклоняет промис.
     try {
-      Promise.resolve(enqueue(save)).then(onSuccess, onError)
+      const outcome = Promise.resolve(enqueue(save)).then(onSuccess, onError)
+      writesInProgress.add(outcome)
+      void outcome.then(() => writesInProgress.delete(outcome))
     } catch (error) {
       onError(error)
     }
@@ -213,7 +247,7 @@ function reportError(error: unknown): void {
   }
 }
 
-function setFailure(name: string, failure: StorageFailure | undefined): void {
+function setFailure(name: string, failure: StoreFailure | undefined): void {
   if (failures.get(name) === failure) {
     return
   }

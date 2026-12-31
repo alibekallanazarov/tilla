@@ -2,6 +2,8 @@ import { useEffect, useEffectEvent } from 'react'
 
 import { backButton, mainButton, settingsButton } from '@tma.js/sdk-react'
 
+import { prefersReducedMotion } from '~/shared/lib/motion'
+
 import { isTelegramEnv } from './environment'
 
 interface MainButtonOptions {
@@ -66,8 +68,9 @@ export function useMainButton(options: MainButtonOptions | null, onClick: () => 
       return
     }
 
-    // Клиенты до Bot API 7.10 игнорируют параметр эффекта блеска.
-    mainButton.setParams({ hasShineEffect, isVisible: true, text })
+    // Клиенты до Bot API 7.10 игнорируют параметр эффекта блеска. Блеск — анимация клиента: при уменьшении
+    // анимаций её не просят, как и свои анимации приложения.
+    mainButton.setParams({ hasShineEffect: hasShineEffect && !prefersReducedMotion(), isVisible: true, text })
   }, [hasShineEffect, isNative, text])
 
   return isNative && hasButton

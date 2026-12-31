@@ -9,19 +9,23 @@ import { useTransactionStore } from '~/entities/transaction'
 import { useFormatters } from '~/shared/config'
 import { monthKeyOf, todayIso } from '~/shared/lib/date'
 import { haptic } from '~/shared/lib/telegram'
+import { focusScreenHeading } from '~/shared/ui/screen-header'
 import { showUndoToast } from '~/shared/ui/undo-toast'
 
 import { hasPaymentThisMonth, isPaymentRecorded } from '../lib/payment'
 
 interface DebtPaymentProps {
   debt: Debt
+  // Дата экрана устарела: он перерисовывается с сегодняшней.
+  onDateChange: () => void
+  // Дата, по которой отрисован экран (YYYY-MM-DD).
+  today: string
 }
 
 // Платёж этого месяца: кнопка записывает его в расходы бюджета, а после записи её заменяет сообщение.
-export function DebtPayment({ debt }: Readonly<DebtPaymentProps>) {
+export function DebtPayment({ debt, onDateChange, today }: Readonly<DebtPaymentProps>) {
   const { t } = useTranslation()
   const fmt = useFormatters()
-  const today = todayIso()
   const isRecorded = useTransactionStore((s) => isPaymentRecorded(s.transactions, debt.id, today))
 
   // «Отменить» относится к этому экрану: при уходе с него тост закрывается. Сам он остался бы висеть
@@ -48,6 +52,20 @@ export function DebtPayment({ debt }: Readonly<DebtPaymentProps>) {
   const recordPayment = (): void => {
     const { addTransaction, removeTransaction, transactions } = useTransactionStore.getState()
     const date = todayIso()
+
+    // Экран мог остаться открытым до другого дня: платёж записывается сегодняшним числом, и экран показывает
+    // этот день. Иначе сообщение о платеже нового месяца не сменило бы кнопку.
+    if (date !== today) {
+      onDateChange()
+    }
+
+    // В новом месяце платежа по графику может не быть: записывать нечего. Кнопка исчезает вместе с фокусом,
+    // он переходит на заголовок экрана.
+    if (!hasPaymentThisMonth(debt, date)) {
+      focusScreenHeading()
+
+      return
+    }
 
     // Второе нажатие до отрисовки сообщения (двойное касание) записало бы платёж ещё раз.
     if (isPaymentRecorded(transactions, debt.id, date)) {

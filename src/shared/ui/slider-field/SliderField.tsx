@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef } from 'react'
+import { memo, useLayoutEffect, useRef } from 'react'
 
 import { Label, Slider } from '@heroui/react'
 
@@ -18,7 +18,7 @@ interface SliderFieldProps {
 }
 
 // Slider из HeroUI с подписью и текущим значением.
-export function SliderField({
+function SliderFieldView({
   format,
   label,
   max,
@@ -61,3 +61,8 @@ export function SliderField({
     </Slider>
   )
 }
+
+// memo: калькулятор перерисовывается на каждом шаге любого слайдера, а поле с прежними значением, подписью
+// и функциями — нет (на среднем телефоне это около половины времени шага). Поэтому format, onChange и valueText
+// передаются с постоянной ссылкой.
+export const SliderField = memo(SliderFieldView)

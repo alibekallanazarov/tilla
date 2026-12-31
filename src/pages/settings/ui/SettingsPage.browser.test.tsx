@@ -26,7 +26,7 @@ test('shows the theme choice inside Telegram', async () => {
   await expect.element(screen.getByRole('radiogroup', { name: 'Тема' })).toBeVisible()
 })
 
-test.for(['cbu.uz', 'lex.uz'])('opens the site of a source (%s)', async (site) => {
+test.for(['cbu.uz', 'lex.uz', 'stat.uz'])('opens the site of a source (%s)', async (site) => {
   vi.mocked(openExternalLink).mockReturnValue()
   const screen = await renderSettings()
 

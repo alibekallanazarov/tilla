@@ -22,12 +22,13 @@ export function goalProgress(goal: Pick<Goal, 'saved' | 'target'>): number {
   return goal.saved >= goal.target ? 1 : Math.min(goal.saved / goal.target, MAX_UNREACHED_PROGRESS)
 }
 
-// Сколько месяцев осталось и какое нужно пополнение в месяц, округлённое вверх (см. `PLAN_SIGNIFICANT_DIGITS`).
+// Сколько месяцев осталось и какое нужно пополнение в месяц, округлённое вверх (см. `PLAN_SIGNIFICANT_DIGITS`),
+// но не больше остатка: за месяц до срока план — весь остаток, и округление сделало бы его больше самой цели.
 export function monthlyNeeded(goal: Pick<Goal, 'deadline' | 'saved' | 'target'>, today = todayIso()) {
   const months = monthsBetween(monthKeyOf(today), goal.deadline)
   const exact = requiredMonthlySaving(goal.target, goal.saved, months)
 
-  return { months, perMonth: roundUpPlan(exact) }
+  return { months, perMonth: Math.min(roundUpPlan(exact), Math.max(0, goal.target - goal.saved)) }
 }
 
 function roundUpPlan(amount: number): number {

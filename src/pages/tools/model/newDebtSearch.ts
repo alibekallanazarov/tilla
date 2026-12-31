@@ -3,15 +3,15 @@ import { MAX_DEBT_RATE, type Debt } from '~/entities/debt'
 import { monthKeyOf, shiftMonth, todayIso } from '~/shared/lib/date'
 import { roundDecimal } from '~/shared/lib/format'
 
-export type NewDebtSearch = ReturnType<typeof newDebtSearch>
-
-interface CalculatedDebt {
+export interface CalculatedDebt {
   months: number
   payment: number
   // Годовая ставка в процентах; null, когда переплаты нет.
   rate: null | number
   type: Debt['type']
 }
+
+export type NewDebtSearch = ReturnType<typeof newDebtSearch>
 
 // Параметры формы нового долга (/debts/new) из расчёта. Первый платёж — в следующем месяце: без startMonth форма
 // посчитала бы лишний, если день платежа в этом месяце ещё не прошёл.

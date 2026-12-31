@@ -7,7 +7,11 @@ import { page, userEvent } from 'vitest/browser'
 import { useProgressStore, XP } from '~/entities/progress'
 import { useTransactionStore } from '~/entities/transaction'
 
+import { formatMonthName } from '~/shared/lib/date'
+
 import { TransactionForm } from './TransactionForm'
+
+vi.mock(import('~/shared/lib/date'), { spy: true })
 
 beforeEach(() => {
   toast.clear()
@@ -177,6 +181,40 @@ test('confirms with undo only an edit that moves the operation to another month'
   await expect.poll(() => useTransactionStore.getState().transactions).toStrictEqual([transaction])
 })
 
+// Платёж по долгу: по debtId экран долга узнаёт, записан ли платёж месяца. Форма о связи не знает, но правка
+// её не стирает, и отмена переноса возвращает платёж в свой месяц вместе с ней.
+test('keeps the link to the debt when a payment is edited and when the move is undone', async () => {
+  vi.setSystemTime(new Date(2026, 11, 11))
+  useTransactionStore.getState().addTransaction({
+    amount: 500_000,
+    categoryId: 'loan',
+    date: '2026-12-05',
+    debtId: 'debt',
+    note: 'Банк',
+    type: 'expense',
+  })
+  const [payment] = useTransactionStore.getState().transactions
+  const screen = await render(
+    <>
+      <TransactionForm onSuccess={vi.fn()} transaction={payment} />
+      <Toast.Provider />
+    </>,
+  )
+
+  await screen.getByRole('textbox', { name: 'Сумма, сум' }).fill('450000')
+  await screen.getByRole('button', { exact: false, name: 'Месяц' }).click()
+  await screen.getByRole('option', { name: 'Ноябрь' }).click()
+  await screen.getByRole('button', { name: 'Сохранить' }).click()
+
+  await expect
+    .poll(() => useTransactionStore.getState().transactions)
+    .toStrictEqual([{ ...payment, amount: 450_000, date: '2026-11-05' }])
+
+  await screen.getByRole('button', { name: 'Отменить' }).click()
+
+  await expect.poll(() => useTransactionStore.getState().transactions).toStrictEqual([payment])
+})
+
 test('shows no toast for an edit within the same month', async () => {
   useTransactionStore
     .getState()
@@ -198,7 +236,9 @@ test('shows no toast for an edit within the same month', async () => {
     expect(onSuccess).toHaveBeenCalledOnce()
   })
   expect(useTransactionStore.getState().transactions[0]?.date).toBe('2026-01-16')
-  await expect.element(screen.getByRole('button', { name: 'Отменить' })).not.toBeInTheDocument()
+  // Тост появился бы со следующей отрисовкой после сохранения: проверка ждёт её, иначе она прошла бы и с тостом.
+  await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
+  expect(screen.getByRole('alertdialog').query()).toBeNull()
 })
 
 // Шаблон радиогруппы (WAI-ARIA APG): Tab попадает на выбранный вариант, стрелки в любом направлении выбирают
@@ -260,6 +300,19 @@ test('returns the chosen category when the type is switched back', async () => {
 })
 
 const SAVINGS_HINT = 'Накопления цели от этой операции не изменятся. Пополняйте цель на её экране.'
+
+// Выбор категории меняет только плитки. Перерисовка всей формы собирала бы заново и три списка даты: на среднем
+// телефоне плитка отзывалась бы на касание заметно позже.
+test('does not render the date lists again when a category is chosen', async () => {
+  const screen = await render(<TransactionForm onSuccess={vi.fn()} />)
+  await expect.element(screen.getByRole('radio', { name: 'Продукты' })).toBeChecked()
+  const callsBefore = vi.mocked(formatMonthName).mock.calls.length
+
+  await screen.getByText('Транспорт, такси').click()
+
+  await expect.element(screen.getByRole('radio', { name: 'Транспорт, такси' })).toBeChecked()
+  expect(vi.mocked(formatMonthName).mock.calls).toHaveLength(callsBefore)
+})
 
 test('says that a savings operation does not change goals', async () => {
   const screen = await render(<TransactionForm onSuccess={vi.fn()} />)

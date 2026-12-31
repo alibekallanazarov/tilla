@@ -1,6 +1,6 @@
-import { useEffect, useRef, useSyncExternalStore, type PropsWithChildren } from 'react'
+import { useEffect, useRef, useState, useSyncExternalStore, type PropsWithChildren } from 'react'
 
-import { Alert, Button, I18nProvider, Toast, toastQueue } from '@heroui/react'
+import { Alert, Button, I18nProvider, Spinner, Toast, toastQueue } from '@heroui/react'
 import { Outlet, useMatches, useNavigate, useRouter } from '@tanstack/react-router'
 import { TanStackRouterDevtools } from '@tanstack/react-router-devtools'
 import { useTranslation } from 'react-i18next'
@@ -40,8 +40,13 @@ export function RootErrorLayout() {
   const goBack = useGoBack('/')
   useBackButton(goBack)
 
-  // RootLayout после неё монтируется заново и смены экрана не видит: фокус с исчезнувшей кнопки переносится здесь.
-  useEffect(() => focusScreenHeading, [])
+  // Страница ошибки заменяет RootLayout целиком, и смены экрана он не видит ни при её появлении, ни после неё
+  // (он монтируется заново): фокус с исчезнувшей ссылки или кнопки оба раза переносится здесь.
+  useEffect(() => {
+    focusScreenHeading()
+
+    return focusScreenHeading
+  }, [])
 
   return (
     <RootShell>
@@ -81,21 +86,25 @@ export function RootLayout() {
   // Пока чанк экрана грузится дольше defaultPendingMs, путь уже новый, но в main только RoutePending без h1:
   // фокус ждёт, пока экран отрисуется.
   const mainRef = useRef<HTMLElement>(null)
-  const shownPathname = useRef(pathname)
   const isPending = useMatches({ select: (matches) => matches.at(-1)?.status === 'pending' })
+  // Путь экрана, который отрисован; null, пока вместо него индикатор загрузки. После индикатора любой экран
+  // отрисован заново, а фокус уже на <body>: и тот, с которого уходили (кнопка «Назад» во время загрузки, путь
+  // прежний), и первый после «Повторить» на странице ошибки (с индикатора RootLayout тогда начинает).
+  const screenPath = isPending ? null : pathname
+  const shownPath = useRef(screenPath)
   useEffect(() => {
-    if (isPending || shownPathname.current === pathname) {
+    if (shownPath.current === screenPath) {
       return
     }
 
-    shownPathname.current = pathname
+    shownPath.current = screenPath
 
-    if (document.activeElement === document.body) {
+    if (screenPath !== null && document.activeElement === document.body) {
       const screen = mainRef.current
       const target = screen?.querySelector<HTMLElement>('[data-autofocus]') ?? screen?.querySelector('h1')
       target?.focus({ preventScroll: true })
     }
-  }, [isPending, pathname])
+  }, [screenPath])
 
   const navigate = useNavigate()
   const hasSettingsButton = useSettingsButton(() => {
@@ -117,6 +126,9 @@ export function RootLayout() {
   const storageFailure = useSyncExternalStore(subscribeToStorageFailure, getStorageFailure)
   // Предупреждение исчезает вместе с кнопкой «Повторить», на которой стоял фокус.
   useEffect(() => (storageFailure ? focusScreenHeading : undefined), [storageFailure])
+  // В Telegram повторная запись ждёт ответа клиента до нескольких секунд: кнопка показывает ожидание, иначе
+  // до ответа экран не менялся бы, и нажатие выглядело бы несработавшим.
+  const [isRetrying, setIsRetrying] = useState(false)
 
   return (
     <RootShell>
@@ -133,7 +145,10 @@ export function RootLayout() {
       >
         {/* Данные не прочитались (приложение работает с пустым состоянием и ничего не сохраняет) или изменения
             не записались (пропадут после закрытия): пользователь должен об этом знать. Повтор чтения —
-            перезапуск, повтор записи — та же запись ещё раз. */}
+            перезапуск, повтор записи — та же запись ещё раз. При сбое чтения одного стора мог не записаться
+            и другой: его запись повторяется до перезапуска, а перезапуск ждёт её исхода. Пока она не прошла,
+            перезапуска нет: изменения остались бы только в памяти и пропали бы. Предупреждение тогда говорит
+            о записи, поэтому сбой чтения проверяется после повтора, а не по тексту на момент нажатия. */}
         {storageFailure && (
           <Alert className="mb-3" status="warning">
             <Alert.Indicator />
@@ -147,17 +162,30 @@ export function RootLayout() {
               </div>
               <Button
                 className="mt-2 self-start"
+                isPending={isRetrying}
                 onPress={() => {
-                  if (storageFailure === 'read') {
-                    globalThis.location.reload()
-                  } else {
-                    retryFailedWrites()
-                  }
+                  setIsRetrying(true)
+                  void retryFailedWrites()
+                    .then((isSaved) => {
+                      if (isSaved && getStorageFailure() === 'read') {
+                        globalThis.location.reload()
+                      }
+                    })
+                    .finally(() => {
+                      setIsRetrying(false)
+                    })
                 }}
                 size="lg"
                 variant="tertiary"
               >
-                {t('errors.retry')}
+                {/* Индикатор и состояние ожидания — как в документации HeroUI (button, «Loading»); подпись своя:
+                    встроенная у Spinner английская. */}
+                {({ isPending: isButtonPending }) => (
+                  <>
+                    {isButtonPending ? <Spinner aria-label={t('common.loading')} color="current" size="sm" /> : null}
+                    {t('errors.retry')}
+                  </>
+                )}
               </Button>
             </Alert.Content>
           </Alert>

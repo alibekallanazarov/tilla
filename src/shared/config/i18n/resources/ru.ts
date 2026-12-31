@@ -75,7 +75,7 @@ export const ru = {
     optional: 'Необязательно',
     save: 'Сохранить',
     undo: 'Отменить',
-    units: { billion: 'млрд', million: 'млн', thousand: 'тыс.' },
+    units: { billion: 'млрд', million: 'млн', thousand: 'тыс.', trillion: 'трлн' },
     year: 'Год',
     years_few: '{{count}} года',
     years_many: '{{count}} лет',
@@ -253,6 +253,7 @@ export const ru = {
       wantsOver: 'На желания ушло больше {{wants}} дохода',
     },
     level: 'Уровень {{level}}: {{title}}',
+    levelXp: '{{current}}/{{needed}} XP',
     nextLesson: 'Следующий урок, {{minutes}} мин',
     overspent: 'Перерасход в этом месяце',
     progressAria: 'Прогресс уровня',
@@ -286,6 +287,7 @@ export const ru = {
     startQuiz: 'Пройти тест',
     toLessons: 'К урокам',
     wrong: 'Неверно. Верный ответ: {{answer}}. ',
+    xp: '{{xp}} XP',
     xpEarned: '+{{xp}} XP',
   },
   levels: {
@@ -398,7 +400,7 @@ export const ru = {
     lenderMissing: 'Введите, кому вы должны',
     paymentDayMissing: 'Выберите день',
     // Граница — MAX_DEBT_PAYMENT в pages/debt-form/model/schema.ts.
-    paymentMax: 'Введите платёж меньше 1\u00a0млрд сум',
+    paymentMax: 'Введите платёж меньше 1\u00a0млрд\u00a0сум',
     rate: 'Введите ставку от 0 до 100',
     rateDecimals: 'Введите ставку с одним знаком после запятой',
     savedBelowTarget: 'Введите сумму меньше суммы цели',

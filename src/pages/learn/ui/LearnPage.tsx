@@ -8,6 +8,7 @@ import { useNextLesson } from '~/features/next-lesson'
 import { useLessons } from '~/entities/lesson'
 import { getLevel, isLessonPassed, LEVEL_TITLE_KEYS, useProgressStore } from '~/entities/progress'
 
+import { useFormatters } from '~/shared/config'
 import { IconTile, type Tone } from '~/shared/ui/icon-tile'
 import { ScreenHeader } from '~/shared/ui/screen-header'
 
@@ -16,6 +17,7 @@ const LESSON_ROW_CLASS_NAME = 'grid grid-cols-[auto_minmax(0,1fr)_auto] items-ce
 
 export function LearnPage() {
   const { t } = useTranslation()
+  const fmt = useFormatters()
   const lessons = useLessons()
   const lessonScores = useProgressStore((s) => s.lessonScores)
   const xp = useProgressStore((s) => s.xp)
@@ -33,7 +35,9 @@ export function LearnPage() {
             {t('home.level', { level: level.level, title: t(LEVEL_TITLE_KEYS[level.titleIndex]) })}
           </Card.Description>
         </Card.Header>
-        <p className="font-display text-figure leading-none font-semibold tracking-tight tabular-nums">{xp} XP</p>
+        <p className="font-display text-figure leading-none font-semibold tracking-tight tabular-nums">
+          {t('learn.xp', { xp: fmt.amount(xp) })}
+        </p>
         <ProgressBar aria-label={t('learn.levelProgress')} value={level.progress * 100}>
           <ProgressBar.Track>
             <ProgressBar.Fill />
