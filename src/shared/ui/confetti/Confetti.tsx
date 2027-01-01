@@ -18,7 +18,7 @@ export function Confetti() {
     })),
   )
 
-  // Упавшие частицы убираются: иначе они остались бы на экране в конце анимации.
+  // Слой убирается, когда упали все частицы: иначе он оставался бы поверх экрана, пока тот открыт.
   const [fallenCount, setFallenCount] = useState(0)
 
   if (prefersReducedMotion() || fallenCount === CONFETTI_COUNT) {

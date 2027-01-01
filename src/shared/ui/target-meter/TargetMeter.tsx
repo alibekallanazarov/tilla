@@ -17,10 +17,8 @@ interface TargetMeterProps {
 
 // Meter из HeroUI (величина в известном диапазоне) с риской цели.
 export function TargetMeter({ color, label, output, target, value, valueLabel }: Readonly<TargetMeterProps>) {
-  const clamped = Math.min(1, Math.max(0, value))
-
   return (
-    <Meter color={color} value={clamped * 100} valueLabel={valueLabel}>
+    <Meter color={color} value={value * 100} valueLabel={valueLabel}>
       <Label>{label}</Label>
       <Meter.Output className="tabular-nums">{output}</Meter.Output>
       <Meter.Track>

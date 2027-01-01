@@ -4,7 +4,7 @@ import { Label, ListBox, Select } from '@heroui/react'
 import { useTranslation } from 'react-i18next'
 
 import { useFormatters } from '~/shared/config'
-import { formatMonthName, MONTH_KEY_PATTERN } from '~/shared/lib/date'
+import { formatMonthName } from '~/shared/lib/date'
 import { useValidationMessage } from '~/shared/ui/field-error'
 
 type MonthPart = 'month' | 'year'
@@ -51,7 +51,8 @@ export function MonthPickerField({
 
   const minValue = toYearMonth(min)
   // Месяц раньше самого раннего не выбран: среди вариантов его нет (прошедший месяц сохранённой записи).
-  const selected = MONTH_KEY_PATTERN.test(value) && value >= min ? toYearMonth(value) : null
+  // Пустая строка при сравнении тоже раньше.
+  const selected = value >= min ? toYearMonth(value) : null
   // Пока месяц не выбран, первый выбор в любом списке достраивает его от самого раннего месяца.
   const base = selected ?? minValue
   const isMinYear = base.year === minValue.year

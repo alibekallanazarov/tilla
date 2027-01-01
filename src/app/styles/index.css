@@ -291,9 +291,13 @@
   }
 }
 
+/* Без transform: он применяется после rotate частицы (CSS Transforms, «Current Transformation Matrix»), и с */
+/* translateY() в нём она летела бы туда, куда повёрнута, вбок или вверх. А рядом с translate он не годится и для */
+/* поворота: при минификации Lightning CSS выбрасывает translate, и в сборке частица не падала бы. */
 @keyframes confetti-fall {
   to {
-    transform: translateY(105vh) rotate(720deg);
+    translate: 0 105vh;
+    rotate: 720deg;
     opacity: 0.8;
   }
 }
