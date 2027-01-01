@@ -43,10 +43,8 @@ jobs:
 
   # Сообщения коммитов — по руководству commitlint (https://commitlint.js.org/guides/ci-setup.html): хук commit-msg
   # обходится через git commit --no-verify, поэтому они проверяются и здесь. При push и ручном запуске проверяется
-  # последний коммит, в pull request — все его коммиты. Коммиты Dependabot пропускаются (условие для pull request —
-  # как в документации GitHub, а автор последнего коммита берётся из git: при ручном запуске в событии его нет):
-  # в их теле ссылки длиннее 100 символов, а это нарушает body-max-line-length. Merge-коммиты commitlint пропускает
-  # сам. Неверное сообщение коммита блокирует публикацию, как в ui-kit.
+  # последний коммит, в pull request — все его коммиты. Merge-коммиты commitlint пропускает сам. Неверное сообщение
+  # коммита блокирует публикацию, как в ui-kit.
   commitlint:
     runs-on: ubuntu-latest
     steps:
@@ -59,13 +57,13 @@ jobs:
         with:
           cache: true
       - if: github.event_name != 'pull_request'
-        run: test "$(git log -1 --format=%an)" = 'dependabot[bot]' || pnpm exec commitlint --last --verbose
+        run: pnpm exec commitlint --last --verbose
       - env:
           # Значения контекста передаются через переменные окружения, а не подставляются в команду (рекомендация GitHub
           # по безопасности скриптов).
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-        if: github.event_name == 'pull_request' && github.event.pull_request.user.login != 'dependabot[bot]'
+        if: github.event_name == 'pull_request'
         run: pnpm exec commitlint --from "$BASE_SHA" --to "$HEAD_SHA" --verbose
 
   # Публикация на Vercel: только из main и только после всех проверок. Проект Vercel не подключён к репозиторию через
@@ -151,8 +149,9 @@ jobs:
         with:
           cache: true
       # Chromium версии из pnpm-lock.yaml с системными зависимостями; кешировать браузеры Playwright
-      # не рекомендует (https://playwright.dev/docs/ci#caching-browsers).
-      - run: pnpm run browsers:install --with-deps
+      # не рекомендует (https://playwright.dev/docs/ci#caching-browsers). --only-shell: тесты идут без окна браузера,
+      # и полный Chromium не скачивается (https://playwright.dev/docs/browsers#chromium-headless-shell).
+      - run: pnpm run browsers:install --only-shell --with-deps
       - run: pnpm run test:e2e
       # HTML-отчёт нужен и тогда, когда тесты упали; хранится неделю, как артефакт сборки (по умолчанию 90 дней).
       - if: ${{ !cancelled() }}
@@ -192,8 +191,9 @@ jobs:
         with:
           cache: true
       # Chromium версии из pnpm-lock.yaml с системными зависимостями; кешировать браузеры Playwright
-      # не рекомендует (https://playwright.dev/docs/ci#caching-browsers).
-      - run: pnpm run browsers:install --with-deps
+      # не рекомендует (https://playwright.dev/docs/ci#caching-browsers). --only-shell: тесты идут без окна браузера,
+      # и полный Chromium не скачивается (https://playwright.dev/docs/browsers#chromium-headless-shell).
+      - run: pnpm run browsers:install --only-shell --with-deps
       - run: pnpm run test
 
 # Имя в списке проверок GitHub.
