@@ -37,6 +37,10 @@ const OFFICIALESE = [
 // Похвала: слово целиком в любом регистре. «Отличается» и «супермаркет» под шаблон не подпадают.
 const PRAISE = /(?<![\p{L}ʻʼ])(?:ajoyib|barakalla|ofarin|браво|молодец|молодцы|отлично|супер)(?![\p{L}ʻʼ])/iu
 
+const NBSP = '\u00a0'
+// Знак процента после числа, как у форматтеров приложения (shared/lib/format): «50 %» в русском, «50%» в узбекском.
+const PERCENT: Record<Locale, string> = { ru: `${NBSP}%`, uz: '%' }
+
 // Доля целым числом процентов, как в тексте: 0,5 → «50».
 const percentOf = (share: number): string => String(Math.round(share * 100))
 
@@ -135,8 +139,8 @@ describe('lessons content', () => {
         .find((lesson) => lesson.id === id)
         ?.quiz.map(({ correctIndex, options }) => options[correctIndex])
 
-    expect(answersOf('budget')).toContain(`${percentOf(RULE_50_30_20.savings)}%`)
-    expect(answersOf('credit')).toContain(`${percentOf(DSTI_LIMIT)}%`)
+    expect(answersOf('budget')).toContain(`${percentOf(RULE_50_30_20.savings)}${PERCENT[locale]}`)
+    expect(answersOf('credit')).toContain(`${percentOf(DSTI_LIMIT)}${PERCENT[locale]}`)
     expect(answersOf('emergency')).toContainEqual(
       expect.stringMatching(new RegExp(String.raw`^${String(MIN_FUND_MONTHS)}–\d`, 'u')),
     )
@@ -221,6 +225,16 @@ describe('lessons content', () => {
     expect(breakable).toStrictEqual([])
   })
 
+  // Иначе урок писал бы «50%», а калькулятор рядом «50 %» (AGENTS.md, «Тексты»).
+  test.for(LOCALES)('writes percents like the app formatters in %s', (locale) => {
+    const signs = textsOf(getLessons(locale)).flatMap(([path, text]) =>
+      Array.from(text.matchAll(/(?<=\d)\s*%/gu), ([sign]) => [path, sign]),
+    )
+
+    expect(signs).not.toHaveLength(0)
+    expect(signs.filter(([, sign]) => sign !== PERCENT[locale])).toStrictEqual([])
+  })
+
   test('has no officialese in Russian', () => {
     const texts = textsOf(getLessons('ru'))
 
@@ -232,9 +246,8 @@ describe('lessons content', () => {
 // с калькулятором. Условия примера взяты из текста урока; числа в обоих языках одинаковые (тест выше).
 describe('lesson examples', () => {
   const MILLION: Record<Locale, string> = { ru: 'млн', uz: 'mln' }
-  // Разряды и сокращение в тексте урока соединены неразрывным пробелом (тест «lets no number break across lines»).
-  const NBSP = '\u00a0'
-  // «Около 1,4 млн»: до десятых миллиона.
+  // «Около 1,4 млн»: до десятых миллиона. Разряды и сокращение в тексте урока соединены неразрывным пробелом (тест
+  // «lets no number break across lines»).
   const millions = (amount: number, locale: Locale): string =>
     `${String(Math.round(amount / 100_000) / 10).replace('.', ',')}${NBSP}${MILLION[locale]}`
   // «Около 533 000»: до тысяч.
@@ -261,7 +274,7 @@ describe('lesson examples', () => {
   test.for(LOCALES)('take the rate of an installment from its calculator (%s)', (locale) => {
     const rate = annuityRate(6_000_000, 600_000, 12) ?? Number.NaN
 
-    expect(textOf(locale, 'installment')).toContain(` ${String(Math.round(rate))}% `)
+    expect(textOf(locale, 'installment')).toContain(` ${String(Math.round(rate))}${PERCENT[locale]} `)
   })
 
   // Микрозайм 5 млн на год под 48% и под 24%: платёж и переплата по аннуитетному графику.

@@ -32,6 +32,12 @@ function nextButtonName(index: number, total: number): string {
   return index === total - 1 ? 'Показать результат' : 'Следующий вопрос'
 }
 
+// Текст варианта для toMatchTextContent: в тексте элемента он заменяет неразрывный пробел («50 %») обычным,
+// а в ожидаемой строке нет.
+function optionText(option = ''): string {
+  return option.replaceAll('\u00a0', ' ')
+}
+
 function QuizScreen() {
   return shown ? <LessonQuiz lesson={shown} onDone={onDone} onOpenLesson={onOpenLesson} /> : null
 }
@@ -197,14 +203,14 @@ test('marks wrong answers and grants no XP for a failed quiz', async () => {
 
     await expect
       .element(screen.getByRole('status'))
-      .toMatchTextContent(`Неверно. Верный ответ: ${question.options[question.correctIndex] ?? ''}.`)
+      .toMatchTextContent(`Неверно. Верный ответ: ${optionText(question.options[question.correctIndex])}.`)
     // Верный вариант и ошибочный выбор названы скрытым текстом, а не только цветом.
     await expect
       .element(screen.getByRole('button', { exact: false, name: 'верный ответ' }))
-      .toMatchTextContent(question.options[question.correctIndex] ?? '')
+      .toMatchTextContent(optionText(question.options[question.correctIndex]))
     await expect
       .element(screen.getByRole('button', { exact: false, name: 'ваш ответ, неверный' }))
-      .toMatchTextContent(question.options[wrongIndex] ?? '')
+      .toMatchTextContent(optionText(question.options[wrongIndex]))
 
     await screen.getByRole('button', { name: nextButtonName(index, quiz.length) }).click()
   }

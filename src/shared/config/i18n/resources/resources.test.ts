@@ -186,6 +186,20 @@ describe('dictionaries', () => {
     expect(breakable).toStrictEqual([])
   })
 
+  // Процент, набранный вручную, записан как у форматтеров (shared/lib/format): «50 %» с неразрывным пробелом в русском,
+  // «50%» в узбекском (AGENTS.md, «Тексты»).
+  test.for([
+    ['ru', ru, '\u00a0%'],
+    ['uz', uz, '%'],
+  ] as const)('%s writes percents like the formatters', ([, dictionary, percent]) => {
+    const signs = entriesOf(dictionary).flatMap(([key, text]) =>
+      Array.from(text.matchAll(/(?<=\d)\s*%/gu), ([sign]) => [key, sign]),
+    )
+
+    expect(signs).not.toHaveLength(0)
+    expect(signs.filter(([, sign]) => sign !== percent)).toStrictEqual([])
+  })
+
   // Кнопка называет действие («Создать цель») или место, куда ведёт («К урокам») (AGENTS.md, «Тексты»).
   test.for(DICTIONARIES)('%s has no label that is just «Done», «Next» or «OK»', ([, dictionary]) => {
     const vague = entriesOf(dictionary).filter(([, text]) => VAGUE_LABELS.includes(text.trim().toLowerCase()))
