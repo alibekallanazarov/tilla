@@ -1,5 +1,3 @@
-import { useRef } from 'react'
-
 import { Button } from '@heroui/react'
 import { getRouteApi, useRouter } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
@@ -25,11 +23,6 @@ export function TransactionEditPage() {
   const restoreTransaction = useTransactionStore((s) => s.restoreTransaction)
   const goBack = useGoBack('/budget')
   const router = useRouter()
-  // Экран уже закрывается удалением или сохранением. Второе нажатие до ухода (двойное касание, «Удалить»
-  // и кнопка Main «Сохранить») вернуло бы назад ещё раз, повторное удаление дало бы две отмены, а удаление
-  // после завершённого сохранения — удаление без намерения. Хук стоит до раннего возврата: порядок хуков
-  // не зависит от условий.
-  const isLeaving = useRef(false)
 
   if (!transaction) {
     return <NotFoundState text={t('editTransaction.notFoundText')} title={t('editTransaction.notFound')} />
@@ -37,15 +30,9 @@ export function TransactionEditPage() {
 
   // Удаление обратимо, поэтому без вопроса: тост называет результат и даёт вернуть операцию.
   const handleDelete = async (): Promise<void> => {
-    if (isLeaving.current) {
-      return
-    }
-
-    isLeaving.current = true
-
     // Операция удаляется после ухода с экрана: удалённая раньше операция успела бы отрисоваться здесь
-    // как «Операция не найдена». Если уже идёт другой переход (кнопка «Назад» Telegram), экран закрывает он,
-    // и операция остаётся.
+    // как «Операция не найдена». Если уже идёт другой переход (кнопка «Назад» Telegram, завершённое сохранение, первое
+    // из двух нажатий), экран закрывает он, и это нажатие ничего не удаляет.
     const left = waitForNavigation(router)
 
     if (!goBack()) {
@@ -74,15 +61,7 @@ export function TransactionEditPage() {
   return (
     <div className="flex flex-col gap-3">
       <ScreenHeader title={t('editTransaction.title')} />
-      <TransactionForm
-        onSuccess={() => {
-          if (!isLeaving.current) {
-            isLeaving.current = true
-            goBack()
-          }
-        }}
-        transaction={transaction}
-      >
+      <TransactionForm onSuccess={goBack} transaction={transaction}>
         <Button fullWidth onPress={() => void handleDelete()} size="lg" variant="danger-soft">
           {t('editTransaction.delete')}
         </Button>
