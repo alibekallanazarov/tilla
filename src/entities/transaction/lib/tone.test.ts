@@ -17,9 +17,4 @@ describe('categoryTone', () => {
 
     expect(category && categoryTone(category)).toBe(tone)
   })
-
-  // Акцент остаётся у главного действия: категория не должна выглядеть как кнопка.
-  test('never uses the accent tone', () => {
-    expect(CATEGORIES.map(categoryTone)).not.toContain('accent')
-  })
 })

@@ -9,13 +9,10 @@ import type { Goal } from '../model/types'
 const PLAN_SIGNIFICANT_DIGITS = 3
 const PLAN_MAX_STEP = 1000
 
-// До цели доля не больше 0,99: 99,6% округлились бы до «100%», хотя копить ещё нужно.
-const MAX_UNREACHED_PROGRESS = 0.99
-
 // Доля накопленного от 0 до 1; 1 — цель достигнута. Перевыполненная цель тоже 1: кольцо и его подпись
 // показывают не больше 100%.
 export function goalProgress(goal: Pick<Goal, 'saved' | 'target'>): number {
-  return goal.saved >= goal.target ? 1 : Math.min(goal.saved / goal.target, MAX_UNREACHED_PROGRESS)
+  return Math.min(1, goal.saved / goal.target)
 }
 
 // Сколько месяцев осталось и какое нужно пополнение в месяц, округлённое вверх (см. `PLAN_SIGNIFICANT_DIGITS`),

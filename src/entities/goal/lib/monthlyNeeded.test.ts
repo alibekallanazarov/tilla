@@ -67,9 +67,9 @@ describe('goalProgress', () => {
     expect(goalProgress({ saved: 50, target: 200 })).toBe(0.25)
   })
 
-  // 99,6% округлились бы до «100%», хотя копить ещё нужно.
-  test('caps progress at 0.99 before the target', () => {
-    expect(goalProgress({ saved: 996_000, target: 1_000_000 })).toBeCloseTo(0.99, 10)
+  // По единице экраны узнают достигнутую цель: пока не хватает хотя бы одного сума, доля меньше.
+  test('stays below 1 until the target is reached', () => {
+    expect(goalProgress({ saved: 999_999_999_998, target: 999_999_999_999 })).toBeLessThan(1)
   })
 
   test.for([1_000_000, 1_200_000])('reports a reached goal as 1 (%i saved)', (saved) => {

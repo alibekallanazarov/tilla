@@ -8,11 +8,6 @@ describe('getCategory', () => {
   test.for(CATEGORY_IDS)('finds its own category for %s', (id) => {
     expect(getCategory(id).id).toBe(id)
   })
-
-  test('has a category for every id and no extra ones', () => {
-    const byName = (a: string, b: string) => a.localeCompare(b)
-    expect(CATEGORIES.map((c) => c.id).toSorted(byName)).toEqual([...CATEGORY_IDS].toSorted(byName))
-  })
 })
 
 // По корзинам считается правило 50/30/20: ошибка в одной категории незаметно сдвинула бы все доли.

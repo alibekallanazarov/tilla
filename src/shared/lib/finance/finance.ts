@@ -132,7 +132,7 @@ export function compoundGrowth({ annualRate, initial, monthly, years }: Compound
 
 // Дифференцированный: равные доли основного долга; платежи со временем уменьшаются, переплата ниже.
 export function differentiatedSchedule(amount: number, annualRate: number, months: number): LoanSchedule {
-  const principalPart = months > 0 ? amount / months : 0
+  const principalPart = amount / months
 
   return buildSchedule(amount, months, (interest) => principalPart + interest, annualRate)
 }
@@ -179,7 +179,7 @@ function buildSchedule(
     const interest = remaining * rate
     // Последний платёж закрывает кредит точно и забирает накопленную погрешность округления.
     const principal = month === months ? remaining : nextPayment(interest) - interest
-    remaining = Math.max(0, remaining - principal)
+    remaining -= principal
     overpayment += interest
     paid += principal + interest
     payments.push({ interest: roundMoney(interest), payment: roundMoney(principal + interest) })
