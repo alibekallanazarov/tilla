@@ -242,7 +242,7 @@ describe('lessons content', () => {
   })
 })
 
-// Суммы в примерах считаются функциями shared/lib/finance (AGENTS.md, «Данные»): урок с прежним числом спорил бы
+// Суммы в примерах считаются функциями shared/lib/finance (docs/data.md): урок с прежним числом спорил бы
 // с калькулятором. Условия примера взяты из текста урока; числа в обоих языках одинаковые (тест выше).
 describe('lesson examples', () => {
   const MILLION: Record<Locale, string> = { ru: 'млн', uz: 'mln' }

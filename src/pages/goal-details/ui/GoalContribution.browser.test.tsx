@@ -267,7 +267,7 @@ test('undo restores the savings and removes the expense', async () => {
   expect(transactions()).toEqual([])
 })
 
-// Пополнение записывает операцию «Сбережения», но XP за операцию даёт только её форма (AGENTS.md, «Данные»):
+// Пополнение записывает операцию «Сбережения», но XP за операцию даёт только её форма (docs/data.md):
 // пополнение их не начисляет, и отмена не снимает.
 test('gives no XP for a top-up and takes none back on undo', async () => {
   useProgressStore.getState().addXp(XP.goalCreated)

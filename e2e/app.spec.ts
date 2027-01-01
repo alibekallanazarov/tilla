@@ -684,7 +684,7 @@ test.describe('core flows (browser mode, Uzbek by default)', () => {
   })
 
   // Черновые расчёты живут, пока открыто приложение, и на устройстве не сохраняются: удаление всех данных их
-  // не очищает (AGENTS.md, «Данные»).
+  // не очищает (docs/data.md).
   test('keeps calculator drafts after all data is deleted', async ({ page }) => {
     await page.goto('/')
     await calculateInstallment(page)

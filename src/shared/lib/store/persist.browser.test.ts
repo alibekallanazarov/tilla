@@ -51,7 +51,7 @@ describe('safePersist', () => {
     expect(useItemsStore.getState().items).toStrictEqual(['a'])
   })
 
-  // Миграций нет: увеличение version отбрасывает сохранённые данные (AGENTS.md, «Данные»), запись сразу
+  // Миграций нет: увеличение version отбрасывает сохранённые данные (docs/data.md), запись сразу
   // заменяется текущей версией, а ошибки в консоли нет.
   test('drops data saved with another version and replaces the record', async () => {
     localStorage.setItem(STORAGE_KEY, JSON.stringify({ state: { items: ['a'] }, version: 0 }))
