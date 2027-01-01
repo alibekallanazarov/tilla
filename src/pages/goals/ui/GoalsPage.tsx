@@ -25,7 +25,7 @@ export function GoalsPage() {
 
   return (
     <div className="flex flex-col gap-3">
-      <ScreenHeader hasBack={false} title={t('goals.title')} />
+      <ScreenHeader hasBack={false} title={t('tabs.goals')} />
       <Link className={buttonVariants({ fullWidth: true, size: 'lg' })} to="/goals/new">
         <Plus aria-hidden />
         {t('goals.add')}

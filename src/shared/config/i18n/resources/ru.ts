@@ -205,7 +205,6 @@ export const ru = {
     saved: 'Уже накоплено, сум',
     saveMonthly: 'Откладывайте <b>{{amount}}</b> в месяц. До срока {{months}}.',
     target: 'Сумма цели, сум',
-    title: 'Цели',
     until: 'Срок: {{month}}',
     withdrawAria: 'Снять сумму',
     withdrawn: 'Снято {{amount}}',
@@ -254,7 +253,6 @@ export const ru = {
     nextLesson: 'Следующий урок, {{minutes}} мин',
     overspent: 'Перерасход в этом месяце',
     savingsTitle: 'Сбережения',
-    settingsAria: 'Настройки',
     spent: 'Потрачено в этом месяце',
   },
   learn: {
@@ -378,7 +376,6 @@ export const ru = {
     rule72: 'Правило 72: при ставке {{rate}} деньги удваиваются примерно за <b>{{years}}</b>',
     rule72Zero: 'Правило 72: при ставке {{rate}} деньги не растут',
     term: 'Срок',
-    title: 'Расчёты',
     todayAmount: 'Сумма сегодня',
     totalPaid: 'Всего выплат',
     worth: '{{amount}} через {{years}} будут стоить как <b>{{real}}</b> сегодня',

@@ -27,7 +27,7 @@ export function ToolsPage() {
 
   return (
     <div className="flex flex-col gap-3">
-      <ScreenHeader hasBack={false} title={t('tools.title')} />
+      <ScreenHeader hasBack={false} title={t('tabs.tools')} />
       <Tabs
         onSelectionChange={(key) => {
           const next = tabs.find((tab) => tab.id === key)

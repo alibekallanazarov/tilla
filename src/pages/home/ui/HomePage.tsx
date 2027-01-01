@@ -165,7 +165,7 @@ export function HomePage() {
         </div>
         {isSettingsButtonAvailable() ? null : (
           <Link
-            aria-label={t('home.settingsAria')}
+            aria-label={t('settings.title')}
             className={buttonVariants({ isIconOnly: true, size: 'lg', variant: 'tertiary' })}
             to="/settings"
           >

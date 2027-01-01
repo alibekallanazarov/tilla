@@ -61,18 +61,16 @@ function partsOf(dictionary: unknown, pattern: RegExp): Record<string, Set<strin
   return parts
 }
 
-// Плюральные формы каждого ключа: { 'common.months': ['few', 'many', 'one', 'other'] }.
-function pluralForms(value: unknown, prefix = ''): Record<string, string[]> {
-  if (typeof value !== 'object' || value === null) {
-    const [, base = '', form] = /^(.*)_(zero|one|two|few|many|other)$/.exec(prefix) ?? []
+// Плюральные формы каждого ключа: { 'common.months': {'few', 'many', 'one', 'other'} }.
+function pluralForms(dictionary: unknown): Record<string, Set<string>> {
+  const forms: Record<string, Set<string>> = {}
 
-    return form ? { [base]: [form] } : {}
-  }
+  for (const [key] of entriesOf(dictionary)) {
+    const form = PLURAL_SUFFIX.exec(key)?.[1]
 
-  const forms: Record<string, string[]> = {}
-  for (const [key, nested] of Object.entries(value)) {
-    for (const [base, list] of Object.entries(pluralForms(nested, prefix ? `${prefix}.${key}` : key))) {
-      forms[base] = [...(forms[base] ?? []), ...list].toSorted((a, b) => a.localeCompare(b))
+    if (form) {
+      const keyForms = (forms[key.replace(PLURAL_SUFFIX, '')] ??= new Set())
+      keyForms.add(form)
     }
   }
 
@@ -94,11 +92,9 @@ describe('dictionaries', () => {
     expect(partsOf(uz, pattern)).toStrictEqual(partsOf(ru, pattern))
   })
 
-  // i18next выбирает форму по Intl.PluralRules: без нужной формы он показал бы ключ вместо текста.
+  // i18next выбирает форму по Intl.PluralRules: вместо недостающей формы он взял бы _other («5 месяца»).
   test.for(DICTIONARIES)('%s has every plural form of its language', ([locale, dictionary]) => {
-    const categories = new Intl.PluralRules(locale)
-      .resolvedOptions()
-      .pluralCategories.toSorted((a, b) => a.localeCompare(b))
+    const categories = new Set(new Intl.PluralRules(locale).resolvedOptions().pluralCategories)
     const forms = pluralForms(dictionary)
     const expected = Object.fromEntries(Object.keys(forms).map((key) => [key, categories]))
 

@@ -6,12 +6,12 @@ import { detectLocale, LOCALE_TAGS, toLocale, type Locale } from './locales'
 import { ru } from './resources/ru'
 import { uz } from './resources/uz'
 
-const resources = { ru: { translation: ru }, uz: { translation: uz } } as const
+const resources = { ru: { translation: ru }, uz: { translation: uz } }
 
 // Инициализирует i18next синхронно: словари лежат в бандле, init() подхватывает их сразу, бэкенд не нужен.
 // Язык: сохранённый выбор пользователя, иначе `language_code` из Telegram.
-// https://react.i18next.com/latest/using-with-hooks
-export function initI18n(telegramLanguageCode: string | undefined): typeof i18n {
+// https://www.i18next.com/react/react-native#bundled-translation-files
+export function initI18n(telegramLanguageCode: string | undefined): void {
   const effectiveLocale = (): Locale => useLanguageStore.getState().locale ?? detectLocale(telegramLanguageCode)
 
   // Язык страницы и её заголовок следуют языку интерфейса: так их читают скринридеры и браузер.
@@ -26,12 +26,9 @@ export function initI18n(telegramLanguageCode: string | undefined): typeof i18n 
     interpolation: { escapeValue: false },
     lng: effectiveLocale(),
     resources,
-    supportedLngs: ['ru', 'uz'],
   })
 
   useLanguageStore.subscribe(() => {
     void i18n.changeLanguage(effectiveLocale())
   })
-
-  return i18n
 }

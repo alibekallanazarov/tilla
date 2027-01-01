@@ -198,7 +198,6 @@ export const uz = {
     saved: 'Yigʻilgan, soʻm',
     saveMonthly: 'Har oy <b>{{amount}}</b> ajrating. Muddatgacha {{months}} bor.',
     target: 'Maqsad summasi, soʻm',
-    title: 'Maqsadlar',
     until: 'Muddat: {{month}}',
     withdrawAria: 'Summani yechish',
     withdrawn: '{{amount}} yechildi',
@@ -248,7 +247,6 @@ export const uz = {
     nextLesson: 'Keyingi dars, {{minutes}} daqiqa',
     overspent: 'Shu oydagi ortiqcha xarajat',
     savingsTitle: 'Jamgʻarma',
-    settingsAria: 'Sozlamalar',
     spent: 'Shu oyda sarflandi',
   },
   learn: {
@@ -378,7 +376,6 @@ export const uz = {
     rule72: '72 qoidasi: {{rate}} stavkada pul taxminan <b>{{years}}</b>da ikki baravar koʻpayadi',
     rule72Zero: '72 qoidasi: {{rate}} stavkada pul koʻpaymaydi',
     term: 'Muddat',
-    title: 'Hisoblar',
     todayAmount: 'Bugungi summa',
     totalPaid: 'Jami toʻlov',
     worth: '{{years}}dan keyin {{amount}} bugungi <b>{{real}}</b>ga teng boʻladi',
