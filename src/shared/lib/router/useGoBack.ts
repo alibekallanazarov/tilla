@@ -2,7 +2,7 @@ import { trimPathRight, useCanGoBack, useRouter, type LinkProps } from '@tanstac
 
 // Возвращает назад по истории; на первом экране возвращаться некуда, поэтому он заменяется на `fallback`.
 // Возвращает false, если возврат не начат: действие после него (удаление) тогда не выполняется.
-// https://tanstack.com/router/latest/docs/framework/react/api/router/useCanGoBackHook
+// https://tanstack.com/router/latest/docs/framework/react/api/router/useCanGoBack
 export function useGoBack(fallback: LinkProps['to']): () => boolean {
   const router = useRouter()
   const canGoBack = useCanGoBack()

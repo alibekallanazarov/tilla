@@ -67,7 +67,7 @@ export function retryFailedWrites(): Promise<boolean> {
 // Опции `persist` из Zustand, общие для всех сторов:
 // DeviceStorage из Telegram (или localStorage), ручная гидрация на старте, слияние с проверкой через Zod.
 // Своё хранилище вместо createJSONStorage: оно разбирает повреждённый JSON и сообщает о сбоях записи.
-// https://zustand.docs.pmnd.rs/middlewares/persist
+// https://zustand.docs.pmnd.rs/reference/middlewares/persist
 export function safePersist<State, Persisted>({
   name,
   partialize,
