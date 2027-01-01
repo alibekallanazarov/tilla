@@ -1,6 +1,6 @@
 # Конвейер GitHub Actions (https://docs.github.com/actions). Ключи упорядочены по алфавиту (yml/sort-keys
 # в tooling/eslint/json-yaml.js); шаги выполняются в порядке объявления. Действия закреплены по SHA коммита,
-# тег версии — в комментарии: только так версия действия неизменна
+# тег версии — в комментарии: тег можно передвинуть на другой коммит, а SHA — нет
 # (https://docs.github.com/actions/reference/security/secure-use#using-third-party-actions); их обновляет Dependabot
 # (.github/dependabot.yml).
 
@@ -151,7 +151,7 @@ jobs:
         with:
           cache: true
       # Chromium версии из pnpm-lock.yaml с системными зависимостями; кешировать браузеры Playwright
-      # не рекомендует (https://playwright.dev/docs/ci#github-actions).
+      # не рекомендует (https://playwright.dev/docs/ci#caching-browsers).
       - run: pnpm run browsers:install --with-deps
       - run: pnpm run test:e2e
       # HTML-отчёт нужен и тогда, когда тесты упали; хранится неделю, как артефакт сборки (по умолчанию 90 дней).
@@ -192,7 +192,7 @@ jobs:
         with:
           cache: true
       # Chromium версии из pnpm-lock.yaml с системными зависимостями; кешировать браузеры Playwright
-      # не рекомендует (https://playwright.dev/docs/ci#github-actions).
+      # не рекомендует (https://playwright.dev/docs/ci#caching-browsers).
       - run: pnpm run browsers:install --with-deps
       - run: pnpm run test
 
