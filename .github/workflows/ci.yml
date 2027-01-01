@@ -1,8 +1,8 @@
 # Конвейер GitHub Actions (https://docs.github.com/actions). Ключи упорядочены по алфавиту (yml/sort-keys
-# в tooling/eslint/json-yaml.js); шаги выполняются в порядке объявления. Действия закреплены по SHA коммита,
-# тег версии — в комментарии: тег можно передвинуть на другой коммит, а SHA — нет
-# (https://docs.github.com/actions/reference/security/secure-use#using-third-party-actions); их обновляет Dependabot
-# (.github/dependabot.yml).
+# в tooling/eslint/json-yaml.js); шаги выполняются в порядке объявления. Действия закреплены в actions.lock:
+# тег можно передвинуть на другой коммит, а lock-файл хранит SHA коммита и самого действия, и тех, которые оно
+# вызывает (https://docs.github.com/actions/concepts/security/workflow-dependency-lockfiles). Файл создаёт
+# gh actions-lock; действие и его запись обновляет Dependabot (.github/dependabot.yml).
 
 # Новый запуск вне main (коммит в pull request, ручной запуск из другой ветки) отменяет устаревший запуск в той же
 # ветке. Идущий запуск в main не отменяется, чтобы публикация не прерывалась; ждёт в группе только последний
@@ -26,16 +26,16 @@ jobs:
     # Окружение раннера.
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/checkout@v7.0.1
         with:
           persist-credentials: false
-      - uses: pnpm/setup@731dfb6463bbd11c11fd0ee11fe00ed0e36d48a1 # v3.2.0
+      - uses: pnpm/setup@v3.2.0
         with:
           # Кеш хранилища пакетов с ключом по pnpm-lock.yaml.
           cache: true
       - run: pnpm run build
       # Собранное приложение — артефакт запуска на неделю.
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+      - uses: actions/upload-artifact@v7.0.2
         with:
           name: dist
           path: dist
@@ -50,12 +50,12 @@ jobs:
   commitlint:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/checkout@v7.0.1
         with:
           # Вся история: commitlint читает коммиты pull request через git.
           fetch-depth: 0
           persist-credentials: false
-      - uses: pnpm/setup@731dfb6463bbd11c11fd0ee11fe00ed0e36d48a1 # v3.2.0
+      - uses: pnpm/setup@v3.2.0
         with:
           cache: true
       - if: github.event_name != 'pull_request'
@@ -89,15 +89,15 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       # Репозиторий нужен только ради package.json: pnpm/setup берёт из него версию pnpm для pnpm dlx.
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/checkout@v7.0.1
         with:
           persist-credentials: false
-      - uses: pnpm/setup@731dfb6463bbd11c11fd0ee11fe00ed0e36d48a1 # v3.2.0
+      - uses: pnpm/setup@v3.2.0
         with:
           # Зависимости проекта не нужны: заданию нужен только pnpm для pnpm dlx.
           install: false
       # Артефакт с одним именем распаковывается прямо в path, без вложенного каталога.
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+      - uses: actions/download-artifact@v8.0.2
         with:
           name: dist
           path: dist
@@ -144,10 +144,10 @@ jobs:
   e2e:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/checkout@v7.0.1
         with:
           persist-credentials: false
-      - uses: pnpm/setup@731dfb6463bbd11c11fd0ee11fe00ed0e36d48a1 # v3.2.0
+      - uses: pnpm/setup@v3.2.0
         with:
           cache: true
       # Chromium версии из pnpm-lock.yaml с системными зависимостями; кешировать браузеры Playwright
@@ -156,7 +156,7 @@ jobs:
       - run: pnpm run test:e2e
       # HTML-отчёт нужен и тогда, когда тесты упали; хранится неделю, как артефакт сборки (по умолчанию 90 дней).
       - if: ${{ !cancelled() }}
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        uses: actions/upload-artifact@v7.0.2
         with:
           name: playwright-report
           path: playwright-report
@@ -166,10 +166,10 @@ jobs:
   lint:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/checkout@v7.0.1
         with:
           persist-credentials: false
-      - uses: pnpm/setup@731dfb6463bbd11c11fd0ee11fe00ed0e36d48a1 # v3.2.0
+      - uses: pnpm/setup@v3.2.0
         with:
           cache: true
       - run: pnpm run lint
@@ -185,10 +185,10 @@ jobs:
   test:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/checkout@v7.0.1
         with:
           persist-credentials: false
-      - uses: pnpm/setup@731dfb6463bbd11c11fd0ee11fe00ed0e36d48a1 # v3.2.0
+      - uses: pnpm/setup@v3.2.0
         with:
           cache: true
       # Chromium версии из pnpm-lock.yaml с системными зависимостями; кешировать браузеры Playwright

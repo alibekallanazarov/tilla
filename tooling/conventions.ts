@@ -157,15 +157,20 @@ const checkDocLinks = (): void => {
   }
 }
 
-// Действия GitHub закреплены по SHA коммита с тегом версии в комментарии (AGENTS.md, «Общее»).
+// Действия GitHub закреплены в lock-файле (AGENTS.md, «Общее»): запись каждого действия есть и в списке своего
+// workflow, и в dependencies. Отступы и кавычки в файле задаёт gh actions-lock.
+const ACTIONS_LOCK = '.github/workflows/actions.lock'
 const checkPinnedActions = (): void => {
+  const lock = existsSync(ACTIONS_LOCK) ? read(ACTIONS_LOCK) : ''
+
   for (const file of files.filter((name) => /^\.github\/workflows\/[^/]+\.ya?ml$/.test(name))) {
+    const listed = lock.split(`    '${file}':\n`)[1]?.split(/^ {4}'/m)[0] ?? ''
+
     for (const [index, line] of lines(file).entries()) {
-      const [, action = '', ref = ''] = /uses: ([^\s@]+)@(\S+)/.exec(line) ?? []
-      if (action !== '' && !/^[\da-f]{40}$/.test(ref)) {
-        report('actions', `${file}:${String(index + 1)}`, `${action} не закреплено по SHA коммита`)
-      } else if (action !== '' && !/# v\d/.test(line)) {
-        report('actions', `${file}:${String(index + 1)}`, `у ${action} нет тега версии в комментарии`)
+      const [, action = ''] = /uses: ([^\s@]+@\S+)/.exec(line) ?? []
+      const isLocked = listed.includes(`- '${action}'\n`) && lock.includes(`    '${action}':\n`)
+      if (action !== '' && !isLocked) {
+        report('actions', `${file}:${String(index + 1)}`, `${action} нет в ${ACTIONS_LOCK}`)
       }
     }
   }
