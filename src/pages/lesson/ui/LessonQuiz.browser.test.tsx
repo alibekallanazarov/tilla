@@ -115,7 +115,8 @@ test('walks through reading, quiz and result, granting XP for a perfect score', 
 
     const explanation = screen.getByRole('status')
     await expect.element(explanation).toMatchTextContent('Верно.')
-    // Варианты ответа уже отключены: фокус должен остаться на экране, на пояснении.
+    // Ответ один: варианты отключены, а фокус остаётся на экране, на пояснении.
+    await expect.element(screen.getByRole('button', { disabled: true })).toHaveLength(question.options.length)
     await expect.element(explanation).toHaveFocus()
 
     await screen.getByRole('button', { name: nextButtonName(index, quiz.length) }).click()

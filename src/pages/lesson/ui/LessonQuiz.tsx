@@ -152,10 +152,6 @@ export function LessonQuiz({ lesson, onDone, onOpenLesson }: Readonly<LessonQuiz
   }
 
   const handleAnswer = (index: number): void => {
-    if (isAnswered) {
-      return
-    }
-
     setSelected(index)
 
     const isCorrect = index === question.correctIndex

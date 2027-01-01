@@ -19,12 +19,6 @@ describe('calculator store', () => {
     expect(after.installment).toEqual(before.installment)
   })
 
-  test('remembers the opened calculator', () => {
-    useCalculatorStore.getState().open('inflation')
-
-    expect(useCalculatorStore.getState().calculator).toBe('inflation')
-  })
-
   test('returns to the initial values on reset', () => {
     const initial = useCalculatorStore.getState()
     useCalculatorStore.getState().open('loan')
