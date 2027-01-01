@@ -10,7 +10,6 @@ test.for([
   { shown: '51 %', value: 0.508 },
   { shown: '99 %', value: 0.996 },
   { shown: '100 %', value: 1 },
-  { shown: '100 %', value: 1.2 },
 ])('announces the share $value as $shown', async ({ shown, value }) => {
   const screen = await render(<Ring color="accent" label="Накоплено" sizeClassName="size-14" value={value} />)
 

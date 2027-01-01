@@ -9,7 +9,7 @@ import { DatePickerField } from './DatePickerField'
 
 // Значение хранится снаружи, как в форме: поле получает его обратно через value.
 function DateForm() {
-  const [value, setValue] = useState('')
+  const [value, setValue] = useState('2026-12-07')
 
   return (
     <>
@@ -35,7 +35,6 @@ test.for([
     await screen.getByRole('option', { name: option }).click()
   }
 
-  // Первый выбор достраивает дату от самой поздней.
   await pick(labels.year, '2025')
   await expect.element(screen.getByRole('status')).toHaveTextContent('2025-12-07')
 
@@ -78,13 +77,13 @@ test('picks a date from the keyboard', async () => {
   await userEvent.tab()
   await expect.element(screen.getByRole('button', { exact: false, name: 'День' })).toHaveFocus()
 
-  // Enter открывает список с фокусом на первом дне, стрелка — на втором, Enter выбирает.
+  // Enter открывает список с фокусом на выбранном дне, стрелка — на предыдущем, Enter выбирает.
   await userEvent.keyboard('{Enter}')
-  await expect.element(screen.getByRole('option', { name: '1' })).toHaveFocus()
+  await expect.element(screen.getByRole('option', { name: '7' })).toHaveFocus()
 
-  await userEvent.keyboard('{ArrowDown}{Enter}')
+  await userEvent.keyboard('{ArrowUp}{Enter}')
 
-  await expect.element(screen.getByRole('status')).toHaveTextContent('2026-12-02')
+  await expect.element(screen.getByRole('status')).toHaveTextContent('2026-12-06')
 })
 
 // Описание группы скринридеры при переходе в неё обычно не читают, поэтому ошибка — описание каждого списка.
@@ -96,7 +95,7 @@ test('describes each list with the error', async () => {
       label="Дата"
       max="2026-12-07"
       onChange={vi.fn()}
-      value=""
+      value="2026-12-08"
     />,
   )
 
@@ -116,7 +115,7 @@ test('colors the label like the error', async () => {
       label="Дата"
       max="2026-12-07"
       onChange={vi.fn()}
-      value=""
+      value="2026-12-08"
     />,
   )
 

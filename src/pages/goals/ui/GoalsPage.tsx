@@ -11,9 +11,6 @@ import { Ring } from '~/shared/ui/charts'
 import { EmptyState } from '~/shared/ui/empty-state'
 import { ScreenHeader } from '~/shared/ui/screen-header'
 
-// Цели собраны в одну секцию, как список настроек Telegram: каждая строка — ссылка на цель.
-const GOAL_ROW_CLASS_NAME = 'grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3.5 px-4 py-3 row-link'
-
 export function GoalsPage() {
   const { t } = useTranslation()
   const fmt = useFormatters()
@@ -50,6 +47,7 @@ export function GoalsPage() {
         />
       ) : (
         <Card className="overflow-hidden p-0">
+          {/* Цели собраны в одну секцию, как список настроек Telegram: каждая строка — ссылка на цель. */}
           <ul className="divide-y divide-separator" role="list">
             {goals.map((goal) => {
               const progress = goalProgress(goal)
@@ -66,7 +64,7 @@ export function GoalsPage() {
 
               return (
                 <li key={goal.id}>
-                  <Link className={GOAL_ROW_CLASS_NAME} params={{ goalId: goal.id }} to="/goals/$goalId">
+                  <Link className="row-grid row-link" params={{ goalId: goal.id }} to="/goals/$goalId">
                     <Ring
                       color={isDone ? 'success' : 'accent'}
                       label={t('goals.progressAria', { share: fmt.percent(progress) })}

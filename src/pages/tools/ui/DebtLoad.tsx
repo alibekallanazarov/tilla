@@ -1,7 +1,7 @@
 import { ChevronRight } from '@gravity-ui/icons'
 import { buttonVariants, Card, Description } from '@heroui/react'
 import { Link } from '@tanstack/react-router'
-import type { ParseKeys } from 'i18next'
+import type { ParseKeysWithoutVariables } from 'i18next'
 import { useTranslation } from 'react-i18next'
 
 import { useFormatters } from '~/shared/config'
@@ -25,14 +25,14 @@ const ADD_TO_DEBTS_CLASS_NAME = classNames(buttonVariants({ size: 'lg', variant:
 
 interface DebtLoadMessages {
   // Остальные долги сами выше нормы ({{share}} — их доля): никакой новый платёж нагрузку в неё не вернёт.
-  debtsHigh: ParseKeys
+  debtsHigh: 'tools.dstiDebtsHigh' | 'tools.installmentDebtsHigh'
   // Совет, когда нагрузку выше нормы делает новый платёж.
-  high: ParseKeys
+  high: ParseKeysWithoutVariables
   // Чем расчёт банка отличается от показанного.
-  note?: ParseKeys
+  note?: ParseKeysWithoutVariables
   // Доля дохода ({{share}}) на новый платёж вместе с остальными долгами и без них.
-  shareAll: ParseKeys
-  shareNew: ParseKeys
+  shareAll: 'tools.dstiShareAll' | 'tools.installmentShareAll'
+  shareNew: 'tools.dstiShareNew' | 'tools.installmentShareNew'
 }
 
 interface DebtLoadProps {
@@ -58,7 +58,7 @@ export function DebtLoad({ calculatedDebt, load, messages }: Readonly<DebtLoadPr
           // Поле берёт текст из value при монтировании: новый доход из бюджета пересоздаёт его, иначе поле
           // показывало бы прежнюю сумму, а нагрузка считалась бы по новой.
           key={load.defaultIncome}
-          label={`${t('tools.income')}, ${t('common.currency')}`}
+          label={t('tools.income')}
           max={INCOME_MAX}
           min={INCOME_MIN}
           onChange={load.setIncome}
@@ -111,6 +111,6 @@ export function DebtLoad({ calculatedDebt, load, messages }: Readonly<DebtLoadPr
 
 // Совет называет только то, что можно изменить: при долгах выше нормы новый платёж не поможет, поэтому
 // при них вместо совета — вывод о долгах.
-function adviceKey(isOk: boolean, messages: DebtLoadMessages): ParseKeys {
+function adviceKey(isOk: boolean, messages: DebtLoadMessages): ParseKeysWithoutVariables {
   return isOk ? 'tools.dstiOk' : messages.high
 }

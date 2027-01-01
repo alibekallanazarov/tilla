@@ -384,7 +384,6 @@ export const uz = {
     amount: 'Noldan katta summani kiriting',
     category: 'Toifani tanlang',
     date: 'Bugungi yoki oʻtgan sanani tanlang',
-    dateMissing: 'Sanani tanlang',
     deadline: 'Joriy oydan kechroq oyni tanlang',
     deadlineMissing: 'Oyni tanlang',
     endMonth: 'Joriy yoki undan kechroq oyni tanlang',

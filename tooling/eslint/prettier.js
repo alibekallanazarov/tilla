@@ -27,4 +27,11 @@ export const prettier = defineConfig([
       curly: 'error',
     },
   },
+  {
+    // Строки русского словаря на части не разбиваются (см. literalText в code.js), поэтому их длина не проверяется.
+    files: ['src/shared/config/i18n/resources/ru.ts'],
+    rules: {
+      '@stylistic/max-len': ['error', { code: 120, ignoreStrings: true, ignoreUrls: true }],
+    },
+  },
 ])

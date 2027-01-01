@@ -21,7 +21,7 @@ interface DatePickerFieldProps {
   onChange: (value: string) => void
   // Для field.ref из React Hook Form: при ошибке форма переводит фокус на первый список.
   ref?: Ref<{ focus: () => void }>
-  // Дата в формате ISO, YYYY-MM-DD; пустая строка, пока дата не выбрана.
+  // Дата в формате ISO, YYYY-MM-DD.
   value: string
 }
 
@@ -49,16 +49,13 @@ export function DatePickerField({
   const fmt = useFormatters()
 
   const maxValue = parseDate(max)
-  // Пустая строка — дата не выбрана.
-  const selected = value ? parseDate(value) : null
-  // Пока дата не выбрана, первый выбор в любом списке достраивает её от самой поздней даты.
-  const base = selected ?? maxValue
-  const isMaxYear = base.year === maxValue.year
-  const firstYear = Math.min(base.year, maxValue.year - YEAR_SPAN)
+  const selected = parseDate(value)
+  const isMaxYear = selected.year === maxValue.year
+  const firstYear = Math.min(selected.year, maxValue.year - YEAR_SPAN)
 
   const handleChange = (part: DatePart, partValue: number): void => {
     // set() сам уменьшает день до длины месяца: 31 марта → 30 апреля.
-    const next = base.set({ [part]: partValue })
+    const next = selected.set({ [part]: partValue })
 
     onChange((next.compare(maxValue) > 0 ? maxValue : next).toString())
   }
@@ -85,8 +82,9 @@ export function DatePickerField({
           handleChange(part, Number(key))
         }
       }}
+      // Виден, когда даты нет среди вариантов: она позже самой поздней (часы телефона перевели назад).
       placeholder={t(`common.${part}`)}
-      value={selected ? selected[part] : null}
+      value={selected[part]}
       variant="secondary"
     >
       {/* Три списка в ряд на экране 320px: подписи нужно место, которое занимает отступ по умолчанию. */}
@@ -122,7 +120,9 @@ export function DatePickerField({
       <div className="grid grid-cols-[minmax(0,5fr)_minmax(0,9fr)_minmax(0,7fr)] gap-2">
         {partSelect(
           'day',
-          range(isMaxYear && base.month === maxValue.month ? maxValue.day : base.calendar.getDaysInMonth(base)),
+          range(
+            isMaxYear && selected.month === maxValue.month ? maxValue.day : selected.calendar.getDaysInMonth(selected),
+          ),
         )}
         {partSelect('month', range(isMaxYear ? maxValue.month : MONTHS_IN_YEAR), (month) =>
           formatMonthName(month, fmt.locale),

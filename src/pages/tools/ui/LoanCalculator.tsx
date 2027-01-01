@@ -40,7 +40,6 @@ const setRate = (rate: number): void => {
 export function LoanCalculator() {
   const { t } = useTranslation()
   const fmt = useFormatters()
-  const amountLabel = (label: string): string => `${label}, ${t('common.currency')}`
   const { amount, months, rate } = useCalculatorStore((s) => s.loan)
 
   const annuity = useMemo(() => annuitySchedule(amount, rate, months), [amount, months, rate])
@@ -93,7 +92,7 @@ export function LoanCalculator() {
 
       <Card className="gap-5">
         <AmountField
-          label={amountLabel(t('tools.loanAmount'))}
+          label={t('tools.loanAmount')}
           max={1_000_000_000}
           min={1_000_000}
           onChange={setAmount}
@@ -135,7 +134,7 @@ export function LoanCalculator() {
 
       <Card>
         <Card.Header>
-          <CardHeading>{amountLabel(t('tools.compareTitle'))}</CardHeading>
+          <CardHeading>{`${t('tools.compareTitle')}, ${t('common.currency')}`}</CardHeading>
         </Card.Header>
         {/* Статичное сравнение: обычная таблица (Table из React Aria — для интерактивных гридов). Подпись стоит над
             суммами: рядом с ней две суммы больше миллиарда не помещаются на экране 320px. */}

@@ -12,9 +12,6 @@ import { useFormatters } from '~/shared/config'
 import { IconTile, type Tone } from '~/shared/ui/icon-tile'
 import { ScreenHeader } from '~/shared/ui/screen-header'
 
-// Уроки собраны в одну секцию, как список настроек Telegram: каждая строка — ссылка на урок.
-const LESSON_ROW_CLASS_NAME = 'grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3.5 px-4 py-3 row-link'
-
 export function LearnPage() {
   const { t } = useTranslation()
   const fmt = useFormatters()
@@ -49,6 +46,7 @@ export function LearnPage() {
       </Card>
 
       <Card className="overflow-hidden p-0">
+        {/* Уроки собраны в одну секцию, как список настроек Telegram: каждая строка — ссылка на урок. */}
         <ul className="divide-y divide-separator" role="list">
           {lessons.map((lesson) => {
             const score = lessonScores[lesson.id]
@@ -57,7 +55,7 @@ export function LearnPage() {
 
             return (
               <li key={lesson.id}>
-                <Link className={LESSON_ROW_CLASS_NAME} params={{ lessonId: lesson.id }} to="/learn/$lessonId">
+                <Link className="row-grid row-link" params={{ lessonId: lesson.id }} to="/learn/$lessonId">
                   <IconTile icon={lesson.icon} size="lg" tone={lessonTone(isPassed, isNext)} />
                   <span className="flex min-w-0 flex-col gap-0.5">
                     <strong className="font-semibold">{lesson.title}</strong>

@@ -13,9 +13,6 @@ import { ScreenHeader } from '~/shared/ui/screen-header'
 
 import { PayoffCard } from './PayoffCard'
 
-// Долги собраны в одну секцию, как цели: каждая строка — ссылка на долг.
-const DEBT_ROW_CLASS_NAME = 'grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3.5 px-4 py-3 row-link'
-
 // Список долгов. Сводки здесь нет: её показывает главный экран, с которого сюда переходят (как у целей).
 export function DebtsPage() {
   const { t } = useTranslation()
@@ -35,10 +32,11 @@ export function DebtsPage() {
         <EmptyState icon={CreditCard} text={t('debts.emptyText')} title={t('debts.emptyTitle')} />
       ) : (
         <Card className="overflow-hidden p-0">
+          {/* Долги собраны в одну секцию, как цели: каждая строка — ссылка на долг. */}
           <ul className="divide-y divide-separator" role="list">
             {sortByNextPayment(debts, today).map(({ debt, nextPayment }) => (
               <li key={debt.id}>
-                <Link className={DEBT_ROW_CLASS_NAME} params={{ debtId: debt.id }} to="/debts/$debtId">
+                <Link className="row-grid row-link" params={{ debtId: debt.id }} to="/debts/$debtId">
                   <IconTile icon={DEBT_TYPE_ICONS[debt.type]} />
                   <span className="flex min-w-0 flex-col gap-0.5">
                     <strong className="line-clamp-2 font-semibold wrap-break-word">{debt.lender}</strong>

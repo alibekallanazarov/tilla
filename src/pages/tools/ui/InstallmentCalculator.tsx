@@ -34,7 +34,6 @@ const setPrice = (price: number): void => {
 export function InstallmentCalculator() {
   const { t } = useTranslation()
   const fmt = useFormatters()
-  const amountLabel = (label: string): string => `${label}, ${t('common.currency')}`
   const { months, payment, price } = useCalculatorStore((s) => s.installment)
 
   const total = payment * months
@@ -79,15 +78,9 @@ export function InstallmentCalculator() {
       </Card>
 
       <Card className="gap-5">
+        <AmountField label={t('tools.price')} max={500_000_000} min={100_000} onChange={setPrice} value={price} />
         <AmountField
-          label={amountLabel(t('tools.price'))}
-          max={500_000_000}
-          min={100_000}
-          onChange={setPrice}
-          value={price}
-        />
-        <AmountField
-          label={amountLabel(t('tools.installmentPayment'))}
+          label={t('tools.installmentPayment')}
           max={100_000_000}
           min={10_000}
           onChange={setPayment}

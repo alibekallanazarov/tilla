@@ -11,24 +11,23 @@ interface RingProps {
   label: string
   // Диаметр: класс размера Tailwind, например `size-16`.
   sizeClassName: string
-  // 0..1, значения вне диапазона обрезаются.
+  // 0..1.
   value: number
 }
 
 // ProgressCircle из HeroUI с содержимым в центре.
 export function Ring({ children, color, label, sizeClassName, value }: Readonly<RingProps>) {
   const fmt = useFormatters()
-  const clamped = Math.min(1, Math.max(0, value))
 
   return (
     <ProgressCircle
       aria-label={label}
       className={classNames('relative shrink-0', sizeClassName)}
       color={color}
-      value={clamped * 100}
+      value={value * 100}
       // Скринридер читает ту же долю, что показана на экране: сам React Aria округлил бы 0,4 % до 0 %,
       // а 99,6 % — до 100 %.
-      valueLabel={fmt.percent(clamped)}
+      valueLabel={fmt.percent(value)}
     >
       <ProgressCircle.Track className="size-full">
         <ProgressCircle.TrackCircle />

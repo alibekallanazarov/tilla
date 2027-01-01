@@ -20,9 +20,7 @@ export const transactionFormSchema = z
   .object({
     amount: amountSchema,
     categoryId: z.enum(CATEGORY_IDS, { error: 'validation.category' }),
-    date: z.iso
-      .date({ error: 'validation.dateMissing' })
-      .refine((date) => date <= todayIso(), { error: 'validation.date' }),
+    date: z.iso.date().refine((date) => date <= todayIso(), { error: 'validation.date' }),
     note: z.string().trim().max(NOTE_MAX_LENGTH),
     type: z.enum(TRANSACTION_TYPES),
   })

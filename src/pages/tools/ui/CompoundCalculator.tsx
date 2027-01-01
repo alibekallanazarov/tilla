@@ -31,7 +31,6 @@ const setRate = (rate: number): void => {
 export function CompoundCalculator() {
   const { t } = useTranslation()
   const fmt = useFormatters()
-  const amountLabel = (label: string): string => `${label}, ${t('common.currency')}`
   const { initial, monthly, period, rate } = useCalculatorStore((s) => s.compound)
 
   const points = useMemo(
@@ -67,20 +66,8 @@ export function CompoundCalculator() {
       </Card>
       {/* Поля сразу под итогом: меняя их, видно, как меняется сумма; график — подробность ниже. */}
       <Card className="gap-5">
-        <AmountField
-          label={amountLabel(t('tools.initial'))}
-          max={200_000_000}
-          min={0}
-          onChange={setInitial}
-          value={initial}
-        />
-        <AmountField
-          label={amountLabel(t('tools.monthly'))}
-          max={20_000_000}
-          min={0}
-          onChange={setMonthly}
-          value={monthly}
-        />
+        <AmountField label={t('tools.initial')} max={200_000_000} min={0} onChange={setInitial} value={initial} />
+        <AmountField label={t('tools.monthly')} max={20_000_000} min={0} onChange={setMonthly} value={monthly} />
         <SliderField
           format={fmt.rate}
           label={t('tools.rate')}

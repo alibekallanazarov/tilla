@@ -8,7 +8,7 @@ import { formatAmountInput } from '~/shared/lib/format'
 import { keepAmountCaret } from './keepAmountCaret'
 
 interface AmountFieldProps {
-  // Называет и единицу измерения, например «Сумма кредита, сум».
+  // Без единицы измерения: «, сум» добавляет само поле.
   label: string
   max: number
   min: number
@@ -52,7 +52,9 @@ function AmountFieldView({ label, max, min, onChange, value }: Readonly<AmountFi
       value={text}
       variant="secondary"
     >
-      <Label className="text-muted">{label}</Label>
+      <Label className="text-muted">
+        {label}, {t('common.currency')}
+      </Label>
       <Input
         className="font-semibold tabular-nums"
         enterKeyHint="done"

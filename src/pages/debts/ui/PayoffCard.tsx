@@ -46,13 +46,7 @@ export function PayoffCard({ debts }: Readonly<{ debts: readonly Debt[] }>) {
         </div>
         <Description>{t('debts.payoffReason')}</Description>
       </div>
-      <AmountField
-        label={`${t('debts.payoffExtra')}, ${t('common.currency')}`}
-        max={EXTRA_MAX}
-        min={EXTRA_MIN}
-        onChange={setExtra}
-        value={extra}
-      />
+      <AmountField label={t('debts.payoffExtra')} max={EXTRA_MAX} min={EXTRA_MIN} onChange={setExtra} value={extra} />
       <div className="flex flex-col gap-2">
         {/* Экономия меняется при вводе суммы: role="status" озвучивает её, не перебивая скринридер
             (AGENTS.md, «Сообщения по событию»). */}

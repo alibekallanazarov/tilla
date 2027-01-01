@@ -25,7 +25,6 @@ const setPeriod = (period: number): void => {
 export function InflationCalculator() {
   const { t } = useTranslation()
   const fmt = useFormatters()
-  const amountLabel = (label: string): string => `${label}, ${t('common.currency')}`
   const { amount, inflation, period } = useCalculatorStore((s) => s.inflation)
 
   const real = realValue(amount, inflation, period)
@@ -51,7 +50,7 @@ export function InflationCalculator() {
       </Card>
       <Card className="gap-5">
         <AmountField
-          label={amountLabel(t('tools.todayAmount'))}
+          label={t('tools.todayAmount')}
           max={500_000_000}
           min={1_000_000}
           onChange={setAmount}

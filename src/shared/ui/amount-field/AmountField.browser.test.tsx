@@ -9,7 +9,7 @@ import { AmountField } from './AmountField'
 const onChange = vi.fn()
 
 function renderField() {
-  return render(<AmountField label="Сумма, сум" max={1_000_000} min={10_000} onChange={onChange} value={500_000} />)
+  return render(<AmountField label="Сумма" max={1_000_000} min={10_000} onChange={onChange} value={500_000} />)
 }
 
 test('groups digits while typing and reports the number', async () => {
@@ -73,7 +73,7 @@ test('restores the current value when the field is left empty', async () => {
 function StatefulField() {
   const [value, setValue] = useState(500_000)
 
-  return <AmountField label="Сумма, сум" max={1_000_000} min={10_000} onChange={setValue} value={value} />
+  return <AmountField label="Сумма" max={1_000_000} min={10_000} onChange={setValue} value={value} />
 }
 
 test.for([

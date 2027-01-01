@@ -76,6 +76,13 @@ const fieldClass = {
     `TemplateElement[value.cooked=${heroUiFieldClasses}])`,
 }
 
+// Дополнение: строка русского словаря пишется целиком. У склеенной через + тип string, а не литерал (as const его
+// не сохраняет): i18next не проверяет её подстановки и без значения показал бы на экране «{{share}}».
+const literalText = {
+  message: 'Строка словаря пишется целиком: у склеенной через + тип string, и i18next не проверяет подстановки.',
+  selector: 'BinaryExpression[operator="+"]',
+}
+
 // Дополнение: сумму вводят в AmountField или TextField с formatAmountInput (AGENTS.md, «UI: HeroUI v3»): группировка
 // NumberField зависит от данных локали в WebView.
 const numberField = {
@@ -350,6 +357,14 @@ export const code = defineConfig([
     ignores: ['src/shared/lib/telegram/**'],
     rules: {
       'no-restricted-syntax': ['error', ...componentSyntax, themeAttribute],
+    },
+  },
+  {
+    // Дополнение: см. literalText. Значение правила заменяет заданное выше: кода, к которому относятся остальные
+    // запреты, в словаре нет.
+    files: ['src/shared/config/i18n/resources/ru.ts'],
+    rules: {
+      'no-restricted-syntax': ['error', literalText],
     },
   },
 ])

@@ -36,8 +36,4 @@ describe('transactionFormSchema', () => {
     expect(messagesOf({ note: 'a'.repeat(NOTE_MAX_LENGTH) })).toEqual([])
     expect(messagesOf({ note: 'a'.repeat(NOTE_MAX_LENGTH + 1) })).toHaveLength(1)
   })
-
-  test('rejects an empty amount and date', () => {
-    expect(messagesOf({ amount: '', date: '' })).toEqual(['validation.amount', 'validation.dateMissing'])
-  })
 })
